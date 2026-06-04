@@ -1,0 +1,88 @@
+\section{Convertidor NPP con panel fotovoltaico}
+
+Este documento resume el modelo base usado como respaldo del paquete
+\texttt{LCDA\_NPP\_PV\_MPC}. El objetivo no es presentar todavia una estrategia
+de control predictivo completa, sino fijar el convertidor sobre el cual se
+construiran las extensiones posteriores.
+
+\subsection{Estados del modelo}
+
+El modelo conmutado usa el vector de estados
+\[
+  \mathbf{x} =
+  \begin{bmatrix}
+    i_a & i_b & i_c & v_{dc,1} & v_{dc,2} & i_{PV}
+  \end{bmatrix}^{T}.
+\]
+Las tres primeras variables corresponden a las corrientes de fase del lado AC.
+Las variables \(v_{dc,1}\) y \(v_{dc,2}\) representan el enlace DC partido del
+NPP, mientras que \(i_{PV}\) describe la corriente de la rama fotovoltaica.
+
+\subsection{Panel fotovoltaico}
+
+El panel se representa mediante una curva no lineal de tension en funcion de la
+corriente:
+\[
+  v_{PV}(i_{PV}) =
+  V_{PV,\max} + k_{PV}\ln\left(1-\frac{i_{PV}}{I_{PV,\max}}\right).
+\]
+Esta expresion permite que la rama DC no sea una fuente ideal fija. En
+particular, la potencia fotovoltaica instantanea se obtiene como
+\[
+  p_{PV}(t)=v_{PV}(t)i_{PV}(t).
+\]
+
+\subsection{Rama AC}
+
+El convertidor aplica voltajes de polo dependientes de los estados de
+conmutacion. Si \(\mathbf{s}_{rp}\) y \(\mathbf{s}_{rn}\) representan las
+decisiones de los interruptores superior e inferior, el voltaje interno antes
+de eliminar modo comun se escribe como
+\[
+  \mathbf{v}_{p} =
+  \mathbf{s}_{rp}v_{dc,1} - \mathbf{s}_{rn}v_{dc,2}.
+\]
+El voltaje fase-neutro efectivo se obtiene aplicando la transformacion de tres
+hilos:
+\[
+  \mathbf{v}_{r} =
+  \frac{1}{3}
+  \begin{bmatrix}
+     2 & -1 & -1\\
+    -1 &  2 & -1\\
+    -1 & -1 &  2
+  \end{bmatrix}
+  \mathbf{v}_{p}.
+\]
+Luego, para cada fase,
+\[
+  \frac{d\mathbf{i}_{abc}}{dt}
+  =
+  \frac{\mathbf{v}_{r}-R_s\mathbf{i}_{abc}-\mathbf{v}_{s,abc}}{L_s}.
+\]
+
+\subsection{Enlace DC partido}
+
+Las corrientes que entran a cada rama del enlace se calculan desde las
+corrientes de fase y los estados de conmutacion:
+\[
+  i_{dcp} = \mathbf{s}_{rp}^{T}\mathbf{i}_{abc}, \qquad
+  i_{dcn} = \mathbf{s}_{rn}^{T}\mathbf{i}_{abc}.
+\]
+Con \(C_{f}=2C_{dc}\), las dinamicas del enlace quedan
+\[
+  \dot v_{dc,1} =
+  \frac{i_D-i_{dcp}-v_{dc,1}/(R_{dc}/2)}{C_f},
+  \qquad
+  \dot v_{dc,2} =
+  \frac{i_D-i_{dcn}-v_{dc,2}/(R_{dc}/2)}{C_f}.
+\]
+La corriente \(i_D\) depende del estado del interruptor de la rama boost.
+
+\subsection{Uso como base para extensiones}
+
+El modelo debe pasar primero una compuerta de sanidad: pulsos de rama DC,
+potencia instantanea pulsante, voltajes AC del convertidor y variables FV
+fisicamente razonables en la ventana final de simulacion. Solo despues de esa
+compuerta conviene conectar MPC, supervisor \texttt{abc}, PLLs o escenarios de
+corrientes desbalanceadas.

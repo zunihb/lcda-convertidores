@@ -1,0 +1,39 @@
+# MATLAB / simulacion
+*.mat
+*.fig
+*.asv
+*.slx.autosave
+*.mex*
+**/outputs/
+
+# LaTeX
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.dvi
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+
+# Archivos pesados o empaquetados
+*.zip
+*.7z
+*.tar
+*.tar.gz
+*.mp4
+*.mov
+
+# Sistema/editor
+.DS_Store
+._*
+Thumbs.db
+*.swp
+*.swo
+*~

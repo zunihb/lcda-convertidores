@@ -1,0 +1,23 @@
+# Salidas locales del paquete
+**/outputs/
+*.mat
+*.fig
+*.asv
+*.slx.autosave
+
+# Build LaTeX local
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+
+# Sistema
+.DS_Store
+._*
