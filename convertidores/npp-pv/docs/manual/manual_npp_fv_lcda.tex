@@ -1708,6 +1708,29 @@ La validación local en los nodos usa
 Una garantía más fuerte requiere una matriz \(\morado{\mat{P}}\) común para
 todos los nodos.
 
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E9.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/gain_scheduling')
+analyze_npp_pv_gain_scheduling
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{gain_scheduling_e9.png}
+  \caption{Extensión E9: grilla de ganancia programada para
+  \(\naranja{\mat{K}_d}(\naranja{q_s},\verde{v_{dc}})\). Se reportan la
+  condición de \(\cyan{\mat{H}}_0\), la norma de \(\naranja{\mat{K}_d}\), el
+  \(k_{cr}\) local y la compuerta de nodos aceptados.}
+  \label{fig:e9-gain-scheduling}
+\end{figure}
+
+En la grilla nominal seleccionada, casi todos los nodos son factibles y todos
+los nodos factibles cumplen la compuerta local
+\(\morado{\alpha}(\cyan{\mat{A}_{cl}})<0\) para
+\(k_c=3k_{cr}/4\), con \(\kappa(\cyan{\mat{H}}_0)<10^3\). Esto permite usar la
+tabla como base de interpolación de \(\naranja{\mat{K}_d}\). Aun así, la
+validación es local por nodo; una garantía sobre trayectorias entre nodos
+requiere análisis adicional o una matriz de Lyapunov común.
+
 \chapter{E10: Lyapunov no lineal y energía incremental}
 
 Antes de linealización exacta, el modelo no lineal puede estudiarse con energía

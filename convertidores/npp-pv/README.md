@@ -45,6 +45,7 @@ matlab/
     decoupler_integral/         Extension E7: desacoplador e integral diagonal.
     feasibility/                Extension E1: region factible del NPP FV.
     frequency_mimo/             Extension E6: AGR, valores singulares y lugar.
+    gain_scheduling/            Extension E9: Kd programado en q_s y vdc.
     linearization_stability/    Extension E5: polos y estabilidad local.
     modulation_strategy/        Extension E3: tercer armonico vs minmax.
     state_observer/             Extension E8: estados, integrador y observador.
@@ -194,6 +195,20 @@ aplica un salto pequeno \(5\to4.5\) kVAr. Es una prueba local: sirve como base
 para observadores y realimentacion de estados, pero no reemplaza la validacion
 promedio/conmutada del convertidor completo.
 
+## Extension E9: ganancia programada
+
+Para construir una tabla local de \(K_d(q_s,v_{dc})\):
+
+```matlab
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/gain_scheduling')
+analyze_npp_pv_gain_scheduling
+```
+
+La extension barre una grilla nominal en \(q_s\) y \(v_{dc}\), calcula
+\(H_0\), \(K_d=H_0^{-1}\), \(k_{cr}\) y verifica que \(3k_{cr}/4\) sea Hurwitz
+en cada nodo factible. La tabla sirve como base de interpolacion de ganancias;
+la garantia global o conmutada queda fuera de esta prueba local.
+
 ## Control normal con desacoplador
 
 El modulo de control con desacoplador queda separado del nucleo:
@@ -249,6 +264,8 @@ otros puntos de operacion deben conservar esos paneles y nombres de senales.
 ![Desacoplador integral E7](results_selected/figures/decoupler_integral_e7.png)
 
 ![Control de estados y observador E8](results_selected/figures/state_observer_e8.png)
+
+![Ganancia programada E9](results_selected/figures/gain_scheduling_e9.png)
 
 ![Punto nominal 5 kVAr capacitivo](results_selected/figures/operating_point_cap_5kvar.png)
 
