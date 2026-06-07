@@ -39,6 +39,9 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   condicionamiento y efecto de \(K_d=H(0)^{-1}\).
 - `csv/decoupler_integral_summary.csv`: resumen E7 de \(H_0\), \(K_d\),
   \(k_{cr}\), Lyapunov y errores del salto \(5\to2\) kVAr.
+- `csv/lcl_decoupler_summary.csv`: resumen del control normal con
+  desacoplador sobre el modelo promedio LCL en saltos capacitivos e
+  inductivos.
 - `csv/state_observer_summary.csv`: resumen E8 de controlabilidad,
   observabilidad, polos de estado+integrador y observador.
 - `csv/gain_scheduling_summary.csv`: resumen E9 de nodos factibles,
@@ -74,6 +77,8 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   condicionamiento y lugar característico para puntos capacitivo e inductivo.
 - `figures/decoupler_integral_e7.png`: E7, margen de estabilidad del
   integrador, polos aumentados y comparación promedio con/sin \(K_d\).
+- `figures/lcl_decoupler_cap_ind_evidence.png`: LCL promedio con control
+  normal desacoplado para puntos capacitivos e inductivos.
 - `figures/state_observer_e8.png`: E8, control de estados local con integrador,
   convergencia del observador y uso de modulación.
 - `figures/gain_scheduling_e9.png`: E9, mapa de \(K_d\), \(k_{cr}\), condición

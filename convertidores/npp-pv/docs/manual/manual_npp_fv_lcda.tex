@@ -856,18 +856,55 @@ desacoplador, los canales se excitan entre sí con mayor fuerza. Con
 desacoplador, el seguimiento es más limpio, aunque siguen existiendo
 oscilaciones dinámicas porque el desacoplo fue calculado a frecuencia cero.
 
+\section{Desacoplador sobre LCL promedio}
+
+Una vez validado el LCL en promedio y conmutado, el mismo criterio de control
+normal puede aplicarse sobre las salidas de red del filtro. En este caso se
+elige
+
+\begin{equation}
+  \azul{\vect{y}_{LCL}}=
+  \begin{bmatrix}
+    \rojo{i_g^d} & \rojo{i_g^q} & \rojo{i_{PV}}
+  \end{bmatrix}^{T},
+\end{equation}
+
+porque \(\rojo{\vect{i}_g}\) es la corriente efectivamente intercambiada con
+la red. El script del módulo LCL calcula el equilibrio, linealiza
+numéricamente el modelo promedio, construye
+\(\naranja{\mat{K}_d}=\cyan{\mat{H}}_0^{-1}\) y compara dos saltos:
+\(q_s=5\to2\,\mathrm{kVAr}\) capacitivo y
+\(q_s=-5\to-2\,\mathrm{kVAr}\) inductivo.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{lcl_decoupler_cap_ind_evidence.png}
+  \caption{Control normal con desacoplador sobre el modelo promedio NPP FV + LCL. Se comparan saltos capacitivos e inductivos usando como salidas \(\rojo{i_g^d}\), \(\rojo{i_g^q}\) e \(\rojo{i_{PV}}\).}
+  \label{fig:lcl-decoupler}
+\end{figure}
+
+La lectura es deliberadamente local. Con \(\naranja{\mat{K}_d}\), ambos casos
+convergen y se mantienen bajo el límite de modulación con tercer armónico. Sin
+\(\naranja{\mat{K}_d}\), el caso capacitivo se vuelve más oscilatorio y excede
+el margen de modulación. Esta figura no reemplaza la validación conmutada
+cerrada: solo deja preparado el control normal LCL antes de acoplar PLLs,
+eventos o CIGRE.
+
 \section{Cómo ejecutar el módulo}
 
 \begin{lstlisting}[style=matlabstyle,caption={Ejecución del inciso de desacoplador.}]
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/control/decoupler')
 run_npp_pv_decoupler_control
+
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/lcl_decoupler')
+analyze_npp_pv_lcl_decoupler
 \end{lstlisting}
 
-El script calcula los puntos de operación, linealiza el modelo promedio,
-construye \(\cyan{\mat{H}}_0\), calcula \(\naranja{\mat{K}_d}\), estima
-\(\naranja{k_{cr}}\) y exporta las figuras del inciso. Este módulo debe quedar
-separado del benchmark conmutado: primero se valida el convertidor, luego se
-acopla el control normal.
+Estos comandos calculan los puntos de operación, linealizan el modelo promedio,
+construyen \(\cyan{\mat{H}}_0\), calculan \(\naranja{\mat{K}_d}\), estiman
+\(\naranja{k_{cr}}\) y exportan las figuras del inciso base y del caso LCL. El
+control debe quedar separado del benchmark conmutado: primero se valida el
+convertidor, luego se acopla el control normal.
 
 \chapter{Criterio de aceptación}
 

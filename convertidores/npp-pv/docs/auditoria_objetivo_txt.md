@@ -40,6 +40,7 @@ En la tabla, los nombres de scripts se refieren a los archivos dentro de
 | Base | Modelo promedio antes del conmutado, caso nominal balanceado. | `plot_npp_pv_operating_points.m`, `run_lcda_npp_pv_base_benchmark.m`, `operating_points_summary.csv`, `base_converter_stationarity_summary.csv`. | Cubierto como compuerta base. |
 | LCL | Separar corriente de red, corriente del convertidor y tension PCC. | `run_npp_pv_lcl_operating_points.m`, `run_npp_pv_lcl_switched_benchmark.m`, `lcl_switched_summary.csv`, `lcl_switched_cap_ind_one_phase.png`. | Cubierto para caso nominal capacitivo/inductivo. |
 | Desacoplador | Incluir control normal con desacoplador, separado del conmutado base. | `run_npp_pv_decoupler_control.m`, `decoupler_integral_summary.csv`, `decoupler_integral_e7.png`. | Cubierto como modulo promedio local. |
+| LCL + control | Probar el control normal sobre salidas de red del LCL. | `analyze_npp_pv_lcl_decoupler.m`, `lcl_decoupler_summary.csv`, `lcl_decoupler_cap_ind_evidence.png`. | Cubierto en modelo promedio para saltos capacitivo e inductivo; falta conmutado cerrado. |
 | E1 | Region de operacion, factibilidad y puntos de equilibrio. | `plot_npp_pv_feasibility_region.m`, `feasibility_region_summary.csv`, `feasibility_qs_vdc_map.png`. | Cubierto en promedio. |
 | E2 | Enlace DC partido y punto neutro. | `analyze_npp_pv_dc_link_balance.m`, `dc_link_switched_summary.csv`, `dc_link_switched_cap_ind_one_phase.png`. | Cubierto para nominal balanceado; queda balance activo. |
 | E3 | Tercer armonico y min-max como opciones habilitadas. | `analyze_npp_pv_modulation_strategy.m`, `modulation_switched_summary.csv`, `modulation_switched_cap_ind_modes.png`. | Cubierto en promedio y conmutado. |
@@ -66,15 +67,14 @@ En la tabla, los nombres de scripts se refieren a los archivos dentro de
 
 ## Siguiente paso recomendado
 
-El siguiente avance natural es cerrar un caso LCL con control normal sobre el
-punto `q_s = 5 kVAr` capacitivo e inductivo, manteniendo el mismo contrato
-visual:
+El siguiente avance natural es llevar el control normal con LCL desde el
+promedio al conmutado cerrado, manteniendo el mismo contrato visual:
 
-1. Figura promedio del punto.
-2. Figura conmutada en regimen.
-3. Figura LCL con `i_g^a`, `i_r^a` y `v_pcc^a`.
-4. CSV con `stationary_core = 1`.
-5. Comparacion de control normal con y sin desacoplador.
+1. Figura promedio del punto y del salto de referencia.
+2. Figura conmutada en regimen con `i_g^a`, `i_r^a` y `v_pcc^a`.
+3. CSV con `stationary_core = 1` y margen de modulacion.
+4. Comparacion de control normal con y sin desacoplador.
+5. Confirmacion de que no aparece deriva relevante en `v_dc1-v_dc2`.
 
-Despues de eso recien conviene subir a PLL con filtros de medicion, eventos no
-nominales o redes CIGRE.
+Despues de esa compuerta conviene subir a PLL con filtros de medicion, eventos
+no nominales o redes CIGRE.

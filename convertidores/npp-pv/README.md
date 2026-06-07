@@ -50,6 +50,7 @@ matlab/
     frequency_mimo/             Extension E6: AGR, valores singulares y lugar.
     gain_scheduling/            Extension E9: Kd programado en q_s y vdc.
     incremental_energy/         Extension E10: energia incremental local.
+    lcl_decoupler/              LCL promedio con control normal desacoplado.
     linearization_stability/    Extension E5: polos y estabilidad local.
     modulation_strategy/        Extension E3: tercer armonico vs minmax.
     pll_srf/                    Extension E12: SRF-PLL nominal red/PCC.
@@ -184,6 +185,23 @@ aumentado y simula el salto \(q_s=5\to2\) kVAr capacitivo. La comparacion con
 y sin \(K_d\) se interpreta como modelo promedio sin saturacion: con \(K_d\)
 la respuesta usa menos margen de modulacion y queda dentro del limite de tercer
 armonico.
+
+## LCL + control normal
+
+Para probar el desacoplador sobre el modelo promedio con LCL:
+
+```matlab
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/lcl_decoupler')
+analyze_npp_pv_lcl_decoupler
+```
+
+El modulo usa como salidas la corriente de red y la corriente FV
+`[i_g^d, i_g^q, i_PV]`. Compara dos saltos nominales:
+`5 -> 2 kVAr` capacitivo y `-5 -> -2 kVAr` inductivo. La evidencia
+seleccionada queda en `results_selected/csv/lcl_decoupler_summary.csv` y
+`results_selected/figures/lcl_decoupler_cap_ind_evidence.png`. La lectura
+actual es conservadora: con \(K_d\) ambos casos quedan estacionarios y dentro
+del limite de modulacion; sin \(K_d\) el caso capacitivo excede el margen.
 
 ## Extension E8: control de estados y observador
 
