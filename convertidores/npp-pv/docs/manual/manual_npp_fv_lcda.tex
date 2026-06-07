@@ -893,19 +893,23 @@ armónico. Sin \(\naranja{\mat{K}_d}\), el caso capacitivo se vuelve más
 oscilatorio y excede el margen de modulación. Esta prueba deja preparado el
 control normal LCL antes de pasar al modelo conmutado cerrado.
 
-\section{Validación conmutada cerrada con LCL}
+\section{Desacoplador LCL conmutado}
 
 El siguiente paso usa el mismo desacoplador calculado desde el modelo promedio,
 pero aplicado al NPP FV conmutado con LCL. Se mantiene el caso nominal
 balanceado, con ángulo de red ideal, inyección de tercer armónico,
 \(f_{sw,r}=72f_s=3.6\,\mathrm{kHz}\) y \(f_{sw,b}=80f_s=4.0\,\mathrm{kHz}\).
 La prueba no introduce PLL, desbalance ni evento de red; solo verifica que el
-control normal puede cerrar el conmutado en los puntos de operación base.
+control normal con desacoplador puede cerrar el conmutado en los puntos de
+operación base. Esta es la comparación conmutada directa posterior al LCL
+promedio: para cada salto se corre el controlador con
+\(\naranja{\mat{K}_d}=\cyan{\mat{H}}_0^{-1}\) y también con
+\(\naranja{\mat{K}_d}=\mat{I}\).
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.98\textwidth]{lcl_decoupler_switched_cap_ind.png}
-  \caption{Validación conmutada cerrada del NPP FV + LCL con control normal, comparando \(K_d\) y \(K_d=I\). Se usan saltos \(q_s=5\to2\,\mathrm{kVAr}\) capacitivo y \(q_s=-5\to-2\,\mathrm{kVAr}\) inductivo; se muestra \(q_s\), una fase de \(\rojo{i_g}\) y \(\rojo{i_r}\), moduladora/estado NPP y deriva de \(v_{dc}\) y punto neutro.}
+  \caption{Desacoplador conmutado sobre NPP FV + LCL. Se compara directamente el control normal con \(\naranja{\mat{K}_d}\) y sin desacoplador \((\naranja{\mat{K}_d}=\mat{I})\), para saltos \(q_s=5\to2\,\mathrm{kVAr}\) capacitivo y \(q_s=-5\to-2\,\mathrm{kVAr}\) inductivo. Se muestra \(q_s\), una fase de \(\rojo{i_g}\) y \(\rojo{i_r}\), moduladora/estado NPP y deriva de \(v_{dc}\) y punto neutro.}
   \label{fig:lcl-decoupler-switched}
 \end{figure}
 
@@ -919,6 +923,23 @@ queda estacionario en el caso nominal, pero la norma de modulación llega a
 \(q_s\) es más oscilatorio. Por lo tanto, el desacoplador no es una condición
 de existencia para este punto nominal, sino una mejora de margen y textura de
 respuesta antes de pasar a retardos, PLL y redes no ideales.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Caso conmutado LCL & \(q_s^\star\) final & Control & \(\overline{q_s}\) final & \(\max\|m\|_{fis}\) \\
+\midrule
+Capacitivo & \(2\,\mathrm{kVAr}\) & con \(\mat{K}_d\) & \(2.036\,\mathrm{kVAr}\) & \(1.116\) \\
+Capacitivo & \(2\,\mathrm{kVAr}\) & \(\mat{K}_d=\mat{I}\) & \(2.000\,\mathrm{kVAr}\) & \(1.155\) \\
+Inductivo & \(-2\,\mathrm{kVAr}\) & con \(\mat{K}_d\) & \(-2.083\,\mathrm{kVAr}\) & \(0.892\) \\
+Inductivo & \(-2\,\mathrm{kVAr}\) & \(\mat{K}_d=\mat{I}\) & \(-1.999\,\mathrm{kVAr}\) & \(1.155\) \\
+\bottomrule
+\end{tabular}
+\caption{Resumen de la comparación conmutada del desacoplador sobre LCL. Todas las filas pasan la compuerta \code{stationary\_core}; el desacoplador reduce la exigencia de modulación en el caso inductivo y deja una respuesta menos exigida antes de acoplar PLLs o retardos digitales.}
+\label{tab:lcl-decoupler-switched-summary}
+\end{table}
 
 \begin{figure}[H]
   \centering
