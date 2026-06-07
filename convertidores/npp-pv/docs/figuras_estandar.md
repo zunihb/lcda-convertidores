@@ -32,7 +32,8 @@ Cada punto promedio debe mostrar:
 
 - voltajes de red;
 - corrientes balanceadas;
-- moduladoras con inyeccion de tercer armonico;
+- moduladoras con `third_harmonic` por defecto o `minmax` para comparar con
+  Mathcad;
 - voltaje fundamental aplicado por el convertidor;
 - potencias \(p_s\), \(q_s\);
 - variables FV/DC.
@@ -51,7 +52,7 @@ Cuando el caso incluye LCL, se debe separar explicitamente:
 - corriente de red \(i_g^{abc}\);
 - corriente del convertidor \(i_r^{abc}\);
 - tension PCC \(v_{pcc}^{abc}\);
-- moduladoras con tercer armonico y estado NPP;
+- moduladoras con el modo de secuencia cero seleccionado y estado NPP;
 - enlace DC y reactiva.
 
 Nombres actuales:
@@ -66,6 +67,8 @@ Nombres actuales:
 - Caso nominal primero: corrientes balanceadas, red ideal balanceada.
 - Portadora del inversor: \(72 f_n = 3.6\) kHz para \(f_n = 50\) Hz.
 - El factor 72 se mantiene porque es par y multiplo de 3.
+- La moduladora `abc` deja dos modos habilitados: `third_harmonic` y `minmax`.
+- En modo `minmax`, \(m_0=(\max(m_r)+\min(m_r))/2\), como en la pauta Mathcad.
 - Las figuras se toman al final de la simulacion para mostrar regimen.
 - No se reemplaza una figura estandar por una figura nueva; las figuras nuevas
   se agregan como evidencia complementaria.

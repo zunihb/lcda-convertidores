@@ -33,6 +33,7 @@ docs/
   convertidor_npp_fv_base.tex   Documento standalone para renderizar PDF.
   figuras_estandar.md           Contrato visual de figuras tipo tarea.
   guia_uso_codigo.md            Guia corta para correr y defender el codigo.
+  trazabilidad_tarea_mathcad.md  Cruce con enunciado, respuesta y Mathcad.
 matlab/
   converter/                    Nucleo NPP FV promedio/conmutado.
   control/
@@ -133,8 +134,10 @@ otros puntos de operacion deben conservar esos paneles y nombres de senales.
 ![Punto nominal 5 kVAr inductivo](results_selected/figures/operating_point_ind_5kvar.png)
 
 Estas figuras muestran los puntos nominales del modelo promedio. Las
-moduladoras incluyen inyeccion de tercer armonico y se comparan las senales de
-compensacion capacitiva e inductiva antes de pasar al conmutado.
+moduladoras usan por defecto `third_harmonic`. Tambien queda habilitado el modo
+`minmax`, equivalente al desplazamiento `sup/inf/seq0` de la pauta Mathcad. Se
+comparan las senales de compensacion capacitiva e inductiva antes de pasar al
+conmutado.
 
 ### Modelo conmutado
 

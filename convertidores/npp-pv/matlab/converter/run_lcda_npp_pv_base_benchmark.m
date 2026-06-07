@@ -62,6 +62,7 @@ cfg.fn_r = local_get(opts, 'fn_r', 72);
 cfg.fn_b = local_get(opts, 'fn_b', 80);
 cfg.fsw_r = cfg.fn_r*cfg.fs;
 cfg.fsw_b = cfg.fn_b*cfg.fs;
+cfg.zero_sequence_mode = string(local_get(opts, 'zero_sequence_mode', 'third_harmonic'));
 cfg.Vdc_ref = local_get(opts, 'Vdc_ref', 650);
 cfg.Vs_rms_phase = local_get(opts, 'Vs_rms_phase', 220);
 cfg.Vs_peak_phase = cfg.Vs_rms_phase*sqrt(2);
@@ -123,7 +124,7 @@ vdc1 = x(4); vdc2 = x(5); ipv = min(max(x(6), 0), 0.999999*cfg.Ipv_max);
 theta = cfg.ws*t;
 vabc = cfg.Vs_peak_phase*[sin(theta); sin(theta - 2*pi/3); sin(theta + 2*pi/3)];
 
-m = local_modulator_abc(theta, op.md, op.mq);
+m = local_modulator_abc(theta, op.md, op.mq, cfg.zero_sequence_mode);
 tri_p = 0.5 + 0.5*sawtooth(2*pi*cfg.fsw_r*t - pi/2, 0.5);
 tri_n = -0.5 + 0.5*sawtooth(2*pi*cfg.fsw_r*t - pi/2, 0.5);
 s_rp = m > tri_p;
@@ -172,7 +173,7 @@ for k = 1:n
     tr.vsa(k) = vabc(1);
     tr.vsb_grid(k) = vabc(2);
     tr.vsc(k) = vabc(3);
-    m = local_modulator_abc(theta, op.md, op.mq);
+    m = local_modulator_abc(theta, op.md, op.mq, cfg.zero_sequence_mode);
     tr.ma(k) = m(1); tr.mb_mod(k) = m(2); tr.mc(k) = m(3);
     tri_p = 0.5 + 0.5*sawtooth(2*pi*cfg.fsw_r*t(k) - pi/2, 0.5);
     tri_n = -0.5 + 0.5*sawtooth(2*pi*cfg.fsw_r*t(k) - pi/2, 0.5);
@@ -205,14 +206,21 @@ for k = 1:n
 end
 end
 
-function m = local_modulator_abc(theta, md, mq)
+function m = local_modulator_abc(theta, md, mq, mode)
 M_dq = hypot(md, mq);
 M_phys = M_dq*sqrt(2/3);
 phi = atan2(mq, md);
-offset = (1/6)*M_phys*sin(3*(theta + phi));
-m = M_phys*[sin(theta + phi); ...
+mr = M_phys*[sin(theta + phi); ...
     sin(theta - 2*pi/3 + phi); ...
-    sin(theta + 2*pi/3 + phi)] + offset;
+    sin(theta + 2*pi/3 + phi)];
+if mode == "third_harmonic"
+    m = mr + (1/6)*M_phys*sin(3*(theta + phi));
+elseif mode == "minmax"
+    seq0 = 0.5*(max(mr) + min(mr));
+    m = mr - seq0;
+else
+    error('zero_sequence_mode debe ser "third_harmonic" o "minmax".');
+end
 end
 
 function summary = local_stationarity_summary(tr, cfg)

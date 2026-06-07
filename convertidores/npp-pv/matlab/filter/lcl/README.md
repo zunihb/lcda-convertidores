@@ -22,7 +22,7 @@ La convencion usada es `q_s > 0` capacitivo y `q_s < 0` inductivo.
 - corriente del capacitor del LCL;
 - tension PCC/promedio;
 - tension fundamental requerida por el convertidor;
-- moduladoras con inyeccion de tercer armonico.
+- moduladoras con `third_harmonic` por defecto y opcion `minmax`.
 
 El benchmark conmutado del LCL usa la misma portadora del NPP base:
 `f_sw,r = 72 f_n = 3.6 kHz` para el inversor y `f_sw,b = 80 f_n = 4.0 kHz`

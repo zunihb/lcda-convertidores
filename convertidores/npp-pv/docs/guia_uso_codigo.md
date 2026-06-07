@@ -10,7 +10,8 @@ plot_npp_pv_operating_points
 
 Este script calcula los puntos nominales del modelo promedio y genera figuras
 de senales para \(q_s=\pm 5\) kVAr y \(q_s=\pm 2\) kVAr. Las moduladoras se
-muestran con inyeccion de tercer armonico.
+muestran por defecto con `third_harmonic`. Para comparar con la pauta Mathcad,
+usar `zero_sequence_mode = "minmax"` en la configuracion del script.
 
 ## 2. Modelo conmutado
 
@@ -78,6 +79,8 @@ La defensa corta es:
    arranque.
 8. El LCL se agrega despues para separar senales de red y senales del
    convertidor sin cambiar la compuerta nominal del NPP.
+9. La moduladora `abc` deja disponibles dos modos: `third_harmonic` como
+   default y `minmax` como variante `seq0` de la pauta Mathcad.
 
 ## 6. Control normal con desacoplador
 

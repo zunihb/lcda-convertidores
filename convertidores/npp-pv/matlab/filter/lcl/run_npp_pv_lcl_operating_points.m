@@ -53,6 +53,7 @@ cfg.Rdc = 2000;
 cfg.Vpv_max = 360;
 cfg.Ipv_max = 8;
 cfg.k_pv = 50;
+cfg.zero_sequence_mode = "third_harmonic";
 cfg.t = linspace(0, 1/cfg.fs, 5000).';
 end
 
@@ -127,7 +128,7 @@ iconv_abc = local_dq_to_abc(op.Iconvd, op.Iconvq, theta, k);
 icap_abc = local_dq_to_abc(op.Icapd, op.Icapq, theta, k);
 vpcc_abc = local_dq_to_abc(op.Vpccd, op.Vpccq, theta, k);
 vinv_abc = local_dq_to_abc(op.Vinvd, op.Vinvq, theta, k);
-mabc = local_modulator_abc(theta, op.Md, op.Mq);
+mabc = local_modulator_abc(theta, op.Md, op.Mq, cfg.zero_sequence_mode);
 
 fig = figure('Name',"LCL " + op.label, 'Color','w', ...
     'Position',[70 70 1320 900]);
@@ -175,16 +176,23 @@ abc = [
 ];
 end
 
-function m = local_modulator_abc(theta, md, mq)
+function m = local_modulator_abc(theta, md, mq, mode)
 M_dq = hypot(md, mq);
 M_phys = M_dq*sqrt(2/3);
 phi = atan2(mq, md);
-offset = (1/6)*M_phys*sin(3*(theta + phi));
-m = M_phys*[
+mr = M_phys*[
     sin(theta + phi), ...
     sin(theta - 2*pi/3 + phi), ...
     sin(theta + 2*pi/3 + phi)
-] + offset;
+];
+if mode == "third_harmonic"
+    m = mr + (1/6)*M_phys*sin(3*(theta + phi));
+elseif mode == "minmax"
+    seq0 = 0.5*(max(mr, [], 2) + min(mr, [], 2));
+    m = mr - seq0;
+else
+    error('zero_sequence_mode debe ser "third_harmonic" o "minmax".');
+end
 end
 
 function [ipv, vpv] = local_panel_point_from_power(p_req, cfg)

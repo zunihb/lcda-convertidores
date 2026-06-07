@@ -45,6 +45,7 @@ cfg.Ps_ref = 0;
 cfg.Vpv_max = 360;
 cfg.Ipv_max = 8;
 cfg.k_pv = 50;
+cfg.zero_sequence_mode = "third_harmonic";
 cfg.t = linspace(0, 1/cfg.fs, 5000).';
 end
 
@@ -95,7 +96,7 @@ k = sqrt(2/3);
 vs_abc = local_dq_to_abc(cfg.Vsd, cfg.Vsq, theta, k);
 is_abc = local_dq_to_abc(op.Isd, op.Isq, theta, k);
 mr_fund_abc = local_dq_to_abc(op.Md, op.Mq, theta, k);
-mr_abc = local_modulator_abc(theta, op.Md, op.Mq);
+mr_abc = local_modulator_abc(theta, op.Md, op.Mq, cfg.zero_sequence_mode);
 vr_fund_abc = 0.5*op.Vdc*mr_fund_abc;
 
 ps = cfg.Vsd*op.Isd + cfg.Vsq*op.Isq;
@@ -176,16 +177,23 @@ abc = [
 ];
 end
 
-function m = local_modulator_abc(theta, md, mq)
+function m = local_modulator_abc(theta, md, mq, mode)
 M_dq = hypot(md, mq);
 M_phys = M_dq*sqrt(2/3);
 phi = atan2(mq, md);
-offset = (1/6)*M_phys*sin(3*(theta + phi));
-m = M_phys*[
+mr = M_phys*[
     sin(theta + phi), ...
     sin(theta - 2*pi/3 + phi), ...
     sin(theta + 2*pi/3 + phi)
-] + offset;
+];
+if mode == "third_harmonic"
+    m = mr + (1/6)*M_phys*sin(3*(theta + phi));
+elseif mode == "minmax"
+    seq0 = 0.5*(max(mr, [], 2) + min(mr, [], 2));
+    m = mr - seq0;
+else
+    error('zero_sequence_mode debe ser "third_harmonic" o "minmax".');
+end
 end
 
 function v = local_pv_voltage(i, cfg)
