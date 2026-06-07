@@ -301,11 +301,19 @@ repositorio es entregar un control normal reutilizable antes de subir a MPC.
 El convertidor base se considera util para extensiones si, en la ventana final
 de simulacion, se observan:
 
+- equilibrio promedio calculado antes del conmutado para la misma referencia;
 - enlace DC acotado y sin deriva relevante;
 - potencia FV y potencia procesada con textura pulsante compatible con PWM;
 - corrientes de rama DC pulsantes;
 - voltajes AC del convertidor consistentes con los estados de conmutacion;
 - variables FV dentro de rango fisico.
+
+El benchmark base seleccionado usa `q_s = 5 kVAr` capacitivo, no el caso de
+maxima modulacion. La evidencia queda en
+`results_selected/csv/base_converter_stationarity_summary.csv`, donde el caso
+nominal debe marcar `stationary_core = true`. Para casos balanceados se acepta
+mostrar solo fase `a` si el CSV confirma estacionariedad y el texto declara que
+la simulacion es nominal.
 
 Si esta compuerta falla, no se debe usar el modelo para concluir sobre control
 con desacoplador, MPC, PLLs, filtros o corrientes desbalanceadas.

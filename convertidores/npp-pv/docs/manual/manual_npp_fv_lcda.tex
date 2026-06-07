@@ -151,6 +151,26 @@ El caso base es nominal: red balanceada, corrientes balanceadas y compensación
 reactiva pura. Los casos desbalanceados, redes CIGRE, eventos y PLLs se deben
 acoplar después de pasar esta compuerta.
 
+\section{Protocolo nominal de simulación}
+
+Cada nuevo punto de operación debe seguir el mismo orden de validación:
+
+\begin{enumerate}
+  \item calcular primero el equilibrio del modelo promedio;
+  \item verificar que el punto sea factible en panel FV, boost y modulación;
+  \item ejecutar después el modelo conmutado con las mismas referencias;
+  \item tomar las figuras solo desde la ventana final en régimen;
+  \item si el caso incluye LCL, separar \(\vect{i}_g\), \(\vect{i}_r\) y
+  \(\vect{v}_{pcc}\) antes de acoplar control, PLL o MPC.
+\end{enumerate}
+
+Para el caso balanceado no es necesario repetir todas las fases en cada figura.
+La vista de una fase, normalmente \(a\), es suficiente si el CSV de respaldo
+confirma estacionariedad y el caso se declara como nominal balanceado. En esta
+versión los puntos de comparación principales son \(q_s=5\,\mathrm{kVAr}\)
+capacitivo e inductivo; los casos de máxima modulación se reservan para
+barridos de factibilidad, no para la figura base.
+
 \section{Archivos principales}
 
 \begin{table}[H]
@@ -855,6 +875,8 @@ Antes de usar el convertidor para PLLs, MPC o casos de perturbación, se debe
 verificar:
 
 \begin{itemize}
+  \item el punto promedio existe y coincide con la referencia usada en el
+  conmutado;
   \item el bus \(v_{dc}\) queda acotado y sin deriva lenta dominante;
   \item las corrientes \(i_{dcp}\), \(i_{dcn}\) e \(i_D\) son pulsantes;
   \item la potencia activa instantánea \(p_s\) mantiene textura PWM;
@@ -868,6 +890,12 @@ verificar:
 Si una extensión cambia las figuras estándar sin una razón física clara, la
 extensión no debe usarse todavía para concluir sobre PLLs o control. Primero se
 corrige el convertidor base, luego se sube de complejidad.
+
+En el benchmark base actual la compuerta se registra en el CSV seleccionado de
+estacionariedad. El caso conmutado nominal usa \(q_s=5\,\mathrm{kVAr}\)
+capacitivo, inyección de tercer armónico y marca \code{stationary\_core=true}.
+Ese archivo es la evidencia mínima que debe revisarse antes de reutilizar las
+figuras del capítulo conmutado.
 
 \part{Extensiones de modelado, análisis multivariable y control no lineal}
 

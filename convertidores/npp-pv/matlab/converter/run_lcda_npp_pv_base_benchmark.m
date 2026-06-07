@@ -230,6 +230,7 @@ end
 function summary = local_stationarity_summary(tr, cfg)
 tail = tr.t >= tr.t(end) - cfg.tail_s;
 last_cycle = tr.t >= tr.t(end) - 1/cfg.fs;
+prev_cycle = tr.t >= tr.t(end) - 2/cfg.fs & tr.t < tr.t(end) - 1/cfg.fs;
 vdc_slope = local_slope(tr.t(tail), tr.vdc(tail));
 vpv_slope = local_slope(tr.t(tail), tr.vpv(tail));
 ipv_slope = local_slope(tr.t(tail), tr.ipv(tail));
@@ -243,9 +244,22 @@ qs_abs_mean_var = mean(abs(tr.qs(tail)), 'omitnan');
 idcp_pp_a = max(tr.idcp(last_cycle)) - min(tr.idcp(last_cycle));
 idcn_pp_a = max(tr.idcn(last_cycle)) - min(tr.idcn(last_cycle));
 iD_pp_a = max(tr.iD(last_cycle)) - min(tr.iD(last_cycle));
-summary = table(vdc_slope, vpv_slope, ipv_slope, p_pv_slope, ...
+ia_pp_last_cycle_a = max(tr.ia(last_cycle)) - min(tr.ia(last_cycle));
+ia_pp_prev_cycle_a = max(tr.ia(prev_cycle)) - min(tr.ia(prev_cycle));
+ia_pp_drift_frac = abs(ia_pp_last_cycle_a - ia_pp_prev_cycle_a) / ...
+    max(ia_pp_last_cycle_a, eps);
+qs_ref_var = cfg.qs_ref;
+qs_error_frac = abs(qs_abs_mean_var - abs(cfg.qs_ref)) / max(abs(cfg.qs_ref), eps);
+stationary_vdc = abs(vdc_slope) < 2.0;
+stationary_phase = ia_pp_drift_frac < 0.03;
+stationary_qs = qs_error_frac < 0.05;
+stationary_core = stationary_vdc && stationary_phase && stationary_qs;
+summary = table(qs_ref_var, qs_abs_mean_var, qs_error_frac, ...
+    vdc_slope, vpv_slope, ipv_slope, p_pv_slope, ...
     vdc_mean_v, vpv_mean_v, ipv_mean_a, p_pv_mean_w, ps_mean_w, ...
-    qs_abs_mean_var, idcp_pp_a, idcn_pp_a, iD_pp_a);
+    ia_pp_last_cycle_a, ia_pp_prev_cycle_a, ia_pp_drift_frac, ...
+    idcp_pp_a, idcn_pp_a, iD_pp_a, stationary_vdc, stationary_phase, ...
+    stationary_qs, stationary_core);
 end
 
 function local_plot_last_window(tr, cfg, fig_dir)

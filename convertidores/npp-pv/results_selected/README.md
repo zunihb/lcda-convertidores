@@ -10,7 +10,8 @@ No reemplaza las campanas completas ni los archivos `.mat`.
 - Figura principal del control normal con desacoplador:
   `figures/decoupler_response_075_kcrit.png`.
 - `csv/base_converter_stationarity_summary.csv`: resumen numerico de la ventana
-  final del benchmark base.
+  final del benchmark base en `q_s = 5 kVAr` capacitivo, con error de
+  reactiva, deriva ciclo a ciclo y banderas `stationary_*`.
 - `csv/operating_points_summary.csv`: resumen numerico de los puntos nominales
   capacitivos e inductivos.
 - `csv/lcl_operating_points_summary.csv`: resumen del LCL promedio.
