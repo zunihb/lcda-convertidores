@@ -22,6 +22,14 @@
 \definecolor{dieBlue}{RGB}{0,84,160}
 \definecolor{codeBack}{RGB}{247,247,247}
 \definecolor{codeFrame}{RGB}{210,210,210}
+\definecolor{eqred}{RGB}{210,0,0}
+\definecolor{eqblue}{RGB}{0,40,210}
+\definecolor{eqgreen}{RGB}{0,145,0}
+\definecolor{eqpurple}{RGB}{160,0,170}
+\definecolor{eqcyan}{RGB}{0,150,165}
+\definecolor{eqbrown}{RGB}{125,75,25}
+\definecolor{eqorange}{RGB}{230,115,0}
+\definecolor{eqgray}{RGB}{100,100,100}
 
 \hypersetup{
   colorlinks=true,
@@ -56,8 +64,16 @@
 \cfoot{\thepage}
 
 \newcommand{\code}[1]{\texttt{#1}}
-\newcommand{\vect}[1]{\bm{#1}}
-\newcommand{\mat}[1]{\bm{#1}}
+\newcommand{\vect}[1]{\boldsymbol{#1}}
+\newcommand{\mat}[1]{\boldsymbol{#1}}
+\newcommand{\rojo}[1]{\textcolor{eqred}{#1}}
+\newcommand{\azul}[1]{\textcolor{eqblue}{#1}}
+\newcommand{\verde}[1]{\textcolor{eqgreen}{#1}}
+\newcommand{\morado}[1]{\textcolor{eqpurple}{#1}}
+\newcommand{\cyan}[1]{\textcolor{eqcyan}{#1}}
+\newcommand{\cafe}[1]{\textcolor{eqbrown}{#1}}
+\newcommand{\naranja}[1]{\textcolor{eqorange}{#1}}
+\newcommand{\gris}[1]{\textcolor{eqgray}{#1}}
 
 \begin{document}
 
@@ -183,13 +199,22 @@ Las senales que deben mantenerse en todas las figuras son:
   \item \(p_s\), \(q_s\): potencias instantaneas de red.
 \end{itemize}
 
+\section{Convencion visual de ecuaciones}
+
+Las ecuaciones del manual siguen la misma convencion de color usada en el
+desarrollo de la tarea: \rojo{rojo} para corrientes, \verde{verde} para
+tensiones, \azul{azul} para moduladoras y estados de conmutacion, \cyan{cyan}
+para parametros electricos, \morado{morado} para portadoras o frecuencias de
+conmutacion y \naranja{naranjo} para potencias. Los vectores se escriben con
+\(\vect{\cdot}\), manteniendo notacion en negrita para objetos vectoriales.
+
 \section{Panel fotovoltaico}
 
 El panel se modela mediante la relacion no lineal
 
 \begin{equation}
-  v_{PV}(i_{PV}) =
-  V_{PV,\max}+k_{PV}\ln\left(1-\frac{i_{PV}}{I_{PV,\max}}\right),
+  \verde{v_{PV}}(\rojo{i_{PV}}) =
+  \cyan{V_{PV,\max}}+\cyan{k_{PV}}\ln\left(1-\frac{\rojo{i_{PV}}}{\cyan{I_{PV,\max}}}\right),
   \label{eq:pv}
 \end{equation}
 
@@ -197,7 +222,7 @@ con \(V_{PV,\max}=360\) V, \(I_{PV,\max}=8\) A y \(k_{PV}=50\). La potencia
 del panel es
 
 \begin{equation}
-  p_{PV}(t)=v_{PV}(t)i_{PV}(t).
+  \naranja{p_{PV}}(t)=\verde{v_{PV}}(t)\rojo{i_{PV}}(t).
 \end{equation}
 
 \begin{figure}[H]
@@ -214,18 +239,18 @@ del panel es
 En ejes \(dq\), el modelo promedio base usa el vector de estados
 
 \begin{equation}
-  \vect{x}_{dq} =
+  \azul{\vect{x}_{dq}} =
   \begin{bmatrix}
-    i_s^d & i_s^q & v_{dc} & i_{PV}
+    \rojo{i_s^d} & \rojo{i_s^q} & \verde{v_{dc}} & \rojo{i_{PV}}
   \end{bmatrix}^{T},
 \end{equation}
 
 y el vector de entradas promedio
 
 \begin{equation}
-  \vect{m}_{dq b} =
+  \azul{\vect{m}_{dq b}} =
   \begin{bmatrix}
-    m_r^d & m_r^q & m_b
+    \azul{m_r^d} & \azul{m_r^q} & \azul{m_b}
   \end{bmatrix}^{T}.
 \end{equation}
 
@@ -238,23 +263,26 @@ puntos y agrega sus espejos inductivos.
 La forma promedio usada para el compensador es
 
 \begin{align}
-  L_s\dot{i}_s^d &=
-  \frac{m_r^d}{2}v_{dc}-v_s^d-R_s i_s^d+\omega L_s i_s^q, \\
-  L_s\dot{i}_s^q &=
-  \frac{m_r^q}{2}v_{dc}-v_s^q-R_s i_s^q-\omega L_s i_s^d, \\
-  C_{dc}\dot{v}_{dc} &=
-  (1-m_b)i_{PV}-\frac{m_r^d i_s^d+m_r^q i_s^q}{2}
-  -\frac{v_{dc}}{R_{dc}}, \\
-  L_{dc}\dot{i}_{PV} &=
-  v_{PV}(i_{PV})-(1-m_b)v_{dc}.
+  \cyan{L_s}\dot{\rojo{i}}_s^d &=
+  \frac{\azul{m_r^d}}{2}\verde{v_{dc}}-\verde{v_s^d}-\cyan{R_s}\rojo{i_s^d}
+  +\omega\cyan{L_s}\rojo{i_s^q}, \\
+  \cyan{L_s}\dot{\rojo{i}}_s^q &=
+  \frac{\azul{m_r^q}}{2}\verde{v_{dc}}-\verde{v_s^q}-\cyan{R_s}\rojo{i_s^q}
+  -\omega\cyan{L_s}\rojo{i_s^d}, \\
+  \cyan{C_{dc}}\dot{\verde{v}}_{dc} &=
+  (1-\azul{m_b})\rojo{i_{PV}}
+  -\frac{\azul{m_r^d}\rojo{i_s^d}+\azul{m_r^q}\rojo{i_s^q}}{2}
+  -\frac{\verde{v_{dc}}}{\cyan{R_{dc}}}, \\
+  \cyan{L_{dc}}\dot{\rojo{i}}_{PV} &=
+  \verde{v_{PV}}(\rojo{i_{PV}})-(1-\azul{m_b})\verde{v_{dc}}.
 \end{align}
 
 Las potencias se calculan como
 
 \begin{equation}
-  p_s=v_s^d i_s^d+v_s^q i_s^q,
+  \naranja{p_s}=\verde{v_s^d}\rojo{i_s^d}+\verde{v_s^q}\rojo{i_s^q},
   \qquad
-  q_s=v_s^q i_s^d-v_s^d i_s^q.
+  \naranja{q_s}=\verde{v_s^q}\rojo{i_s^d}-\verde{v_s^d}\rojo{i_s^q}.
 \end{equation}
 
 \section{Puntos de operacion}
@@ -297,15 +325,16 @@ El inversor se calcula desde dos vectores de conmutacion:
 los inferiores. El voltaje de polo antes de eliminar modo comun es
 
 \begin{equation}
-  \vect{v}_{p}=\vect{s}_{rp}v_{dc1}-\vect{s}_{rn}v_{dc2}.
+  \verde{\vect{v}_{p}}=\azul{\vect{s}_{rp}}\verde{v_{dc1}}
+  -\azul{\vect{s}_{rn}}\verde{v_{dc2}}.
 \end{equation}
 
 Para un sistema de tres hilos se usa
 
 \begin{equation}
-  \vect{v}_{r} =
-  \mat{T}_{ln}\vect{v}_{p}, \qquad
-  \mat{T}_{ln} =
+  \verde{\vect{v}_{r}} =
+  \cyan{\mat{T}_{ln}}\verde{\vect{v}_{p}}, \qquad
+  \cyan{\mat{T}_{ln}} =
   \frac{1}{3}
   \begin{bmatrix}
     2 & -1 & -1\\
@@ -317,15 +346,16 @@ Para un sistema de tres hilos se usa
 Las corrientes de rama DC, que son obligatorias en la figura tipo tarea, son
 
 \begin{equation}
-  i_{dcp}=\vect{s}_{rp}^{T}\vect{i}_{s}^{abc}, \qquad
-  i_{dcn}=\vect{s}_{rn}^{T}\vect{i}_{s}^{abc}.
+  \rojo{i_{dcp}}=\left(\azul{\vect{s}_{rp}}\right)^{T}\rojo{\vect{i}_{s}^{abc}},
+  \qquad
+  \rojo{i_{dcn}}=\left(\azul{\vect{s}_{rn}}\right)^{T}\rojo{\vect{i}_{s}^{abc}}.
 \end{equation}
 
 La rama boost usa
 
 \begin{equation}
-  i_D=(1-s_b)i_{PV}, \qquad
-  v_{Sb}=(1-s_b)v_{dc}.
+  \rojo{i_D}=(1-\azul{s_b})\rojo{i_{PV}}, \qquad
+  \verde{v_{Sb}}=(1-\azul{s_b})\verde{v_{dc}}.
 \end{equation}
 
 \section{Portadoras}
@@ -334,8 +364,8 @@ La pauta Mathcad usa \(f_{n,r}=72\) para el inversor y \(f_{n,b}=80\) para la
 rama boost. Para una red de \(50\) Hz:
 
 \begin{equation}
-  f_{sw,r}=72f_n=3.6\text{ kHz}, \qquad
-  f_{sw,b}=80f_n=4.0\text{ kHz}.
+  \morado{f_{sw,r}}=72\morado{f_n}=3.6\text{ kHz}, \qquad
+  \morado{f_{sw,b}}=80\morado{f_n}=4.0\text{ kHz}.
 \end{equation}
 
 El factor \(72\) es par y multiplo de \(3\), por lo que conserva simetria de
@@ -348,16 +378,17 @@ El repositorio deja dos alternativas. La opcion por defecto es
 laboratorio:
 
 \begin{equation}
-  \vect{m}_{abc} = \vect{m}_{r,abc}
-  + \frac{M}{6}\sin\left(3(\theta+\phi)\right)\vect{1}.
+  \azul{\vect{m}_{abc}} = \azul{\vect{m}_{r,abc}}
+  + \frac{\azul{M}}{6}\sin\left(3(\theta+\phi)\right)\azul{\vect{1}}.
 \end{equation}
 
 La segunda opcion es \code{minmax}, que corresponde al desplazamiento por
 secuencia cero de la pauta Mathcad:
 
 \begin{equation}
-  m_0=\frac{\max(\vect{m}_{r,abc})+\min(\vect{m}_{r,abc})}{2}, \qquad
-  \vect{m}_{abc}=\vect{m}_{r,abc}-m_0\vect{1}.
+  \azul{m_0}=\frac{\max(\azul{\vect{m}_{r,abc}})+\min(\azul{\vect{m}_{r,abc}})}{2},
+  \qquad
+  \azul{\vect{m}_{abc}}=\azul{\vect{m}_{r,abc}}-\azul{m_0}\azul{\vect{1}}.
 \end{equation}
 
 \begin{lstlisting}[style=matlabstyle,caption={Selector de modo de moduladora.}]
@@ -413,24 +444,24 @@ el convertidor base.
 El modelo con LCL usa los estados
 
 \begin{equation}
-  \vect{x}_{LCL} =
+  \azul{\vect{x}_{LCL}} =
   \begin{bmatrix}
-    \vect{i}_{r}^{abc} &
-    \vect{v}_{pcc}^{abc} &
-    \vect{i}_{g}^{abc} &
-    v_{dc1} & v_{dc2} & i_{PV}
+    \rojo{\vect{i}_{r}^{abc}} &
+    \verde{\vect{v}_{pcc}^{abc}} &
+    \rojo{\vect{i}_{g}^{abc}} &
+    \verde{v_{dc1}} & \verde{v_{dc2}} & \rojo{i_{PV}}
   \end{bmatrix}^{T}.
 \end{equation}
 
 Las ecuaciones electricas principales son
 
 \begin{align}
-  L_f\dot{\vect{i}}_{r} &=
-  \vect{v}_{r}-R_f\vect{i}_{r}-\vect{v}_{pcc}, \\
-  C_f\dot{\vect{v}}_{pcc} &=
-  \vect{i}_{r}-\vect{i}_{g}, \\
-  L_g\dot{\vect{i}}_{g} &=
-  \vect{v}_{pcc}-R_g\vect{i}_{g}-\vect{v}_{s}.
+  \cyan{L_f}\dot{\rojo{\vect{i}}}_{r} &=
+  \verde{\vect{v}_{r}}-\cyan{R_f}\rojo{\vect{i}_{r}}-\verde{\vect{v}_{pcc}}, \\
+  \cyan{C_f}\dot{\verde{\vect{v}}}_{pcc} &=
+  \rojo{\vect{i}_{r}}-\rojo{\vect{i}_{g}}, \\
+  \cyan{L_g}\dot{\rojo{\vect{i}}}_{g} &=
+  \verde{\vect{v}_{pcc}}-\cyan{R_g}\rojo{\vect{i}_{g}}-\verde{\vect{v}_{s}}.
 \end{align}
 
 En las figuras se debe distinguir:
