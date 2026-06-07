@@ -422,6 +422,13 @@ validan el conmutado.
 
 \begin{figure}[H]
   \centering
+  \includegraphics[width=0.90\textwidth]{base_ac_converter_voltages_last20ms.png}
+  \caption{Tensiones AC aplicadas por el convertidor NPP FV en el ultimo ciclo de regimen.}
+  \label{fig:base-ac-voltages}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
   \includegraphics[width=0.98\textwidth]{base_compact_last20ms.png}
   \caption{Panel compacto del NPP FV conmutado base.}
   \label{fig:base-compact}
@@ -705,7 +712,7 @@ El cruce marginal entrega
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.92\textwidth]{decoupler_kcrit_poles.png}
-  \caption{Barrido de \(\morado{\alpha}(\naranja{k_c})\) y mapa de polos para determinar \(\naranja{k_{cr}}\).}
+  \caption{Criterio visual para \(\naranja{k_{cr}}\): zoom del cruce de \(\morado{\alpha}(\naranja{k_c})\), barrido global y polos aumentados respecto del eje marginal \(\operatorname{Re}\{\lambda\}=0\).}
   \label{fig:decoupler-kcrit}
 \end{figure}
 
@@ -840,6 +847,9 @@ El LCL es la primera extension fisica. Despues de esto se pueden agregar:
   \item casos CIGRE;
   \item corrientes desbalanceadas;
   \item control predictivo como modulo acoplable.
+  \item discretizacion digital del control: retencion ZOH, modelo discreto en
+  \(z\), ubicacion de polos discretos y seleccion de \(T_s\) para implementar
+  el desacoplador y futuros controladores en tiempo discreto.
 \end{itemize}
 
 Cada extension debe declarar que senal mide, que senal filtra y que figura

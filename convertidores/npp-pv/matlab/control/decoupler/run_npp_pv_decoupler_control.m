@@ -503,8 +503,41 @@ end
 function plot_inciso_C(scan, A, B, Cy, D, Kd, kcr, kc_estable)
     c = cem_palette();
 
-    figure('Name','Inciso C: k_c critico y polos','Color','w','Position',[80 80 1150 720]);
+    figure('Name','Inciso C: k_c critico y polos','Color','w','Position',[80 80 1250 760]);
     tiledlayout(2,2,'Padding','compact','TileSpacing','compact');
+
+    poles075 = eig(closed_loop_matrix(A,B,Cy,D,Kd,kc_estable));
+    poles100 = eig(closed_loop_matrix(A,B,Cy,D,Kd,kcr));
+
+    nexttile; hold on; grid on; box on;
+    zoom_idx = scan.k <= 1.35*kcr;
+    plot(scan.k(zoom_idx), scan.alpha(zoom_idx), 'Color', c.pow, 'LineWidth', 2.0);
+    yline(0,'--','Color',c.ref,'LineWidth',1.2);
+    xline(kcr,'--','k_{cr}','Color',c.curr,'LineWidth',1.4, ...
+        'LabelOrientation','horizontal','LabelVerticalAlignment','bottom');
+    xline(kc_estable,'--','3/4 k_{cr}','Color',c.mod,'LineWidth',1.4, ...
+        'LabelOrientation','horizontal','LabelVerticalAlignment','top');
+    xlabel('k_c');
+    ylabel('max Re{\lambda(A_{cl})}');
+    title('Zoom del cruce de estabilidad');
+    xlim([0, 1.35*kcr]);
+    style_axes();
+
+    nexttile; hold on; grid on; box on;
+    plot(real(poles075), imag(poles075), 'o', 'Color', c.mod, ...
+        'MarkerFaceColor', c.mod, 'LineWidth',1.4, 'MarkerSize',6);
+    plot(real(poles100), imag(poles100), 'x', 'Color', c.curr, ...
+        'LineWidth',1.8, 'MarkerSize',8);
+    xline(0,'--','Color',c.ref,'LineWidth',1.2,'HandleVisibility','off');
+    yline(0,':','Color',c.neutral,'HandleVisibility','off');
+    [~, idx_marg] = max(imag(poles100));
+    text(real(poles100(idx_marg)), imag(poles100(idx_marg)), '  par marginal', ...
+        'Color', c.curr, 'FontSize', 10, 'VerticalAlignment', 'bottom');
+    xlabel('Re{\lambda}');
+    ylabel('Im{\lambda} [rad/s]');
+    title('Polos de lazo cerrado aumentado');
+    legend('3/4 k_{cr}','k_{cr}','Location','best');
+    style_axes();
 
     nexttile; hold on; grid on; box on;
     semilogx(scan.k, scan.alpha, 'Color', c.pow, 'LineWidth', 1.9);
@@ -515,22 +548,7 @@ function plot_inciso_C(scan, A, B, Cy, D, Kd, kcr, kc_estable)
         'LabelOrientation','horizontal','LabelVerticalAlignment','top');
     xlabel('k_c');
     ylabel('max Re{\lambda(A_{cl})}');
-    title('Criterio de estabilidad marginal');
-    style_axes();
-
-    nexttile; hold on; grid on; box on;
-    poles075 = eig(closed_loop_matrix(A,B,Cy,D,Kd,kc_estable));
-    poles100 = eig(closed_loop_matrix(A,B,Cy,D,Kd,kcr));
-    plot(real(poles075), imag(poles075), 'o', 'Color', c.mod, ...
-        'MarkerFaceColor', c.mod, 'LineWidth',1.4, 'MarkerSize',6);
-    plot(real(poles100), imag(poles100), 'x', 'Color', c.curr, ...
-        'LineWidth',1.8, 'MarkerSize',8);
-    xline(0,'--','Color',c.ref,'HandleVisibility','off');
-    yline(0,':','Color',c.neutral);
-    xlabel('Re{\lambda}');
-    ylabel('Im{\lambda} [rad/s]');
-    title('Polos de lazo cerrado aumentado');
-    legend('3/4 k_{cr}','k_{cr}','Location','best');
+    title('Barrido global de k_c');
     style_axes();
 
     nexttile; hold on; grid on; box on;
@@ -541,18 +559,11 @@ function plot_inciso_C(scan, A, B, Cy, D, Kd, kcr, kc_estable)
     yline(0,':','Color',c.neutral);
     xlabel('Re{\lambda}');
     ylabel('Im{\lambda} [rad/s]');
-    title('Polos de la planta linealizada en 1');
+    title('Polos de planta linealizada');
+    text(0.05,0.15,sprintf('k_{cr} = %.6g\n3/4 k_{cr} = %.6g', kcr, kc_estable), ...
+        'Units','normalized', 'FontSize',11, 'Color', c.curr, ...
+        'BackgroundColor','w', 'EdgeColor',[0.85 0.85 0.85]);
     style_axes();
-
-    nexttile;
-    text(0.05,0.82,sprintf('k_{cr} = %.6g', kcr), 'FontSize',13, 'Color', c.curr);
-    text(0.05,0.66,sprintf('3/4 k_{cr} = %.6g', kc_estable), 'FontSize',13, 'Color', c.mod);
-    text(0.05,0.50,'K_d = inv(-C A^{-1} B + D)', 'FontSize',13, 'Color', c.pow);
-    text(0.05,0.34,'Marginal: max Re{\lambda(A_{cl})}=0', 'FontSize',13, 'Color', c.ref);
-    text(0.05,0.18,'Lyapunov: A_{cl}^T P + P A_{cl} = -I, P>0', ...
-        'FontSize',11, 'Color', c.neutral);
-    axis off;
-    title('Resumen inciso C');
 end
 
 function plot_case_full(sim, op1, op2, tStep, figTitle)
