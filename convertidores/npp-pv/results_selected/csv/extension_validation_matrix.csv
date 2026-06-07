@@ -6,7 +6,7 @@ E4,LCL promedio/conmutado,separacion i_g i_r v_pcc,lcl_switched_summary.csv,lcl_
 E5,linealizacion local,puntos nominales y barridos,linearization_nominal_summary.csv,linearization_stability_e5.png,validacion discreta
 E6,analisis MIMO en frecuencia,AGR valores singulares lugar,mimo_frequency_summary.csv,mimo_frequency_e6.png,frecuencia con retardo digital
 E7,desacoplador integral,promedio con y sin Kd,decoupler_integral_summary.csv,decoupler_integral_e7.png,validacion con saturacion
-LCL_CTRL,control normal sobre LCL promedio,saltos capacitivos e inductivos con Kd,lcl_decoupler_summary.csv,lcl_decoupler_cap_ind_evidence.png,conmutado cerrado y balance de punto neutro
+LCL_CTRL,control normal sobre LCL promedio/conmutado,saltos capacitivos e inductivos con Kd,lcl_decoupler_switched_summary.csv,lcl_decoupler_switched_cap_ind.png,comparar sin Kd en conmutado y casos no ideales
 E8,observador local,controlabilidad observabilidad y estimacion,state_observer_summary.csv,state_observer_e8.png,observador con ruido y LCL
 E9,ganancia programada,grilla Kd(q_s vdc),gain_scheduling_summary.csv,gain_scheduling_e9.png,interpolacion y Lyapunov comun
 E10,energia incremental local,cortes de Vdot y monotonicidad FV,incremental_energy_summary.csv,incremental_energy_e10.png,prueba global o cerrada

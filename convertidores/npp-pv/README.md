@@ -193,6 +193,7 @@ Para probar el desacoplador sobre el modelo promedio con LCL:
 ```matlab
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/lcl_decoupler')
 analyze_npp_pv_lcl_decoupler
+analyze_npp_pv_lcl_decoupler_switched
 ```
 
 El modulo usa como salidas la corriente de red y la corriente FV
@@ -202,6 +203,13 @@ seleccionada queda en `results_selected/csv/lcl_decoupler_summary.csv` y
 `results_selected/figures/lcl_decoupler_cap_ind_evidence.png`. La lectura
 actual es conservadora: con \(K_d\) ambos casos quedan estacionarios y dentro
 del limite de modulacion; sin \(K_d\) el caso capacitivo excede el margen.
+
+La validacion conmutada cerrada usa el mismo desacoplador en una simulacion PWM
+con LCL. Exporta `results_selected/csv/lcl_decoupler_switched_summary.csv` y
+`results_selected/figures/lcl_decoupler_switched_cap_ind.png`. En la corrida
+nominal actual, los saltos capacitivos e inductivos pasan `stationary_core`,
+con margen de modulacion y sin deriva relevante de \(v_{dc}\) ni del punto
+neutro.
 
 ## Extension E8: control de estados y observador
 
