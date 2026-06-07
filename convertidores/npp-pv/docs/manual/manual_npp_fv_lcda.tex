@@ -16,6 +16,8 @@
 \usepackage{fancyhdr}
 \usepackage{hyperref}
 
+\setcounter{MaxMatrixCols}{20}
+
 \graphicspath{{assets/}{../../results_selected/figures/}}
 
 \definecolor{lcdaBlue}{RGB}{0,45,180}
@@ -1233,6 +1235,25 @@ Para el modelo base sin LCL:
 \end{equation}
 
 \begin{equation}
+\cyan{\mat{B}}=
+\begin{bmatrix}
+\frac{v_{dc,o}}{2L_s} & 0 & 0\\
+0 & \frac{v_{dc,o}}{2L_s} & 0\\
+-\frac{i_{s,o}^d}{2C_{dc}} & -\frac{i_{s,o}^q}{2C_{dc}} &
+-\frac{i_{PV,o}}{C_{dc}}\\
+0 & 0 & \frac{v_{dc,o}}{L_{dc}}
+\end{bmatrix},
+\qquad
+\cyan{\mat{E}}=
+\begin{bmatrix}
+-\frac{1}{L_s} & 0\\
+0 & -\frac{1}{L_s}\\
+0 & 0\\
+0 & 0
+\end{bmatrix}.
+\end{equation}
+
+\begin{equation}
   \cyan{g_{PV,o}}
   =
   \left.
@@ -1411,6 +1432,44 @@ El observador lineal asociado es
   \dot{\morado{\vect{e}}}=(\cyan{\mat{A}}-\morado{\mat{L}}\cyan{\mat{C}})\morado{\vect{e}}.
 \end{equation}
 
+Si existen perturbaciones constantes, como error de \(\verde{v_s^d}\),
+\(\verde{v_s^q}\), pérdidas o variación equivalente de irradiancia, se aumenta
+el modelo:
+
+\begin{equation}
+  \Delta\dot{\azul{\vect{x}}}
+  =
+  \cyan{\mat{A}}\Delta\azul{\vect{x}}
+  +\cyan{\mat{B}}\Delta\azul{\vect{u}}
+  +\cyan{\mat{E}}\morado{\vect{d}},
+  \qquad
+  \dot{\morado{\vect{d}}}=\gris{\vect{0}}.
+\end{equation}
+
+\begin{equation}
+  \azul{\vect{x}_a}=
+  \begin{bmatrix}
+    \azul{\vect{x}}\\
+    \morado{\vect{d}}
+  \end{bmatrix},
+  \qquad
+  \cyan{\mat{A}_a}=
+  \begin{bmatrix}
+    \cyan{\mat{A}} & \cyan{\mat{E}}\\
+    \gris{\mat{0}} & \gris{\mat{0}}
+  \end{bmatrix},
+  \qquad
+  \cyan{\mat{B}_a}=
+  \begin{bmatrix}
+    \cyan{\mat{B}}\\
+    \gris{\mat{0}}
+  \end{bmatrix}.
+\end{equation}
+
+Este aumento es relevante para el LCL, donde pueden medirse
+\(\rojo{\vect{i}_g}\), \(\verde{\vect{v}_{pcc}}\) y \(\verde{v_{dc}}\), pero
+no siempre \(\rojo{\vect{i}_r}\) o \(\rojo{i_{PV}}\) con la misma calidad.
+
 \chapter{E9: Ganancia programada sobre la región de operación}
 
 En vez de usar un único desacoplador calculado en \(5\ \mathrm{kVAr}\), se
@@ -1541,6 +1600,40 @@ linealizante queda planteada como
 La dinámica interna asociada a \(\verde{v_{dc}}\) debe estudiarse antes de usar
 esta extensión como controlador final.
 
+Una salida alternativa es
+
+\begin{equation}
+  \azul{\vect{y}}=
+  \begin{bmatrix}
+    \rojo{i_s^d} & \rojo{i_s^q} & \verde{v_{dc}}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+En ese caso,
+
+\begin{equation}
+  \morado{\mat{A}_y}(\azul{\vect{x}})
+  =
+  \begin{bmatrix}
+    \frac{\verde{v_{dc}}}{2\cyan{L_s}} & 0 & 0\\
+    0 & \frac{\verde{v_{dc}}}{2\cyan{L_s}} & 0\\
+    -\frac{\rojo{i_s^d}}{2\cyan{C_{dc}}} &
+    -\frac{\rojo{i_s^q}}{2\cyan{C_{dc}}} &
+    -\frac{\rojo{i_{PV}}}{\cyan{C_{dc}}}
+  \end{bmatrix},
+\end{equation}
+
+\begin{equation}
+  \det\left(\morado{\mat{A}_y}\right)
+  =
+  -\frac{\verde{v_{dc}}^2\rojo{i_{PV}}}
+  {4\cyan{L_s}^2\cyan{C_{dc}}}.
+\end{equation}
+
+Por lo tanto, esta alternativa es invertible si \(\verde{v_{dc}}\neq0\) e
+\(\rojo{i_{PV}}\neq0\). La dinámica interna queda asociada al panel, por lo que
+puede ser más natural si el objetivo principal es regular \(\verde{v_{dc}}\).
+
 \chapter{E12: PLL y marco síncrono estimado}
 
 Esta extensión queda pendiente de revisión antes de cerrarse. Debe venir después
@@ -1635,6 +1728,22 @@ del árbol anterior:
   \vect{F}(\azul{\vect{x}_{tot}},\azul{\vect{u}_c},\verde{\vect{p}},t).
 \end{equation}
 
+Una versión explícita para el caso LCL puede escribirse como
+
+\begin{equation}
+  \azul{\vect{x}_{tot}}=
+  \begin{bmatrix}
+    \rojo{i_r^d} & \rojo{i_r^q} &
+    \verde{v_{pcc}^d} & \verde{v_{pcc}^q} &
+    \rojo{i_g^d} & \rojo{i_g^q} &
+    \verde{v_{dc1}} & \verde{v_{dc2}} &
+    \rojo{i_{PV}} &
+    \morado{\hat{\theta}} & \morado{\xi_{PLL}} &
+    \hat{\azul{\vect{x}}}^{T} &
+    \morado{\vect{\eta}}^{T}
+  \end{bmatrix}^{T}.
+\end{equation}
+
 La arquitectura se debe validar por capas:
 
 \begin{equation}
@@ -1666,6 +1775,22 @@ Para análisis se conserva la ruta
 E12, E13 y este modelo unificado requieren revisión antes de transformarse en
 scripts cerrados. La condición mínima para avanzar es que las figuras estándar
 del caso nominal sigan saliendo bien después de cada nueva capa.
+
+\chapter{Orden recomendado de trabajo}
+
+El orden de avance queda:
+
+\begin{enumerate}
+  \item Cerrar E1--E7: región de operación, modelo NPP partido, modulación,
+  LCL, linealización, análisis MIMO y desacoplador con integrador.
+  \item Continuar con E8--E9: observadores y ganancia programada sobre la región
+  factible.
+  \item Formular y revisar E10--E11: Lyapunov no lineal y linealización exacta,
+  sin afirmar estabilidad global ni cerrar dinámica interna sin evidencia.
+  \item Dejar E12, E13 y el modelo unificado para revisión: PLL, MPC y
+  acoplamiento total solo después de mantener intactas las figuras estándar del
+  caso nominal.
+\end{enumerate}
 
 \appendix
 \chapter{Resumen de parámetros}
