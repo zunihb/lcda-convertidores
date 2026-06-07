@@ -17,8 +17,16 @@ No reemplaza las campanas completas ni los archivos `.mat`.
 - `csv/lcl_switched_summary.csv`: resumen del LCL conmutado.
 - `csv/feasibility_region_summary.csv`: resumen del barrido E1 de factibilidad.
 - `csv/feasibility_nominal_points.csv`: verificación E1 de los puntos nominales.
+- `csv/dc_link_average_summary.csv`: resumen E2 del enlace DC partido en
+  modelo promedio.
+- `csv/dc_link_switched_summary.csv`: resumen E2 del enlace DC partido en
+  modelo conmutado y compuertas de estacionariedad.
 - `figures/feasibility_qs_vdc_map.png`: mapa E1 de factibilidad en \(q_s\) y
   \(v_{dc}\).
+- `figures/dc_link_average_cap_ind_one_phase.png`: E2 promedio para puntos
+  capacitivo e inductivo, mostrando solo fase `a`.
+- `figures/dc_link_switched_cap_ind_one_phase.png`: E2 conmutado en ventana
+  final para puntos capacitivo e inductivo.
 - `figures/operating_point_cap_5kvar.png`: punto promedio capacitivo 5 kVAr.
 - `figures/operating_point_cap_2kvar.png`: punto promedio capacitivo 2 kVAr.
 - `figures/operating_point_ind_2kvar.png`: punto promedio inductivo 2 kVAr.

@@ -1057,10 +1057,41 @@ La dinámica agregada se obtiene desde
   \dot{\verde{v}}_{dc1}-\dot{\verde{v}}_{dc2}.
 \end{equation}
 
-En promedio balanceado, \(\verde{\delta v_{dc}}\) puede quedar como una
-dinámica amortiguada. Sin embargo, esto deja de ser trivial con desbalances,
-selección redundante de estados, inyección de secuencia cero o control activo
-del punto neutro. Una extensión futura introduce
+Para mantener la lectura ordenada, esta extensión se ejecuta primero en el
+modelo promedio y luego en el modelo conmutado. Como el caso nominal es
+balanceado, las figuras muestran solo la fase \(a\); las fases \(b\) y \(c\)
+son desplazamientos de \(120^\circ\).
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E2.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/dc_link_balance')
+analyze_npp_pv_dc_link_balance
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{dc_link_average_cap_ind_one_phase.png}
+  \caption{Extensión E2: modelo promedio del enlace DC partido para \(q_s=5\,\mathrm{kVAr}\) capacitivo e inductivo. El equilibrio promedio queda con \(v_{dc1}=v_{dc2}=v_{dc}/2\), \(\delta v_{dc}=0\), corrientes balanceadas y moduladora con inyección de tercer armónico.}
+  \label{fig:e2-dc-average}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{dc_link_switched_cap_ind_one_phase.png}
+  \caption{Extensión E2: modelo conmutado en ventana final para los mismos puntos de operación. Se muestran corriente de fase \(a\), semienlaces DC, punto neutro y pulsos \(i_{dcp}\), \(i_{dcn}\). La compuerta de estacionariedad se evalúa sobre \(v_{dc}\), \(i_s^a\) y \(\delta v_{dc}\).}
+  \label{fig:e2-dc-switched}
+\end{figure}
+
+La lectura de los CSV seleccionados muestra que el modelo promedio queda
+estacionario en ambos puntos. En el conmutado, \(\verde{v_{dc}}\) y
+\(\rojo{i_s^a}\) pasan la compuerta de ventana final, mientras que
+\(\verde{\delta v_{dc}}\) conserva una deriva lenta. Esa deriva no invalida el
+caso base para corrientes balanceadas, pero sí indica que el balance activo del
+punto neutro debe tratarse como una extensión de control si se desea cerrar
+explícitamente \(\verde{\delta v_{dc}}\).
+
+Sin embargo, esto deja de ser trivial con desbalances, selección redundante de
+estados, inyección de secuencia cero o control activo del punto neutro. Una
+extensión futura introduce
 
 \begin{equation}
   \azul{\vect{u}}=

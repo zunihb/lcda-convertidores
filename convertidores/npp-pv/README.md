@@ -41,6 +41,7 @@ matlab/
   filter/
     lcl/                        Filtro LCL nominal promedio/conmutado.
   extensions/
+    dc_link_balance/            Extension E2: enlace DC partido y punto neutro.
     feasibility/                Extension E1: region factible del NPP FV.
     mpc/                        Extension futura: control predictivo anclable.
     pll_supervisor/             Extension futura: PLL y supervisor abc.
@@ -97,6 +98,23 @@ El script barre \(q_s\) y \(v_{dc}\), verifica dominio del panel FV, rango del
 boost y limite de modulacion con tercer armonico. La figura seleccionada queda
 en `results_selected/figures/feasibility_qs_vdc_map.png`.
 
+## Extension E2: enlace DC partido
+
+Para comparar el enlace DC partido primero en modelo promedio y luego en
+modelo conmutado:
+
+```matlab
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/dc_link_balance')
+analyze_npp_pv_dc_link_balance
+```
+
+La extension evalua \(q_s=5\) kVAr capacitivo e inductivo, muestra solo la
+fase `a` por tratarse de un caso balanceado, y exporta compuertas de
+estacionariedad para \(v_{dc}\), \(i_s^a\) y \(\delta v_{dc}\). En el caso
+conmutado actual el nucleo queda estacionario en \(v_{dc}\) y corriente de
+fase, mientras que \(\delta v_{dc}\) evidencia una deriva lenta que se deja
+como extension de balance activo del punto neutro.
+
 ## Control normal con desacoplador
 
 El modulo de control con desacoplador queda separado del nucleo:
@@ -141,6 +159,8 @@ otros puntos de operacion deben conservar esos paneles y nombres de senales.
 
 ![Mapa de factibilidad E1](results_selected/figures/feasibility_qs_vdc_map.png)
 
+![Enlace DC promedio E2](results_selected/figures/dc_link_average_cap_ind_one_phase.png)
+
 ![Punto nominal 5 kVAr capacitivo](results_selected/figures/operating_point_cap_5kvar.png)
 
 ![Punto nominal 2 kVAr capacitivo](results_selected/figures/operating_point_cap_2kvar.png)
@@ -156,6 +176,8 @@ comparan las senales de compensacion capacitiva e inductiva antes de pasar al
 conmutado.
 
 ### Modelo conmutado
+
+![Enlace DC conmutado E2](results_selected/figures/dc_link_switched_cap_ind_one_phase.png)
 
 ![Resumen nominal del convertidor NPP FV conmutado](results_selected/figures/base_compact_last20ms.png)
 

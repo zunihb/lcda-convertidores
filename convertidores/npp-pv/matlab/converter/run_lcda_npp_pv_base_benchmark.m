@@ -35,10 +35,12 @@ writetable(summary, fullfile(out_dir, 'base_converter_stationarity_summary.csv')
 save(fullfile(out_dir, 'base_converter_benchmark.mat'), 'cfg', 'op', ...
     'fval', 'tr', 'summary', '-v7.3');
 
-local_plot_last_window(tr, cfg, fig_dir);
-local_plot_dc_pulse_detail(tr, cfg, fig_dir);
-local_plot_compact_panel(tr, cfg, fig_dir);
-local_plot_ac_converter_voltages(tr, cfg, fig_dir);
+if ~cfg.skip_plots
+    local_plot_last_window(tr, cfg, fig_dir);
+    local_plot_dc_pulse_detail(tr, cfg, fig_dir);
+    local_plot_compact_panel(tr, cfg, fig_dir);
+    local_plot_ac_converter_voltages(tr, cfg, fig_dir);
+end
 
 report = struct('cfg', cfg, 'op', op, 'fval', fval, 'summary', summary, ...
     'out_dir', out_dir);
@@ -78,6 +80,7 @@ cfg.max_step = local_get(opts, 'max_step', 1e-5);
 cfg.rel_tol = local_get(opts, 'rel_tol', 1e-5);
 cfg.abs_tol = local_get(opts, 'abs_tol', 1e-7);
 cfg.x0_guess = local_get(opts, 'x0_guess', [-13, 4, 1.2, 0.1, 0.5]);
+cfg.skip_plots = local_get(opts, 'skip_plots', false);
 end
 
 function [op, fval] = local_operating_point(cfg)
