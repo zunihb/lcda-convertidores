@@ -916,6 +916,13 @@ queda estacionario en el caso nominal, pero la norma de modulación llega a
 de existencia para este punto nominal, sino una mejora de margen y textura de
 respuesta antes de pasar a retardos, PLL y redes no ideales.
 
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{lcl_decoupler_switched_task_detail.png}
+  \caption{Detalle tipo tarea del LCL conmutado cerrado con \(\naranja{\mat{K}_d}\) en la última ventana de régimen. Se muestran corrientes de rama DC \(i_{dcp}\), \(i_{dcn}\), corriente de diodo \(i_D\), potencia activa instantánea \(p_s\) y \(|q_s|\) para los puntos capacitivos e inductivos.}
+  \label{fig:lcl-decoupler-switched-task-detail}
+\end{figure}
+
 \section{Cómo ejecutar el módulo}
 
 \begin{lstlisting}[style=matlabstyle,caption={Ejecución del inciso de desacoplador.}]

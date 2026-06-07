@@ -25,6 +25,9 @@ Nombres actuales:
 
 - `base_dc_pulse_detail_last20ms.png`: NPP FV conmutado base.
 - `lcl_switched_*_task_detail.png`: NPP FV conmutado con LCL para cada punto.
+- `lcl_decoupler_switched_task_detail.png`: NPP FV conmutado con LCL y
+  control normal cerrado, comparando los puntos nominales capacitivo e
+  inductivo en régimen.
 
 ## Figura de senales promedio
 
