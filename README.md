@@ -20,7 +20,9 @@ convertidores/
 
 - El nucleo de cada convertidor debe ser pequeno, reproducible y documentado.
 - Los controles, PLLs, filtros y estudios aplicados se agregan como modulos.
-- El MPC queda como extension futura anclable al convertidor normal.
+- Los PLLs quedan como extensiones acoplables mediante un contrato comun
+  `pll_out`/`angle_source`.
+- El MPC queda como extension futura; no forma parte del cierre actual.
 - GitHub guarda codigo, documentacion, tablas livianas y figuras seleccionadas.
 - Archivos `.mat`, `.fig` y campanas completas se respaldan fuera de Git y se
   registran en manifiestos.
@@ -43,7 +45,8 @@ instantanea y voltajes AC del convertidor.
 1. Convertidor NPP FV base.
 2. Modelo promedio y modelo conmutado auditados.
 3. Modulo de control normal con desacoplador.
-4. Extension MPC/control predictivo como etapa futura.
-5. Extension PLL, supervisor `abc`, filtros y estudios aplicados.
+4. Filtro LCL y contrato de acople para PLLs discretos.
+5. Supervisor `abc`, filtros y estudios aplicados.
+6. Extension MPC/control predictivo como etapa futura, fuera de esta entrega.
 
 Cada etapa debe poder defenderse por separado.

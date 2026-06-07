@@ -12,7 +12,7 @@ E9,ganancia programada,grilla Kd(q_s vdc),gain_scheduling_summary.csv,gain_sched
 E10,energia incremental local,cortes de Vdot y monotonicidad FV,incremental_energy_summary.csv,incremental_energy_e10.png,prueba global o cerrada
 E11,linealizacion exacta local,entrada-salida promedio,exact_linearization_summary.csv,exact_linearization_e11.png,saturacion y conmutado
 E12,SRF-PLL nominal,medicion red PCC rizado y filtro,srf_pll_summary.csv,srf_pll_e12.png,desbalances eventos y CIGRE
-E12_IF,interfaz PLL control,contrato theta_ctrl omega_ctrl desde oracle o pll_out,pll_interface_contract.csv,no aplica,integrar con control cerrado
-E12_PLLCAT,catalogo PLL acoplable,RPLL y DSOGI-FLL discretos exportan pll_out con Ts_pll 20 us,pll_catalog_coupling_summary.csv,no aplica,implementar DDSRF FFDSOGI DSOGI-RC Perez-RWF y eventos
-E13,FCS-MPC un paso,ranking 54 candidatos NPP+boost,fcs_mpc_summary.csv,fcs_mpc_e13.png,lazo cerrado y horizonte predictivo
-Final,modelo unificado,arquitectura por capas,no aplica,no aplica,integracion cerrada LCL PLL observador control
+E12_IF,interfaz PLL control,contrato theta_ctrl omega_ctrl desde oracle o pll_out y compuerta LCL cerrada nominal,lcl_pll_coupling_summary.csv,no aplica,eventos CIGRE y desbalances
+E12_PLLCAT,catalogo PLL acoplable,RPLL y DSOGI-FLL discretos exportan pll_out con Ts_pll 20 us,pll_catalog_coupling_summary.csv,no aplica,DDSRF FFDSOGI DSOGI-RC Perez-RWF quedan para una etapa posterior
+E13,FCS-MPC un paso,artefacto guardado pero fuera del cierre actual,fcs_mpc_summary.csv,fcs_mpc_e13.png,no trabajar de momento
+Final,modelo unificado,arquitectura por capas centrada en NPP FV LCL control normal PLL,no aplica,no aplica,integracion posterior con eventos y supervisor
