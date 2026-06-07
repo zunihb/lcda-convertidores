@@ -1,0 +1,2 @@
+qs_min_kvar,qs_max_kvar,vdc_min_v,vdc_max_v,feasible_fraction,m_fis_max,Ipv_max_a
+-8,8,560,760,0.872855831749848,1.15470053837925,8

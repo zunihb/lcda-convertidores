@@ -41,6 +41,7 @@ matlab/
   filter/
     lcl/                        Filtro LCL nominal promedio/conmutado.
   extensions/
+    feasibility/                Extension E1: region factible del NPP FV.
     mpc/                        Extension futura: control predictivo anclable.
     pll_supervisor/             Extension futura: PLL y supervisor abc.
   studies/
@@ -83,6 +84,19 @@ Este script genera lecturas nominales para \(q_s=\pm 5\) kVAr y
 voltajes de red, corrientes balanceadas, moduladoras, voltaje fundamental
 aplicado, potencias y valores estacionarios FV/DC.
 
+## Extension E1: factibilidad
+
+Para generar el mapa de region factible del convertidor promedio:
+
+```matlab
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/feasibility')
+plot_npp_pv_feasibility_region
+```
+
+El script barre \(q_s\) y \(v_{dc}\), verifica dominio del panel FV, rango del
+boost y limite de modulacion con tercer armonico. La figura seleccionada queda
+en `results_selected/figures/feasibility_qs_vdc_map.png`.
+
 ## Control normal con desacoplador
 
 El modulo de control con desacoplador queda separado del nucleo:
@@ -124,6 +138,8 @@ El contrato visual queda fijado en
 otros puntos de operacion deben conservar esos paneles y nombres de senales.
 
 ### Modelo promedio
+
+![Mapa de factibilidad E1](results_selected/figures/feasibility_qs_vdc_map.png)
 
 ![Punto nominal 5 kVAr capacitivo](results_selected/figures/operating_point_cap_5kvar.png)
 

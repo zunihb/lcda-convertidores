@@ -15,6 +15,10 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   capacitivos e inductivos.
 - `csv/lcl_operating_points_summary.csv`: resumen del LCL promedio.
 - `csv/lcl_switched_summary.csv`: resumen del LCL conmutado.
+- `csv/feasibility_region_summary.csv`: resumen del barrido E1 de factibilidad.
+- `csv/feasibility_nominal_points.csv`: verificación E1 de los puntos nominales.
+- `figures/feasibility_qs_vdc_map.png`: mapa E1 de factibilidad en \(q_s\) y
+  \(v_{dc}\).
 - `figures/operating_point_cap_5kvar.png`: punto promedio capacitivo 5 kVAr.
 - `figures/operating_point_cap_2kvar.png`: punto promedio capacitivo 2 kVAr.
 - `figures/operating_point_ind_2kvar.png`: punto promedio inductivo 2 kVAr.

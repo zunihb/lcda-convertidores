@@ -1000,6 +1000,18 @@ Esta extensión debe producir mapas de factibilidad contra \(\naranja{q_s}\),
 \(\verde{v_{dc}}\), \(\cyan{R_s}\), \(\cyan{R_{dc}}\), \(\verde{V_s}\) e
 \(\cyan{I_{PV,\max}}\).
 
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E1.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/feasibility')
+plot_npp_pv_feasibility_region
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{feasibility_qs_vdc_map.png}
+  \caption{Extensión E1: mapa de factibilidad del NPP FV en función de \(q_s\) y \(v_{dc}\). Se muestran la región admisible, la norma física de modulación, la corriente FV requerida y el duty promedio del boost.}
+  \label{fig:e1-feasibility}
+\end{figure}
+
 \chapter{E2: Enlace DC partido y punto neutro}
 
 El modelo con \(\verde{v_{dc1}}\) y \(\verde{v_{dc2}}\) permite estudiar
