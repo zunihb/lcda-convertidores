@@ -445,21 +445,21 @@ end
 La Figura~\ref{fig:base-task} es la lectura que no se debe perder al modificar
 el convertidor. Muestra el último ciclo en régimen y concentra las señales que
 validan el conmutado. En el benchmark base actual, el script
-\code{run\_lcda\_npp\_pv\_base\_benchmark.m} resuelve el caso de máxima norma
-de modulación con \code{third\_harmonic}; no corresponde al punto nominal de
-\(q_s=5\) kVAr de la Tabla de puntos de operación.
+\code{run\_lcda\_npp\_pv\_base\_benchmark.m} resuelve el punto nominal
+capacitivo de \(q_s=5\) kVAr con \code{third\_harmonic}, de modo que la figura
+se puede comparar directamente con el caso LCL y con el control normal.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.86\textwidth]{base_dc_pulse_detail_last20ms.png}
-  \caption{Detalle tipo tarea del benchmark conmutado base a máxima norma de modulación, con inyección de tercer armónico, \(f_{sw,r}=3.6\) kHz, \(f_{sw,b}=4.0\) kHz y último ciclo en régimen: \(i_{dcp}\), \(i_{dcn}\), \(i_D\), \(p_s\) y \(|q_s|\).}
+  \caption{Detalle tipo tarea del benchmark conmutado base en \(q_s=5\) kVAr capacitivo, con inyección de tercer armónico, \(f_{sw,r}=3.6\) kHz, \(f_{sw,b}=4.0\) kHz y último ciclo en régimen: \(i_{dcp}\), \(i_{dcn}\), \(i_D\), \(p_s\) y \(|q_s|\).}
   \label{fig:base-task}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.90\textwidth]{base_ac_converter_voltages_last20ms.png}
-  \caption{Tensiones AC aplicadas por el convertidor NPP FV en el último ciclo de régimen del benchmark base a máxima norma de modulación.}
+  \caption{Tensiones AC aplicadas por el convertidor NPP FV en el último ciclo de régimen del benchmark base en \(q_s=5\) kVAr capacitivo.}
   \label{fig:base-ac-voltages}
 \end{figure}
 

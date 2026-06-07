@@ -2,8 +2,9 @@ function report = run_lcda_npp_pv_base_benchmark(opts)
 % RUN_LCDA_NPP_PV_BASE_BENCHMARK
 % Benchmark base para verificar el convertidor NPP conmutado con panel FV.
 % Este archivo es la compuerta de sanidad del paquete LCDA: si el modelo no
-% reproduce pulsos DC, potencia pulsante y una ventana final estacionaria, no
-% debe usarse como base para extensiones de control predictivo o PLL.
+% reproduce pulsos DC, potencia pulsante y una ventana final estacionaria en
+% el punto nominal de potencia reactiva, no debe usarse como base para
+% extensiones de control predictivo o PLL.
 if nargin < 1
     opts = struct();
 end
@@ -20,8 +21,8 @@ x0 = local_initial_state(op, cfg);
 
 fprintf('Benchmark base LCDA NPP FV: T_sim = %.3f s, MaxStep = %.2g s\n', ...
     cfg.T_sim, cfg.max_step);
-fprintf('OP: Isq = %.4f A, Ipv = %.4f A, md = %.4f, mq = %.4f, mb = %.4f\n', ...
-    op.Isq, op.Ipv, op.md, op.mq, op.mb);
+fprintf('OP: qs_ref = %.1f VAr, Isq = %.4f A, Ipv = %.4f A, md = %.4f, mq = %.4f, mb = %.4f\n', ...
+    cfg.qs_ref, op.Isq, op.Ipv, op.md, op.mq, op.mb);
 
 ode_opts = odeset('MaxStep', cfg.max_step, 'RelTol', cfg.rel_tol, ...
     'AbsTol', cfg.abs_tol);
@@ -69,6 +70,7 @@ cfg.Vs_peak_phase = cfg.Vs_rms_phase*sqrt(2);
 cfg.Vsd_op = cfg.Vs_rms_phase*sqrt(3);
 cfg.Vsq_op = 0;
 cfg.Isd_ref = local_get(opts, 'Isd_ref', 0);
+cfg.qs_ref = local_get(opts, 'qs_ref', 5000);
 cfg.T_sim = local_get(opts, 'T_sim', 2.0);
 cfg.tail_s = local_get(opts, 'tail_s', 0.25);
 cfg.zoom_s = local_get(opts, 'zoom_s', 0.02);
@@ -104,8 +106,7 @@ Idc_inv = 0.5*(Md*Isd + Mq*Isq);
 eq3 = (1 - Mb)*Ipv - Idc_inv - cfg.Vdc_ref/cfg.Rdc;
 Vpv = local_pv_voltage(Ipv, cfg);
 eq4 = Vpv - (1 - Mb)*cfg.Vdc_ref;
-target_norm_dq = (2/sqrt(3))*sqrt(3/2);
-eq5 = hypot(Md, Mq) - target_norm_dq;
+eq5 = cfg.Vsq_op*Isd - cfg.Vsd_op*Isq - cfg.qs_ref;
 F = [eq1; eq2; eq3; eq4; eq5];
 end
 
