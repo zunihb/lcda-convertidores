@@ -1384,6 +1384,28 @@ la linealización no concluye por sí sola. Los mapas mínimos son
 \(\morado{\alpha}(\verde{v_{dc}})\) y
 \(\morado{\alpha}(\naranja{q_s},\cyan{R_s})\).
 
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E5.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/linearization_stability')
+analyze_npp_pv_linearization_stability
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{linearization_stability_e5.png}
+  \caption{Extensión E5: polos del modelo promedio y barridos de estabilidad
+  local. Se muestran puntos nominales balanceados capacitivos e inductivos,
+  barrido de \(q_s\), sensibilidad a \(v_{dc}\) y sensibilidad a \(R_{dc}\).}
+  \label{fig:e5-linearization-stability}
+\end{figure}
+
+En la corrida seleccionada, los puntos
+\(q_s=\pm 5\,\mathrm{kVAr}\) y \(q_s=\pm 2\,\mathrm{kVAr}\) son Hurwitz. La
+abscisa espectral queda negativa en el barrido nominal de \(q_s\), con peor
+caso cercano a \(-1.03\,\mathrm{s}^{-1}\). Por tanto, la linealización promedio
+es una base consistente para el análisis multivariable de E6, siempre que se
+mantenga dentro de la región factible de E1 y sin interpretar esta prueba local
+como una garantía global del conmutado.
+
 \chapter{E6: Análisis MIMO en frecuencia}
 
 El análisis multivariable usa

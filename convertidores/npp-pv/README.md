@@ -43,6 +43,7 @@ matlab/
   extensions/
     dc_link_balance/            Extension E2: enlace DC partido y punto neutro.
     feasibility/                Extension E1: region factible del NPP FV.
+    linearization_stability/    Extension E5: polos y estabilidad local.
     modulation_strategy/        Extension E3: tercer armonico vs minmax.
     mpc/                        Extension futura: control predictivo anclable.
     pll_supervisor/             Extension futura: PLL y supervisor abc.
@@ -131,6 +132,20 @@ capacitivo queda cerca del limite y el inductivo conserva margen amplio. El
 conmutado confirma estacionariedad en \(v_{dc}\) y amplitud ciclo a ciclo de
 la corriente de fase `a`.
 
+## Extension E5: linealizacion y estabilidad local
+
+Para calcular polos del modelo promedio y barridos parametricos:
+
+```matlab
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/linearization_stability')
+analyze_npp_pv_linearization_stability
+```
+
+La extension evalua los puntos balanceados \(q_s=\pm 5\) kVAr y
+\(q_s=\pm 2\) kVAr, y barre \(q_s\), \(v_{dc}\) y \(R_{dc}\). El objetivo es
+confirmar estabilidad local del promedio antes de usar esa linealizacion para
+AGR, valores singulares, lugar caracteristico y desacopladores.
+
 ## Control normal con desacoplador
 
 El modulo de control con desacoplador queda separado del nucleo:
@@ -178,6 +193,8 @@ otros puntos de operacion deben conservar esos paneles y nombres de senales.
 ![Enlace DC promedio E2](results_selected/figures/dc_link_average_cap_ind_one_phase.png)
 
 ![Modulacion promedio E3](results_selected/figures/modulation_average_cap_ind_modes.png)
+
+![Linealizacion y estabilidad E5](results_selected/figures/linearization_stability_e5.png)
 
 ![Punto nominal 5 kVAr capacitivo](results_selected/figures/operating_point_cap_5kvar.png)
 

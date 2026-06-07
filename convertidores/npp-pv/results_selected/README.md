@@ -26,6 +26,14 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   para tercer armónico y min--max.
 - `csv/modulation_switched_summary.csv`: resumen E3 conmutado y compuertas de
   estacionariedad por estrategia de secuencia cero.
+- `csv/linearization_nominal_summary.csv`: polos dominantes, abscisa espectral
+  y compuerta Hurwitz de E5 para los puntos nominales.
+- `csv/linearization_qs_scan.csv`: barrido E5 de estabilidad local en
+  \(q_s\).
+- `csv/linearization_vdc_scan.csv`: barrido E5 de estabilidad local ante
+  variación de \(v_{dc}\).
+- `csv/linearization_rdc_scan.csv`: barrido E5 de estabilidad local ante
+  variación de \(R_{dc}\).
 - `figures/feasibility_qs_vdc_map.png`: mapa E1 de factibilidad en \(q_s\) y
   \(v_{dc}\).
 - `figures/dc_link_average_cap_ind_one_phase.png`: E2 promedio para puntos
@@ -36,6 +44,8 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   vs min--max para puntos capacitivo e inductivo.
 - `figures/modulation_switched_cap_ind_modes.png`: E3 conmutado en ventana
   final para los mismos puntos y modos.
+- `figures/linearization_stability_e5.png`: E5, polos nominales y barridos de
+  abscisa espectral en \(q_s\), \(v_{dc}\) y \(R_{dc}\).
 - `figures/operating_point_cap_5kvar.png`: punto promedio capacitivo 5 kVAr.
 - `figures/operating_point_cap_2kvar.png`: punto promedio capacitivo 2 kVAr.
 - `figures/operating_point_ind_2kvar.png`: punto promedio inductivo 2 kVAr.
