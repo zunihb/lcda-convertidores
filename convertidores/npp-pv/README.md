@@ -46,6 +46,7 @@ matlab/
     feasibility/                Extension E1: region factible del NPP FV.
     frequency_mimo/             Extension E6: AGR, valores singulares y lugar.
     gain_scheduling/            Extension E9: Kd programado en q_s y vdc.
+    incremental_energy/         Extension E10: energia incremental local.
     linearization_stability/    Extension E5: polos y estabilidad local.
     modulation_strategy/        Extension E3: tercer armonico vs minmax.
     state_observer/             Extension E8: estados, integrador y observador.
@@ -209,6 +210,20 @@ La extension barre una grilla nominal en \(q_s\) y \(v_{dc}\), calcula
 en cada nodo factible. La tabla sirve como base de interpolacion de ganancias;
 la garantia global o conmutada queda fuera de esta prueba local.
 
+## Extension E10: energia incremental local
+
+Para evaluar \(\dot V\) alrededor del equilibrio promedio nominal:
+
+```matlab
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/incremental_energy')
+analyze_npp_pv_incremental_energy
+```
+
+La extension usa \(q_s=5\) kVAr capacitivo y \(v_{dc}=650\) V, con entrada
+promedio fija en el equilibrio. Mapea \(\dot V\) en cortes locales y verifica
+la monotonicidad del panel FV. Es evidencia local del modelo promedio, no una
+prueba global ni una validacion del conmutado controlado.
+
 ## Control normal con desacoplador
 
 El modulo de control con desacoplador queda separado del nucleo:
@@ -266,6 +281,8 @@ otros puntos de operacion deben conservar esos paneles y nombres de senales.
 ![Control de estados y observador E8](results_selected/figures/state_observer_e8.png)
 
 ![Ganancia programada E9](results_selected/figures/gain_scheduling_e9.png)
+
+![Energia incremental E10](results_selected/figures/incremental_energy_e10.png)
 
 ![Punto nominal 5 kVAr capacitivo](results_selected/figures/operating_point_cap_5kvar.png)
 

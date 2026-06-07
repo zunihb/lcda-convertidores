@@ -44,6 +44,8 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   condición de \(H_0\), \(k_{cr}\) y compuerta local.
 - `csv/gain_scheduling_grid.csv`: grilla E9 para \(K_d(q_s,v_{dc})\) y métricas
   por nodo.
+- `csv/incremental_energy_summary.csv`: resumen E10 de \(\dot V\),
+  monotonicidad FV y nube local alrededor del equilibrio.
 - `figures/feasibility_qs_vdc_map.png`: mapa E1 de factibilidad en \(q_s\) y
   \(v_{dc}\).
 - `figures/dc_link_average_cap_ind_one_phase.png`: E2 promedio para puntos
@@ -64,6 +66,8 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   convergencia del observador y uso de modulación.
 - `figures/gain_scheduling_e9.png`: E9, mapa de \(K_d\), \(k_{cr}\), condición
   de \(H_0\) y nodos aceptados.
+- `figures/incremental_energy_e10.png`: E10, cortes locales de \(\dot V\),
+  monotonicidad del panel FV y nube de perturbaciones.
 - `figures/operating_point_cap_5kvar.png`: punto promedio capacitivo 5 kVAr.
 - `figures/operating_point_cap_2kvar.png`: punto promedio capacitivo 2 kVAr.
 - `figures/operating_point_ind_2kvar.png`: punto promedio inductivo 2 kVAr.

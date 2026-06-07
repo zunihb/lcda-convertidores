@@ -885,8 +885,9 @@ Extensión & Rol & Estado recomendado \\
 \midrule
 E1--E7 & Región factible, enlace partido, modulación, LCL \(dq\), linealización,
 análisis MIMO y desacoplador. & Desarrollo directo. \\
-E8--E11 & Observadores, ganancia programada, Lyapunov no lineal y linealización
-exacta. & Dejar formulado y validar por etapas. \\
+E8--E10 & Observadores, ganancia programada y energía incremental local.
+& Validado en modelo promedio local. \\
+E11 & Linealización exacta. & Dejar formulada y validar por etapas. \\
 E12--E13 & PLL y MPC del conmutado. & Pendiente de revisión antes de cerrar. \\
 Final & Modelo unificado NPP FV + LCL + PLL + observador + control. & Pendiente
 de revisión integradora. \\
@@ -1734,7 +1735,9 @@ requiere análisis adicional o una matriz de Lyapunov común.
 \chapter{E10: Lyapunov no lineal y energía incremental}
 
 Antes de linealización exacta, el modelo no lineal puede estudiarse con energía
-incremental:
+incremental alrededor de un punto de equilibrio promedio. Para el estado
+\(\azul{\vect{x}}=[\rojo{i_s^d}\ \rojo{i_s^q}\ \verde{v_{dc}}\
+\rojo{i_{PV}}]^T\), se usa:
 
 \begin{equation}
   \morado{V}
@@ -1760,7 +1763,45 @@ La propiedad útil del panel es
 porque \(\verde{v_{PV}}(\rojo{i_{PV}})\) es decreciente en el dominio físico.
 El objetivo inicial no es vender estabilidad global, sino separar
 \(\dot{\morado{V}}\) en términos disipativos, acoplamientos y términos de
-control.
+control. Por eso la prueba computacional se hace con la entrada promedio fija
+en el equilibrio de \(q_s=5\,\mathrm{kVAr}\) capacitivo:
+
+\begin{equation}
+  \dot{\morado{V}}
+  =
+  \nabla \morado{V}(\azul{\vect{x}})^T
+  \vect{f}\left(\azul{\vect{x}},\azul{\vect{u}_o},\verde{\vect{p}_o}\right).
+\end{equation}
+
+Esta evaluación es local y del modelo promedio. No reemplaza el modelo
+conmutado ni demuestra estabilidad global del convertidor controlado; sirve
+como compuerta para decidir si tiene sentido avanzar hacia linealización exacta
+o control no lineal.
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E10.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/incremental_energy')
+analyze_npp_pv_incremental_energy
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{incremental_energy_e10.png}
+  \caption{Extensión E10: energía incremental local del modelo promedio para
+  \(q_s=5\,\mathrm{kVAr}\) capacitivo. Se muestran cortes de
+  \(\dot{\morado{V}}\), monotonicidad local del panel FV y nube de
+  perturbaciones alrededor del equilibrio.}
+  \label{fig:e10-incremental-energy}
+\end{figure}
+
+En la vecindad seleccionada, los cortes
+\(\Delta\rojo{i_s^q}\)--\(\Delta\verde{v_{dc}}\) y
+\(\Delta\rojo{i_{PV}}\)--\(\Delta\verde{v_{dc}}\) quedan con
+\(\dot{\morado{V}}\le0\). La nube local aleatoria también cumple la compuerta
+en todos los puntos muestreados, y el término del panel FV conserva signo no
+positivo. La lectura correcta es conservadora: el promedio nominal tiene una
+estructura local disipativa alrededor del equilibrio usado en E7--E9, pero una
+prueba cerrada para control no lineal debe incluir saturación, dinámica del
+control y validación conmutada posterior.
 
 \chapter{E11: Linealización exacta como extensión futura}
 
@@ -1998,10 +2039,10 @@ El orden de avance queda:
 \begin{enumerate}
   \item Cerrar E1--E7: región de operación, modelo NPP partido, modulación,
   LCL, linealización, análisis MIMO y desacoplador con integrador.
-  \item Continuar con E8--E9: observadores y ganancia programada sobre la región
-  factible.
-  \item Formular y revisar E10--E11: Lyapunov no lineal y linealización exacta,
-  sin afirmar estabilidad global ni cerrar dinámica interna sin evidencia.
+  \item Continuar con E8--E10: observadores, ganancia programada y energía
+  incremental local sobre la región factible.
+  \item Formular y revisar E11: linealización exacta, sin afirmar estabilidad
+  global ni cerrar dinámica interna sin evidencia.
   \item Dejar E12, E13 y el modelo unificado para revisión: PLL, MPC y
   acoplamiento total solo después de mantener intactas las figuras estándar del
   caso nominal.
