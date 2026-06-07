@@ -867,6 +867,806 @@ Si una extensión cambia las figuras estándar sin una razón física clara, la
 extensión no debe usarse todavía para concluir sobre PLLs o control. Primero se
 corrige el convertidor base, luego se sube de complejidad.
 
+\part{Extensiones de modelado, análisis multivariable y control no lineal}
+
+La segunda parte del manual se organiza como un árbol de extensiones. El tronco
+es el convertidor nominal ya validado: modelo promedio, conmutado, LCL y
+desacoplador simple. Cada extensión debe conservar las figuras estándar y
+declarar qué estado agrega, qué señal mide y qué supuesto nuevo introduce.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.12\textwidth}p{0.50\textwidth}p{0.24\textwidth}@{}}
+\toprule
+Extensión & Rol & Estado recomendado \\
+\midrule
+E1--E7 & Región factible, enlace partido, modulación, LCL \(dq\), linealización,
+análisis MIMO y desacoplador. & Desarrollo directo. \\
+E8--E11 & Observadores, ganancia programada, Lyapunov no lineal y linealización
+exacta. & Dejar formulado y validar por etapas. \\
+E12--E13 & PLL y MPC del conmutado. & Pendiente de revisión antes de cerrar. \\
+Final & Modelo unificado NPP FV + LCL + PLL + observador + control. & Pendiente
+de revisión integradora. \\
+\bottomrule
+\end{tabular}
+\caption{Árbol de extensiones propuesto para continuar el manual sin mezclar el caso base con estudios avanzados.}
+\end{table}
+
+\chapter{E1: Región de operación y factibilidad}
+
+Antes de diseñar controladores, se determina la región físicamente admisible
+del convertidor. Para cada referencia \((\naranja{p_s},\naranja{q_s},\verde{v_{dc}})\)
+se resuelven las corrientes de red, las moduladoras promedio y la corriente de
+panel requerida. Un punto se considera factible si respeta el dominio del panel
+FV, el rango del convertidor DC--DC y el límite de modulación del inversor NPP.
+
+El punto de equilibrio queda definido por
+
+\begin{equation}
+  \gris{\vect{0}}=
+  \vect{f}\left(\azul{\vect{x}_o},\azul{\vect{u}_o},\verde{\vect{p}_o}\right),
+  \qquad
+  \azul{\vect{x}}=
+  \begin{bmatrix}
+    \rojo{i_s^d} & \rojo{i_s^q} & \verde{v_{dc}} & \rojo{i_{PV}}
+  \end{bmatrix}^{T},
+  \quad
+  \azul{\vect{u}}=
+  \begin{bmatrix}
+    \azul{m_r^d} & \azul{m_r^q} & \azul{m_b}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+Para imponer potencia activa y reactiva se usa
+
+\begin{equation}
+  \begin{bmatrix}
+    \rojo{i_s^d}\\
+    \rojo{i_s^q}
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    \verde{v_s^d} & \verde{v_s^q}\\
+    \verde{v_s^q} & -\verde{v_s^d}
+  \end{bmatrix}^{-1}
+  \begin{bmatrix}
+    \naranja{p_s}\\
+    \naranja{q_s}
+  \end{bmatrix}.
+\end{equation}
+
+En el caso nominal del manual, \(\verde{v_s^q}=0\) y \(\naranja{p_s}=0\), por
+lo que
+
+\begin{equation}
+  \rojo{i_s^d}=0,
+  \qquad
+  \rojo{i_s^q}=-\frac{\naranja{q_s}}{\verde{v_s^d}}.
+\end{equation}
+
+Desde las ecuaciones de corriente en equilibrio:
+
+\begin{align}
+  \azul{m_r^d}
+  &=
+  \frac{2}{\verde{v_{dc}}}
+  \left(
+    \verde{v_s^d}+\cyan{R_s}\rojo{i_s^d}
+    -\morado{\omega_s}\cyan{L_s}\rojo{i_s^q}
+  \right),\\
+  \azul{m_r^q}
+  &=
+  \frac{2}{\verde{v_{dc}}}
+  \left(
+    \verde{v_s^q}+\cyan{R_s}\rojo{i_s^q}
+    +\morado{\omega_s}\cyan{L_s}\rojo{i_s^d}
+  \right).
+\end{align}
+
+La potencia que debe entregar el panel queda
+
+\begin{equation}
+  \naranja{P_{PV,req}}
+  =
+  \verde{v_{dc}}
+  \left[
+    \frac{\azul{m_r^d}\rojo{i_s^d}+\azul{m_r^q}\rojo{i_s^q}}{2}
+    +\frac{\verde{v_{dc}}}{\cyan{R_{dc}}}
+  \right],
+  \qquad
+  \naranja{P_{PV,req}}=\verde{v_{PV}}(\rojo{i_{PV}})\rojo{i_{PV}}.
+\end{equation}
+
+La región factible se declara con
+
+\begin{equation}
+  0<\rojo{i_{PV}}<\cyan{I_{PV,\max}},
+  \qquad
+  0\le\azul{m_b}\le 1,
+  \qquad
+  \azul{\|\vect{m}\|_{\mathrm{fis}}}\le \azul{m_{\mathrm{fis},\max}}.
+\end{equation}
+
+Para inyección de tercer armónico,
+
+\begin{equation}
+  \azul{m_{\mathrm{fis},\max}}=\frac{2}{\sqrt{3}}.
+\end{equation}
+
+Esta extensión debe producir mapas de factibilidad contra \(\naranja{q_s}\),
+\(\verde{v_{dc}}\), \(\cyan{R_s}\), \(\cyan{R_{dc}}\), \(\verde{V_s}\) e
+\(\cyan{I_{PV,\max}}\).
+
+\chapter{E2: Enlace DC partido y punto neutro}
+
+El modelo con \(\verde{v_{dc1}}\) y \(\verde{v_{dc2}}\) permite estudiar
+fenómenos que desaparecen al usar solo \(\verde{v_{dc}}\). En particular, la
+diferencia
+
+\begin{equation}
+  \verde{\delta v_{dc}}=\verde{v_{dc1}}-\verde{v_{dc2}},
+  \qquad
+  \verde{v_{dc}}=\verde{v_{dc1}}+\verde{v_{dc2}}
+\end{equation}
+
+sirve para evaluar balance del enlace partido, sensibilidad a estados
+redundantes del NPP y efectos de modulación sobre el punto neutro. Para el
+modelo conmutado se conserva
+
+\begin{equation}
+  \verde{\vect{v}_r^{abc}}
+  =
+  \cyan{\mat{T}_{\ell n}}
+  \left(
+    \azul{\vect{s}_{rp}^{abc}}\verde{v_{dc1}}
+    -
+    \azul{\vect{s}_{rn}^{abc}}\verde{v_{dc2}}
+  \right),
+\end{equation}
+
+\begin{equation}
+  \rojo{i_{dcp}}=
+  \left(\azul{\vect{s}_{rp}^{abc}}\right)^T\rojo{\vect{i}_s^{abc}},
+  \qquad
+  \rojo{i_{dcn}}=
+  \left(\azul{\vect{s}_{rn}^{abc}}\right)^T\rojo{\vect{i}_s^{abc}}.
+\end{equation}
+
+La dinámica agregada se obtiene desde
+
+\begin{equation}
+  \dot{\verde{v}}_{dc}=\dot{\verde{v}}_{dc1}+\dot{\verde{v}}_{dc2},
+  \qquad
+  \dot{\verde{\delta v}}_{dc}
+  =
+  \dot{\verde{v}}_{dc1}-\dot{\verde{v}}_{dc2}.
+\end{equation}
+
+En promedio balanceado, \(\verde{\delta v_{dc}}\) puede quedar como una
+dinámica amortiguada. Sin embargo, esto deja de ser trivial con desbalances,
+selección redundante de estados, inyección de secuencia cero o control activo
+del punto neutro. Una extensión futura introduce
+
+\begin{equation}
+  \azul{\vect{u}}=
+  \begin{bmatrix}
+    \azul{m_r^d} & \azul{m_r^q} & \azul{m_b} & \azul{m_0}
+  \end{bmatrix}^{T},
+  \qquad
+  \azul{m_0}=k_\delta(\verde{\delta v_{dc,ref}}-\verde{\delta v_{dc}}),
+\end{equation}
+
+o una ley optimizada sobre el grado de libertad redundante:
+
+\begin{equation}
+  \azul{m_0^\star}
+  =
+  \operatorname*{arg\,min}_{m_0}
+  \left[
+    w_\delta\left(\verde{\delta v_{dc}^{+}}\right)^2
+    +w_s N_{sw}
+    +w_m\|\azul{\vect{m}^{abc}}\|^2
+  \right].
+\end{equation}
+
+\chapter{E3: Modulación y estrategias de secuencia cero}
+
+La modulación define el puente entre el modelo promedio y el conmutado. El
+manual mantiene dos opciones habilitadas: tercer armónico y min--max. En ambos
+casos se parte de
+
+\begin{equation}
+  \azul{\vect{m}_r^{abc}}
+  =
+  \cyan{\mat{T}_{dq\rightarrow abc}}(\theta)
+  \begin{bmatrix}
+    \azul{m_r^d}\\
+    \azul{m_r^q}
+  \end{bmatrix}.
+\end{equation}
+
+Para tercer armónico:
+
+\begin{equation}
+  \azul{\vect{m}^{abc}}
+  =
+  \azul{\vect{m}_r^{abc}}
+  +\frac{\azul{M_{\mathrm{fis}}}}{6}
+  \sin\left(3(\theta+\phi)\right)\azul{\vect{1}},
+  \qquad
+  \azul{M_{\mathrm{fis}}}
+  =
+  \sqrt{\frac{2}{3}}\left\|
+  \begin{bmatrix}
+    \azul{m_r^d}\\
+    \azul{m_r^q}
+  \end{bmatrix}
+  \right\|.
+\end{equation}
+
+Para min--max:
+
+\begin{equation}
+  \azul{m_0}
+  =
+  \frac{\max(\azul{\vect{m}_r^{abc}})+\min(\azul{\vect{m}_r^{abc}})}{2},
+  \qquad
+  \azul{\vect{m}^{abc}}=\azul{\vect{m}_r^{abc}}-\azul{m_0}\azul{\vect{1}}.
+\end{equation}
+
+La comparación debe reportar
+
+\begin{equation}
+  \|\azul{\vect{m}^{abc}}\|_\infty,\qquad
+  THD(\rojo{\vect{i}_s}),\qquad
+  \overline{\naranja{q_s}},\qquad
+  \Delta\verde{v_{dc}},\qquad
+  N_{sw}.
+\end{equation}
+
+\chapter{E4: LCL en ejes dq y salidas alternativas}
+
+La extensión LCL en \(abc\) ya separa corriente del convertidor, tensión de PCC
+y corriente de red. Para análisis promedio y control se usa
+
+\begin{equation}
+  \cyan{\mat{W}}(\omega_s)=
+  \begin{bmatrix}
+    0 & -\morado{\omega_s}\\
+    \morado{\omega_s} & 0
+  \end{bmatrix}.
+\end{equation}
+
+Entonces,
+
+\begin{align}
+  \cyan{L_f}\dot{\rojo{\vect{i}}}_{r}
+  &=
+  \verde{\vect{v}_{r}}
+  -\cyan{R_f}\rojo{\vect{i}_{r}}
+  -\verde{\vect{v}_{pcc}}
+  +\cyan{L_f}\cyan{\mat{W}}\rojo{\vect{i}_{r}},\\
+  \cyan{C_f}\dot{\verde{\vect{v}}}_{pcc}
+  &=
+  \rojo{\vect{i}_{r}}-\rojo{\vect{i}_{g}}
+  +\cyan{C_f}\cyan{\mat{W}}\verde{\vect{v}_{pcc}},\\
+  \cyan{L_g}\dot{\rojo{\vect{i}}}_{g}
+  &=
+  \verde{\vect{v}_{pcc}}
+  -\cyan{R_g}\rojo{\vect{i}_{g}}
+  -\verde{\vect{v}_{s}}
+  +\cyan{L_g}\cyan{\mat{W}}\rojo{\vect{i}_{g}}.
+\end{align}
+
+El enlace DC debe alimentarse con la corriente del lado convertidor, no con la
+corriente de red:
+
+\begin{equation}
+  \cyan{C_{dc}}\dot{\verde{v}}_{dc}
+  =
+  (1-\azul{m_b})\rojo{i_{PV}}
+  -\frac{\azul{m_r^d}\rojo{i_r^d}+\azul{m_r^q}\rojo{i_r^q}}{2}
+  -\frac{\verde{v_{dc}}}{\cyan{R_{dc}}}.
+\end{equation}
+
+El vector promedio queda
+
+\begin{equation}
+  \azul{\vect{x}_{LCL}^{dq}}=
+  \begin{bmatrix}
+    \rojo{i_r^d} & \rojo{i_r^q} &
+    \verde{v_{pcc}^d} & \verde{v_{pcc}^q} &
+    \rojo{i_g^d} & \rojo{i_g^q} &
+    \verde{v_{dc}} & \rojo{i_{PV}}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+Para laboratorio se deben comparar dos salidas:
+
+\begin{equation}
+  \azul{\vect{y}_1}=
+  \begin{bmatrix}
+    \rojo{i_r^d} & \rojo{i_r^q} & \rojo{i_{PV}}
+  \end{bmatrix}^{T},
+  \qquad
+  \azul{\vect{y}_2}=
+  \begin{bmatrix}
+    \rojo{i_g^d} & \rojo{i_g^q} & \rojo{i_{PV}}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+\(\azul{\vect{y}_1}\) controla la corriente del convertidor; \(\azul{\vect{y}_2}\)
+controla la corriente real de red. La segunda salida es más significativa para
+servicios de red y PLLs, pero puede excitar más la resonancia LCL.
+
+\chapter{E5: Linealización paramétrica y estabilidad local}
+
+Para cada equilibrio \((\azul{\vect{x}_o},\azul{\vect{u}_o},\verde{\vect{p}_o})\)
+se calcula
+
+\begin{equation}
+  \Delta\dot{\azul{\vect{x}}}
+  =
+  \cyan{\mat{A}}\Delta\azul{\vect{x}}
+  +\cyan{\mat{B}}\Delta\azul{\vect{u}}
+  +\cyan{\mat{E}}\Delta\verde{\vect{p}},
+  \qquad
+  \Delta\azul{\vect{y}}
+  =
+  \cyan{\mat{C}}\Delta\azul{\vect{x}}
+  +\cyan{\mat{D}}\Delta\azul{\vect{u}}
+  +\cyan{\mat{F}}\Delta\verde{\vect{p}}.
+\end{equation}
+
+Para el modelo base sin LCL:
+
+\begin{equation}
+\cyan{\mat{A}}=
+\begin{bmatrix}
+-\frac{R_s}{L_s} & \omega_s & \frac{m_{d,o}}{2L_s} & 0\\
+-\omega_s & -\frac{R_s}{L_s} & \frac{m_{q,o}}{2L_s} & 0\\
+-\frac{m_{d,o}}{2C_{dc}} & -\frac{m_{q,o}}{2C_{dc}} &
+-\frac{1}{R_{dc}C_{dc}} & \frac{1-m_{b,o}}{C_{dc}}\\
+0 & 0 & -\frac{1-m_{b,o}}{L_{dc}} & \frac{g_{PV,o}}{L_{dc}}
+\end{bmatrix},
+\end{equation}
+
+\begin{equation}
+  \cyan{g_{PV,o}}
+  =
+  \left.
+  \frac{d\verde{v_{PV}}}{d\rojo{i_{PV}}}
+  \right|_{\rojo{i_{PV,o}}}
+  =
+  -\frac{\cyan{k_{PV}}}{\cyan{I_{PV,\max}}-\rojo{i_{PV,o}}}.
+\end{equation}
+
+La estabilidad local se resume con
+
+\begin{equation}
+  \morado{\lambda_i}(\cyan{\mat{A}}),
+  \qquad
+  \morado{\alpha}=
+  \max_i\operatorname{Re}\{\morado{\lambda_i}(\cyan{\mat{A}})\}.
+\end{equation}
+
+Si todos los valores propios quedan en el semiplano izquierdo, la linealización
+permite concluir estabilidad local del equilibrio no lineal. Si aparece un valor
+propio con parte real positiva, el equilibrio es inestable. Si queda marginal,
+la linealización no concluye por sí sola. Los mapas mínimos son
+\(\morado{\alpha}(\naranja{q_s})\), \(\morado{\alpha}(\cyan{R_{dc}})\),
+\(\morado{\alpha}(\verde{v_{dc}})\) y
+\(\morado{\alpha}(\naranja{q_s},\cyan{R_s})\).
+
+\chapter{E6: Análisis MIMO en frecuencia}
+
+El análisis multivariable usa
+
+\begin{equation}
+  \cyan{\mat{H}}(s)
+  =
+  \cyan{\mat{C}}\left(s\gris{\mat{I}}-\cyan{\mat{A}}\right)^{-1}
+  \cyan{\mat{B}}+\cyan{\mat{D}}.
+\end{equation}
+
+El Arreglo de Ganancias Relativas dinámico es
+
+\begin{equation}
+  \morado{\mat{\Lambda}}(j\omega)
+  =
+  \cyan{\mat{H}}(j\omega)
+  \circ
+  \left[
+    \cyan{\mat{H}}(j\omega)^{-1}
+  \right]^T,
+\end{equation}
+
+donde \(\circ\) es el producto elemento a elemento. Se reportan
+
+\begin{equation}
+  |\morado{\lambda_{ij}}(j\omega)|,\quad
+  \angle\morado{\lambda_{ij}}(j\omega),\quad
+  \morado{\sigma_i}\left(\cyan{\mat{H}}(j\omega)\right),\quad
+  \morado{\kappa}=
+  \frac{\overline{\sigma}\left(\cyan{\mat{H}}(j\omega)\right)}
+  {\underline{\sigma}\left(\cyan{\mat{H}}(j\omega)\right)}.
+\end{equation}
+
+El lugar característico se obtiene con
+
+\begin{equation}
+  \morado{\mu_i}(j\omega)
+  =
+  \lambda_i\left\{\cyan{\mat{H}}(j\omega)\right\},
+  \qquad
+  \morado{\mu_i}^{L}(j\omega)
+  =
+  \lambda_i\left\{\cyan{\mat{H}}(j\omega)\azul{\mat{C}_o}(j\omega)\right\}.
+\end{equation}
+
+Las comparaciones mínimas son planta base, planta con transformación de entrada
+y planta desacoplada \(\cyan{\mat{H}}(s)\naranja{\mat{K}_d}\).
+
+\chapter{E7: Desacoplador estático e integral diagonal}
+
+El desacoplador del Capítulo 7 queda formalizado como extensión MIMO:
+
+\begin{equation}
+  \cyan{\mat{H}}_0=\cyan{\mat{H}}(0)=-\cyan{\mat{C}}\cyan{\mat{A}}^{-1}\cyan{\mat{B}}+\cyan{\mat{D}},
+  \qquad
+  \naranja{\mat{K}_d}=\cyan{\mat{H}}_0^{-1}.
+\end{equation}
+
+Con \(\Delta\azul{\vect{u}}=\naranja{\mat{K}_d}\Delta\azul{\vect{y}}_r\),
+
+\begin{equation}
+  \cyan{\mat{H}}_d(s)=\cyan{\mat{H}}(s)\naranja{\mat{K}_d},
+  \qquad
+  \cyan{\mat{H}}_d(0)\approx\gris{\mat{I}}.
+\end{equation}
+
+El integrador diagonal se escribe
+
+\begin{equation}
+  \dot{\azul{\vect{y}}}_r
+  =
+  \naranja{k_c}
+  \left(\rojo{\vect{y}_{ref}}-\azul{\vect{y}}\right),
+\end{equation}
+
+y el sistema aumentado:
+
+\begin{equation}
+\begin{bmatrix}
+\Delta\dot{\azul{\vect{x}}}\\
+\Delta\dot{\azul{\vect{y}}}_r
+\end{bmatrix}
+=
+\begin{bmatrix}
+\cyan{\mat{A}} & \cyan{\mat{B}}\naranja{\mat{K}_d}\\
+-\naranja{k_c}\cyan{\mat{C}} & -\naranja{k_c}\cyan{\mat{D}}\naranja{\mat{K}_d}
+\end{bmatrix}
+\begin{bmatrix}
+\Delta\azul{\vect{x}}\\
+\Delta\azul{\vect{y}}_r
+\end{bmatrix}.
+\end{equation}
+
+La advertencia central es que \(\naranja{\mat{K}_d}\) desacopla en baja
+frecuencia, pero no elimina acoplamientos dinámicos. Por eso las figuras de
+respuesta deben acompañarse con polos, \(\morado{\alpha}(\naranja{k_c})\) y
+validación temporal.
+
+\chapter{E8: Control de estados y observadores}
+
+Esta extensión queda como puente natural desde Control Multivariable. Primero
+se verifican controlabilidad y observabilidad:
+
+\begin{equation}
+  \morado{\mathcal C}=
+  \begin{bmatrix}
+    \cyan{\mat{B}} & \cyan{\mat{A}}\cyan{\mat{B}} & \cdots &
+    \cyan{\mat{A}}^{n-1}\cyan{\mat{B}}
+  \end{bmatrix},
+  \qquad
+  \operatorname{rank}(\morado{\mathcal C})=n,
+\end{equation}
+
+\begin{equation}
+  \morado{\mathcal O}=
+  \begin{bmatrix}
+    \cyan{\mat{C}}\\
+    \cyan{\mat{C}}\cyan{\mat{A}}\\
+    \vdots\\
+    \cyan{\mat{C}}\cyan{\mat{A}}^{n-1}
+  \end{bmatrix},
+  \qquad
+  \operatorname{rank}(\morado{\mathcal O})=n.
+\end{equation}
+
+El control de estados con integrador se plantea como
+
+\begin{equation}
+  \dot{\morado{\vect{\eta}}}=\rojo{\vect{r}}-\azul{\vect{y}},
+  \qquad
+  \Delta\azul{\vect{u}}
+  =
+  -\naranja{\mat{K}_x}\Delta\azul{\vect{x}}
+  +\naranja{\mat{K}_i}\morado{\vect{\eta}}.
+\end{equation}
+
+El observador lineal asociado es
+
+\begin{equation}
+  \Delta\dot{\hat{\azul{\vect{x}}}}
+  =
+  \cyan{\mat{A}}\Delta\hat{\azul{\vect{x}}}
+  +\cyan{\mat{B}}\Delta\azul{\vect{u}}
+  +\morado{\mat{L}}
+  \left(
+    \Delta\azul{\vect{y}}-\cyan{\mat{C}}\Delta\hat{\azul{\vect{x}}}
+  \right),
+  \qquad
+  \dot{\morado{\vect{e}}}=(\cyan{\mat{A}}-\morado{\mat{L}}\cyan{\mat{C}})\morado{\vect{e}}.
+\end{equation}
+
+\chapter{E9: Ganancia programada sobre la región de operación}
+
+En vez de usar un único desacoplador calculado en \(5\ \mathrm{kVAr}\), se
+define un parámetro de operación
+
+\begin{equation}
+  \morado{\vect{\rho}}=
+  \begin{bmatrix}
+    \naranja{q_s} & \verde{v_{dc}} & \verde{V_s} & \cyan{I_{PV,\max}}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+Para cada nodo:
+
+\begin{equation}
+  \azul{\vect{x}_o}(\morado{\vect{\rho}_i}),\quad
+  \azul{\vect{u}_o}(\morado{\vect{\rho}_i}),\quad
+  \cyan{\mat{A}}(\morado{\vect{\rho}_i}),\quad
+  \cyan{\mat{B}}(\morado{\vect{\rho}_i}),\quad
+  \cyan{\mat{C}}(\morado{\vect{\rho}_i}),\quad
+  \cyan{\mat{D}}(\morado{\vect{\rho}_i}).
+\end{equation}
+
+Luego,
+
+\begin{equation}
+  \naranja{\mat{K}_d}(\morado{\vect{\rho}_i})
+  =
+  \left[
+    -\cyan{\mat{C}}(\morado{\vect{\rho}_i})
+    \cyan{\mat{A}}(\morado{\vect{\rho}_i})^{-1}
+    \cyan{\mat{B}}(\morado{\vect{\rho}_i})
+    +\cyan{\mat{D}}(\morado{\vect{\rho}_i})
+  \right]^{-1}.
+\end{equation}
+
+La validación local en los nodos usa
+
+\begin{equation}
+  \cyan{\mat{A}_{cl}}(\morado{\vect{\rho}_i})^T\morado{\mat{P}_i}
+  +\morado{\mat{P}_i}\cyan{\mat{A}_{cl}}(\morado{\vect{\rho}_i})\prec0.
+\end{equation}
+
+Una garantía más fuerte requiere una matriz \(\morado{\mat{P}}\) común para
+todos los nodos.
+
+\chapter{E10: Lyapunov no lineal y energía incremental}
+
+Antes de linealización exacta, el modelo no lineal puede estudiarse con energía
+incremental:
+
+\begin{equation}
+  \morado{V}
+  =
+  \frac{1}{2}\cyan{L_s}\left[
+    (\rojo{i_s^d}-\rojo{i_{s,o}^d})^2+
+    (\rojo{i_s^q}-\rojo{i_{s,o}^q})^2
+  \right]
+  +\frac{1}{2}\cyan{C_{dc}}(\verde{v_{dc}}-\verde{v_{dc,o}})^2
+  +\frac{1}{2}\cyan{L_{dc}}(\rojo{i_{PV}}-\rojo{i_{PV,o}})^2.
+\end{equation}
+
+La propiedad útil del panel es
+
+\begin{equation}
+  \left(\rojo{i_{PV}}-\rojo{i_{PV,o}}\right)
+  \left[
+    \verde{v_{PV}}(\rojo{i_{PV}})
+    -\verde{v_{PV}}(\rojo{i_{PV,o}})
+  \right]\le0,
+\end{equation}
+
+porque \(\verde{v_{PV}}(\rojo{i_{PV}})\) es decreciente en el dominio físico.
+El objetivo inicial no es vender estabilidad global, sino separar
+\(\dot{\morado{V}}\) en términos disipativos, acoplamientos y términos de
+control.
+
+\chapter{E11: Linealización exacta como extensión futura}
+
+El NPP FV base puede escribirse como
+
+\begin{equation}
+  \dot{\azul{\vect{x}}}=
+  \vect{f}(\azul{\vect{x}},\verde{\vect{p}})
+  +\mat{G}(\azul{\vect{x}})\azul{\vect{u}},
+  \qquad
+  \azul{\vect{u}}=
+  \begin{bmatrix}
+    \azul{m_r^d} & \azul{m_r^q} & \azul{m_b}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+Como hay cuatro estados y tres entradas, una linealización completa de estados
+no es directa sin extensión dinámica. Sí se puede estudiar linealización
+entrada--salida. Si se escoge
+
+\begin{equation}
+  \azul{\vect{y}}=
+  \begin{bmatrix}
+    \rojo{i_s^d} & \rojo{i_s^q} & \rojo{i_{PV}}
+  \end{bmatrix}^{T},
+\end{equation}
+
+la matriz de desacoplo es
+
+\begin{equation}
+  \morado{\mat{A}_y}(\azul{\vect{x}})
+  =
+  \begin{bmatrix}
+    \frac{\verde{v_{dc}}}{2\cyan{L_s}} & 0 & 0\\
+    0 & \frac{\verde{v_{dc}}}{2\cyan{L_s}} & 0\\
+    0 & 0 & \frac{\verde{v_{dc}}}{\cyan{L_{dc}}}
+  \end{bmatrix}.
+\end{equation}
+
+Si \(\verde{v_{dc}}>0\), \(\morado{\mat{A}_y}\) es invertible. La ley
+linealizante queda planteada como
+
+\begin{equation}
+  \azul{\vect{u}}
+  =
+  \morado{\mat{A}_y}(\azul{\vect{x}})^{-1}
+  \left[
+    \morado{\vect{v}}-\morado{\vect{b}}(\azul{\vect{x}},\verde{\vect{p}})
+  \right].
+\end{equation}
+
+La dinámica interna asociada a \(\verde{v_{dc}}\) debe estudiarse antes de usar
+esta extensión como controlador final.
+
+\chapter{E12: PLL y marco síncrono estimado}
+
+Esta extensión queda pendiente de revisión antes de cerrarse. Debe venir después
+del LCL y después del control lineal básico. Se introduce el ángulo estimado
+\(\morado{\hat{\theta}}\) y el error
+
+\begin{equation}
+  \morado{\delta}=\theta_s-\morado{\hat{\theta}}.
+\end{equation}
+
+Un SRF--PLL básico se plantea como
+
+\begin{equation}
+  \dot{\morado{\hat{\theta}}}=\morado{\hat{\omega}},
+  \qquad
+  \morado{\hat{\omega}}=
+  \omega_0+k_p\verde{v_q^{\hat{\theta}}}+k_i\morado{\xi},
+  \qquad
+  \dot{\morado{\xi}}=\verde{v_q^{\hat{\theta}}}.
+\end{equation}
+
+El modelo extendido propuesto es
+
+\begin{equation}
+  \azul{\vect{x}_{PLL}}=
+  \begin{bmatrix}
+    \azul{\vect{x}_{conv}} & \morado{\delta} & \morado{\xi}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+Como el marco \(dq\) gira con \(\morado{\hat{\omega}}\), los términos de
+acoplamiento pasan de \(\morado{\omega_s}\) a \(\morado{\hat{\omega}}\). Antes
+de implementar esta extensión se debe decidir si el PLL mide tensión de red,
+tensión PCC o una señal filtrada.
+
+\chapter{E13: Control predictivo del conmutado}
+
+Esta extensión también queda pendiente de revisión antes de cerrarse. Usa el
+modelo conmutado completo y debe conservar las señales tipo tarea. El modelo
+discreto se plantea como
+
+\begin{equation}
+  \azul{\vect{x}}[k+1]
+  =
+  \vect{f}_d\left(\azul{\vect{x}}[k],\azul{\vect{s}}[k],\verde{\vect{p}}[k]\right),
+  \qquad
+  \azul{\vect{s}}[k]\in\mathcal{S}_{NPP}\times\mathcal{S}_{b}.
+\end{equation}
+
+La función de costo mínima es
+
+\begin{equation}
+  J=
+  \sum_{\ell=1}^{N}
+  \left\|
+    \azul{\vect{y}}[k+\ell]-\rojo{\vect{y}_{ref}}[k+\ell]
+  \right\|_{\mat{Q}}^2
+  +
+  \sum_{\ell=0}^{N-1}
+  \left\|
+    \Delta\azul{\vect{s}}[k+\ell]
+  \right\|_{\mat{R}}^2
+  +J_{\mathrm{restr}}.
+\end{equation}
+
+Las restricciones iniciales son
+
+\begin{equation}
+  0<\rojo{i_{PV}}<\cyan{I_{PV,\max}},
+  \qquad
+  \verde{v_{dc,\min}}<\verde{v_{dc}}<\verde{v_{dc,\max}},
+  \qquad
+  |\verde{v_{dc1}}-\verde{v_{dc2}}|<\verde{\Delta v_{dc,\max}}.
+\end{equation}
+
+\chapter{Modelo unificado pendiente de revisión}
+
+El modelo unificado no se debe cerrar como primer objetivo. Es la culminación
+del árbol anterior:
+
+\begin{equation}
+  \azul{\vect{x}_{tot}}=
+  \begin{bmatrix}
+    \azul{\vect{x}_{LCL}} &
+    \azul{\vect{x}_{PLL}} &
+    \azul{\vect{x}_{obs}} &
+    \azul{\vect{x}_{ctrl}}
+  \end{bmatrix}^{T},
+  \qquad
+  \dot{\azul{\vect{x}}}_{tot}
+  =
+  \vect{F}(\azul{\vect{x}_{tot}},\azul{\vect{u}_c},\verde{\vect{p}},t).
+\end{equation}
+
+La arquitectura se debe validar por capas:
+
+\begin{equation}
+  \rojo{\vect{y}_{ref}}
+  \rightarrow
+  \text{control externo}
+  \rightarrow
+  \text{control interno}
+  \rightarrow
+  \text{modulación}
+  \rightarrow
+  \text{NPP conmutado}.
+\end{equation}
+
+Para análisis se conserva la ruta
+
+\begin{equation}
+  \text{modelo no lineal}
+  \rightarrow
+  \text{equilibrio}
+  \rightarrow
+  \text{linealización}
+  \rightarrow
+  \text{MIMO}
+  \rightarrow
+  \text{validación conmutada}.
+\end{equation}
+
+E12, E13 y este modelo unificado requieren revisión antes de transformarse en
+scripts cerrados. La condición mínima para avanzar es que las figuras estándar
+del caso nominal sigan saliendo bien después de cada nueva capa.
+
 \appendix
 \chapter{Resumen de parámetros}
 
