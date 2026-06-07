@@ -38,6 +38,8 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   condicionamiento y efecto de \(K_d=H(0)^{-1}\).
 - `csv/decoupler_integral_summary.csv`: resumen E7 de \(H_0\), \(K_d\),
   \(k_{cr}\), Lyapunov y errores del salto \(5\to2\) kVAr.
+- `csv/state_observer_summary.csv`: resumen E8 de controlabilidad,
+  observabilidad, polos de estado+integrador y observador.
 - `figures/feasibility_qs_vdc_map.png`: mapa E1 de factibilidad en \(q_s\) y
   \(v_{dc}\).
 - `figures/dc_link_average_cap_ind_one_phase.png`: E2 promedio para puntos
@@ -54,6 +56,8 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   condicionamiento y lugar característico para puntos capacitivo e inductivo.
 - `figures/decoupler_integral_e7.png`: E7, margen de estabilidad del
   integrador, polos aumentados y comparación promedio con/sin \(K_d\).
+- `figures/state_observer_e8.png`: E8, control de estados local con integrador,
+  convergencia del observador y uso de modulación.
 - `figures/operating_point_cap_5kvar.png`: punto promedio capacitivo 5 kVAr.
 - `figures/operating_point_cap_2kvar.png`: punto promedio capacitivo 2 kVAr.
 - `figures/operating_point_ind_2kvar.png`: punto promedio inductivo 2 kVAr.

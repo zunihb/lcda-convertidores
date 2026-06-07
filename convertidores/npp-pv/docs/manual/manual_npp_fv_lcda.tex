@@ -1639,6 +1639,29 @@ Este aumento es relevante para el LCL, donde pueden medirse
 \(\rojo{\vect{i}_g}\), \(\verde{\vect{v}_{pcc}}\) y \(\verde{v_{dc}}\), pero
 no siempre \(\rojo{\vect{i}_r}\) o \(\rojo{i_{PV}}\) con la misma calidad.
 
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E8.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/state_observer')
+analyze_npp_pv_state_observer
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{state_observer_e8.png}
+  \caption{Extensión E8: control de estados local con integrador y observador.
+  Se verifica controlabilidad/observabilidad del modelo promedio, se ubican los
+  polos de estado+integrador y del observador, y se simula el salto local
+  \(q_s=5\to4.5\,\mathrm{kVAr}\).}
+  \label{fig:e8-state-observer}
+\end{figure}
+
+La matriz de controlabilidad aumentada debe evaluarse con escalamiento físico:
+sin escalar queda numéricamente mal condicionada por mezclar amperes, volts y
+estados integrales; con escalamiento, el rango coincide con el orden aumentado.
+La corrida seleccionada mantiene la norma de modulación bajo el límite de tercer
+armónico y muestra convergencia rápida del observador. Esta prueba es local
+alrededor del punto de \(5\,\mathrm{kVAr}\), por lo que no sustituye las
+validaciones promedio y conmutadas de E1--E4.
+
 \chapter{E9: Ganancia programada sobre la región de operación}
 
 En vez de usar un único desacoplador calculado en \(5\ \mathrm{kVAr}\), se

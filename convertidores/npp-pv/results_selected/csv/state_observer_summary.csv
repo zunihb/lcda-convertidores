@@ -1,0 +1,2 @@
+case_name,initial_qs_kvar,target_qs_kvar,t_step_ms,rank_ctrb_x,rank_obsv_x,rank_ctrb_aug_raw,rank_ctrb_aug_scaled,rank_aug_expected,rank_obsv_expected,state_integral_alpha,observer_alpha,Kx_inf_norm,Ki_inf_norm,Kaug_inf_norm,L_inf_norm,tail_tracking_error,tail_observer_error,max_mnorm,final_qs_kvar
+q_s 5 kVAr -> 4.5 kVAr capacitivo,5,4.5,20,4,4,3,7,7,4,-5.99999999992604,-79.9999999999999,0.291090577806488,6.74013682831171,7.0312274061182,488.023246030867,0.103315017157082,8.79038334064413e-16,1.13952291564867,4.51273125703876

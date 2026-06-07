@@ -47,6 +47,7 @@ matlab/
     frequency_mimo/             Extension E6: AGR, valores singulares y lugar.
     linearization_stability/    Extension E5: polos y estabilidad local.
     modulation_strategy/        Extension E3: tercer armonico vs minmax.
+    state_observer/             Extension E8: estados, integrador y observador.
     mpc/                        Extension futura: control predictivo anclable.
     pll_supervisor/             Extension futura: PLL y supervisor abc.
   studies/
@@ -178,6 +179,21 @@ y sin \(K_d\) se interpreta como modelo promedio sin saturacion: con \(K_d\)
 la respuesta usa menos margen de modulacion y queda dentro del limite de tercer
 armonico.
 
+## Extension E8: control de estados y observador
+
+Para verificar controlabilidad, observabilidad y un control local con
+observador:
+
+```matlab
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/state_observer')
+analyze_npp_pv_state_observer
+```
+
+Esta extension usa el modelo lineal promedio alrededor de \(q_s=5\) kVAr y
+aplica un salto pequeno \(5\to4.5\) kVAr. Es una prueba local: sirve como base
+para observadores y realimentacion de estados, pero no reemplaza la validacion
+promedio/conmutada del convertidor completo.
+
 ## Control normal con desacoplador
 
 El modulo de control con desacoplador queda separado del nucleo:
@@ -231,6 +247,8 @@ otros puntos de operacion deben conservar esos paneles y nombres de senales.
 ![Analisis MIMO en frecuencia E6](results_selected/figures/mimo_frequency_e6.png)
 
 ![Desacoplador integral E7](results_selected/figures/decoupler_integral_e7.png)
+
+![Control de estados y observador E8](results_selected/figures/state_observer_e8.png)
 
 ![Punto nominal 5 kVAr capacitivo](results_selected/figures/operating_point_cap_5kvar.png)
 
