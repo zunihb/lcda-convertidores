@@ -51,6 +51,10 @@ fig = local_plot_switched_closed_loop(traces, cases, cfg);
 local_save_selected(fig, fig_dir, selected_fig_dir, ...
     'lcl_decoupler_switched_cap_ind.png');
 
+fig = local_plot_switched_task_detail(traces, cases, cfg);
+local_save_selected(fig, fig_dir, selected_fig_dir, ...
+    'lcl_decoupler_switched_task_detail.png');
+
 fprintf('Validacion LCL conmutada cerrada generada en:\n  %s\n', out_dir);
 disp(summaries);
 
@@ -422,9 +426,9 @@ c = local_palette();
 fig = figure('Name','LCL conmutado cerrado con y sin Kd', 'Color','w', ...
     'Position',[70 70 1280 920]);
 tiledlayout(4, 2, 'Padding','compact', 'TileSpacing','compact');
-for k = 1:numel(traces)
-    tr = traces{k}.with_kd;
-    tr_no = traces{k}.without_kd;
+for idx_case = 1:numel(traces)
+    tr = traces{idx_case}.with_kd;
+    tr_no = traces{idx_case}.without_kd;
     tail = tr.t >= tr.t(end) - cfg.tail_s;
     zoom = tr.t >= tr.t(end) - cfg.zoom_s;
     tms = tr.t*1e3;
@@ -432,18 +436,18 @@ for k = 1:numel(traces)
     ttail = tr.t(tail) - tr.t(find(tail, 1, 'first'));
     tzoom = tr.t(zoom) - tr.t(find(zoom, 1, 'first'));
 
-    nexttile(k); hold on; grid on; box on;
+    nexttile(idx_case); hold on; grid on; box on;
     plot(tms, tr.qs/1e3, 'Color', c.power, 'LineWidth', 1.2);
     plot(tms_no, tr_no.qs/1e3, '--', 'Color', c.neutral, 'LineWidth', 1.0);
     plot(tms, tr.qref/1e3, ':', 'Color', c.reference, 'LineWidth', 1.1);
     xline(cfg.t_step*1e3, ':', 'Color', c.reference, 'HandleVisibility','off');
     ylabel('$q_s$ [kVAr]', 'Interpreter','latex');
-    title("Seguimiento conmutado - " + cases(k).name);
+    title("Seguimiento conmutado - " + cases(idx_case).name);
     legend('con $K_d$','sin $K_d$','ref', 'Interpreter','latex', ...
         'Location','best');
     local_style_axes();
 
-    nexttile(k + 2); hold on; grid on; box on;
+    nexttile(idx_case + 2); hold on; grid on; box on;
     plot(ttail, tr.iga(tail), 'Color', c.current, 'LineWidth', 0.85);
     plot(ttail, tr.ira(tail), 'Color', c.modulation, 'LineWidth', 0.85);
     ylabel('[A]');
@@ -451,7 +455,7 @@ for k = 1:numel(traces)
     legend({'$i_g^a$','$i_r^a$'}, 'Interpreter','latex', 'Location','best');
     local_style_axes('Tiempo relativo [s]');
 
-    nexttile(k + 4); hold on; grid on; box on;
+    nexttile(idx_case + 4); hold on; grid on; box on;
     plot(tzoom, tr.ma(zoom), 'Color', c.modulation, 'LineWidth', 0.9);
     stairs(tzoom, tr.s_a(zoom), 'Color', c.reference, 'LineWidth', 0.75);
     ylim([-1.2 1.2]);
@@ -459,7 +463,7 @@ for k = 1:numel(traces)
     title('Moduladora y estado NPP');
     local_style_axes('Tiempo relativo [s]');
 
-    nexttile(k + 6); hold on; grid on; box on;
+    nexttile(idx_case + 6); hold on; grid on; box on;
     plot(tms, tr.vdc, 'Color', c.voltage, 'LineWidth', 1.0);
     plot(tms_no, tr_no.vdc, '--', 'Color', c.neutral, 'LineWidth', 0.85);
     yyaxis right;
@@ -471,6 +475,55 @@ for k = 1:numel(traces)
     local_style_axes();
 end
 sgtitle('NPP FV + LCL conmutado: control normal con y sin desacoplador', ...
+    'FontWeight','bold');
+end
+
+function fig = local_plot_switched_task_detail(traces, cases, cfg)
+c = local_palette();
+fig = figure('Name','Detalle tipo tarea LCL conmutado cerrado', 'Color','w', ...
+    'Position',[70 60 1180 900]);
+tiledlayout(4, 2, 'Padding','compact', 'TileSpacing','compact');
+for idx_case = 1:numel(traces)
+    tr = traces{idx_case}.with_kd;
+    idx = tr.t >= tr.t(end) - cfg.zoom_s;
+    t_rel = tr.t(idx) - tr.t(find(idx, 1, 'first'));
+
+    nexttile(idx_case); hold on; grid on; box on;
+    plot(t_rel, tr.idcp(idx), 'Color', c.current, 'LineWidth',0.95);
+    plot(t_rel, tr.idcn(idx), 'Color', c.modulation, 'LineWidth',0.95);
+    xlim([0 cfg.zoom_s]);
+    ylim(local_limits([tr.idcp(idx); tr.idcn(idx)], 0.12));
+    ylabel('[A]');
+    title("Ramas DC - " + cases(idx_case).name);
+    legend({'$i_{dcp}$','$i_{dcn}$'}, 'Interpreter','latex', ...
+        'Location','best', 'NumColumns',2);
+    local_style_axes('Tiempo relativo [s]');
+
+    nexttile(idx_case + 2); hold on; grid on; box on;
+    plot(t_rel, tr.iD(idx), 'Color', c.current, 'LineWidth',0.95);
+    xlim([0 cfg.zoom_s]);
+    ylim(local_limits(tr.iD(idx), 0.12));
+    ylabel('$i_D$ [A]', 'Interpreter','latex');
+    title('Rama FV-boost');
+    local_style_axes('Tiempo relativo [s]');
+
+    nexttile(idx_case + 4); hold on; grid on; box on;
+    plot(t_rel, tr.ps(idx), 'Color', c.power, 'LineWidth',0.9);
+    xlim([0 cfg.zoom_s]);
+    ylim(local_limits(tr.ps(idx), 0.12));
+    ylabel('$p_s$ [W]', 'Interpreter','latex');
+    title('Potencia activa instantanea');
+    local_style_axes('Tiempo relativo [s]');
+
+    nexttile(idx_case + 6); hold on; grid on; box on;
+    plot(t_rel, abs(tr.qs(idx)), 'Color', c.power, 'LineWidth',0.9);
+    xlim([0 cfg.zoom_s]);
+    ylim(local_limits(abs(tr.qs(idx)), 0.12));
+    ylabel('$|q_s|$ [VAR]', 'Interpreter','latex');
+    title('Magnitud de potencia reactiva');
+    local_style_axes('Tiempo relativo [s]');
+end
+sgtitle('Detalle tipo tarea del NPP FV + LCL conmutado cerrado con K_d', ...
     'FontWeight','bold');
 end
 
@@ -536,6 +589,21 @@ if nnz(valid) < 2
 end
 p = polyfit(t(valid) - t(find(valid, 1, 'first')), y(valid), 1);
 s = p(1);
+end
+
+function lim = local_limits(y, pad_frac)
+y = y(isfinite(y));
+if isempty(y)
+    lim = [0 1];
+    return;
+end
+ymin = min(y);
+ymax = max(y);
+span = ymax - ymin;
+if span < eps
+    span = max(abs(ymax), 1);
+end
+lim = [ymin - pad_frac*span, ymax + pad_frac*span];
 end
 
 function local_save_selected(fig, fig_dir, selected_fig_dir, file_name)

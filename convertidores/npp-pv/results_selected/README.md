@@ -84,6 +84,8 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   normal desacoplado para puntos capacitivos e inductivos.
 - `figures/lcl_decoupler_switched_cap_ind.png`: LCL conmutado cerrado con y sin
   desacoplador para saltos capacitivos e inductivos.
+- `figures/lcl_decoupler_switched_task_detail.png`: detalle tipo tarea del LCL
+  conmutado cerrado con \(K_d\), usando la última ventana en régimen.
 - `figures/state_observer_e8.png`: E8, control de estados local con integrador,
   convergencia del observador y uso de modulación.
 - `figures/gain_scheduling_e9.png`: E9, mapa de \(K_d\), \(k_{cr}\), condición
