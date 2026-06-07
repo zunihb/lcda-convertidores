@@ -43,6 +43,7 @@ matlab/
   extensions/
     dc_link_balance/            Extension E2: enlace DC partido y punto neutro.
     decoupler_integral/         Extension E7: desacoplador e integral diagonal.
+    exact_linearization/        Extension E11: linealizacion exacta local.
     feasibility/                Extension E1: region factible del NPP FV.
     frequency_mimo/             Extension E6: AGR, valores singulares y lugar.
     gain_scheduling/            Extension E9: Kd programado en q_s y vdc.
@@ -224,6 +225,21 @@ promedio fija en el equilibrio. Mapea \(\dot V\) en cortes locales y verifica
 la monotonicidad del panel FV. Es evidencia local del modelo promedio, no una
 prueba global ni una validacion del conmutado controlado.
 
+## Extension E11: linealizacion exacta entrada--salida
+
+Para probar la linealizacion exacta local del modelo promedio:
+
+```matlab
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/exact_linearization')
+analyze_npp_pv_exact_linearization
+```
+
+La extension usa las salidas \(y=[i_s^d,i_s^q,i_{PV}]^T\), calcula
+\(A_y(x)^{-1}\) y simula un salto pequeno \(q_s=5\to4.5\) kVAr capacitivo. El
+criterio de modulacion se revisa con la norma compatible con inyeccion de
+tercer armonico. Es una prueba local promedio; el conmutado y las saturaciones
+quedan como gate posterior.
+
 ## Control normal con desacoplador
 
 El modulo de control con desacoplador queda separado del nucleo:
@@ -283,6 +299,8 @@ otros puntos de operacion deben conservar esos paneles y nombres de senales.
 ![Ganancia programada E9](results_selected/figures/gain_scheduling_e9.png)
 
 ![Energia incremental E10](results_selected/figures/incremental_energy_e10.png)
+
+![Linealizacion exacta E11](results_selected/figures/exact_linearization_e11.png)
 
 ![Punto nominal 5 kVAr capacitivo](results_selected/figures/operating_point_cap_5kvar.png)
 

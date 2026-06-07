@@ -887,7 +887,7 @@ E1--E7 & Región factible, enlace partido, modulación, LCL \(dq\), linealizaci�
 análisis MIMO y desacoplador. & Desarrollo directo. \\
 E8--E10 & Observadores, ganancia programada y energía incremental local.
 & Validado en modelo promedio local. \\
-E11 & Linealización exacta. & Dejar formulada y validar por etapas. \\
+E11 & Linealización exacta entrada--salida. & Validado en modelo promedio local. \\
 E12--E13 & PLL y MPC del conmutado. & Pendiente de revisión antes de cerrar. \\
 Final & Modelo unificado NPP FV + LCL + PLL + observador + control. & Pendiente
 de revisión integradora. \\
@@ -1803,7 +1803,7 @@ estructura local disipativa alrededor del equilibrio usado en E7--E9, pero una
 prueba cerrada para control no lineal debe incluir saturación, dinámica del
 control y validación conmutada posterior.
 
-\chapter{E11: Linealización exacta como extensión futura}
+\chapter{E11: Linealización exacta entrada--salida}
 
 El NPP FV base puede escribirse como
 
@@ -1854,7 +1854,34 @@ linealizante queda planteada como
 \end{equation}
 
 La dinámica interna asociada a \(\verde{v_{dc}}\) debe estudiarse antes de usar
-esta extensión como controlador final.
+esta extensión como controlador final. En esta versión se valida solo una
+prueba local del modelo promedio, usando
+\(\morado{\vect{v}}=-\naranja{\mat{K}_y}(\azul{\vect{y}}-\azul{\vect{y}_{ref}})\)
+y un salto pequeño \(q_s=5\to4.5\,\mathrm{kVAr}\) capacitivo.
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E11.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/exact_linearization')
+analyze_npp_pv_exact_linearization
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{exact_linearization_e11.png}
+  \caption{Extensión E11: linealización exacta entrada--salida del modelo
+  promedio para un salto local \(q_s=5\to4.5\,\mathrm{kVAr}\). Se muestran
+  salidas linealizadas, entradas promedio, margen de modulación compatible con
+  inyección de tercer armónico, dinámica interna de \(\verde{v_{dc}}\) y
+  condición de \(\morado{\mat{A}_y}\).}
+  \label{fig:e11-exact-linearization}
+\end{figure}
+
+La corrida confirma que \(\morado{\mat{A}_y}\) permanece bien condicionada
+porque \(\verde{v_{dc}}>0\). La salida \(\rojo{i_s^q}\) converge al nuevo punto
+capacitivo, la cola de error queda prácticamente nula y la norma de modulación
+permanece bajo el límite de tercer armónico. La lectura sigue siendo local:
+\(\azul{m_r^d}\), \(\azul{m_r^q}\) y \(\azul{m_b}\) son entradas promedio; antes
+de promover esta ley a controlador final se debe agregar saturación, conmutado
+y una compuerta explícita de régimen.
 
 Una salida alternativa es
 
@@ -2041,8 +2068,9 @@ El orden de avance queda:
   LCL, linealización, análisis MIMO y desacoplador con integrador.
   \item Continuar con E8--E10: observadores, ganancia programada y energía
   incremental local sobre la región factible.
-  \item Formular y revisar E11: linealización exacta, sin afirmar estabilidad
-  global ni cerrar dinámica interna sin evidencia.
+  \item Cerrar E11 como prueba local promedio: linealización exacta
+  entrada--salida, sin afirmar estabilidad global ni cerrar dinámica interna
+  sin evidencia conmutada.
   \item Dejar E12, E13 y el modelo unificado para revisión: PLL, MPC y
   acoplamiento total solo después de mantener intactas las figuras estándar del
   caso nominal.

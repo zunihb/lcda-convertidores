@@ -46,6 +46,9 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   por nodo.
 - `csv/incremental_energy_summary.csv`: resumen E10 de \(\dot V\),
   monotonicidad FV y nube local alrededor del equilibrio.
+- `csv/exact_linearization_summary.csv`: resumen E11 de seguimiento
+  entrada--salida, condición de \(A_y\), \(v_{dc}\) interno y margen de
+  modulación.
 - `figures/feasibility_qs_vdc_map.png`: mapa E1 de factibilidad en \(q_s\) y
   \(v_{dc}\).
 - `figures/dc_link_average_cap_ind_one_phase.png`: E2 promedio para puntos
@@ -68,6 +71,8 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   de \(H_0\) y nodos aceptados.
 - `figures/incremental_energy_e10.png`: E10, cortes locales de \(\dot V\),
   monotonicidad del panel FV y nube de perturbaciones.
+- `figures/exact_linearization_e11.png`: E11, respuesta local con
+  linealización exacta entrada--salida del modelo promedio.
 - `figures/operating_point_cap_5kvar.png`: punto promedio capacitivo 5 kVAr.
 - `figures/operating_point_cap_2kvar.png`: punto promedio capacitivo 2 kVAr.
 - `figures/operating_point_ind_2kvar.png`: punto promedio inductivo 2 kVAr.
