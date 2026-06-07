@@ -1526,6 +1526,28 @@ frecuencia, pero no elimina acoplamientos dinámicos. Por eso las figuras de
 respuesta deben acompañarse con polos, \(\morado{\alpha}(\naranja{k_c})\) y
 validación temporal.
 
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E7.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/decoupler_integral')
+analyze_npp_pv_decoupler_integral
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{decoupler_integral_e7.png}
+  \caption{Extensión E7: desacoplador estático e integral diagonal. Se muestra
+  el barrido de \(\naranja{k_c}\), polos de planta y lazo aumentado, seguimiento
+  del canal \(i_s^q\) para el salto \(q_s=5\to2\,\mathrm{kVAr}\), y uso de
+  modulación con y sin \(\naranja{\mat{K}_d}\).}
+  \label{fig:e7-decoupler-integral}
+\end{figure}
+
+En esta corrida, \(\cyan{\mat{H}}_0\naranja{\mat{K}_d}\) queda numéricamente
+igual a la identidad, \(k_c=3k_{cr}/4\) es Hurwitz y pasa el chequeo de
+Lyapunov con \(Q=I\). La comparación temporal se interpreta en el modelo
+promedio sin saturación: con \(\naranja{\mat{K}_d}\) la respuesta usa menos
+norma de modulación y permanece bajo el límite de tercer armónico, mientras que
+sin desacoplador puede requerir una excursión no admisible durante el transitorio.
+
 \chapter{E8: Control de estados y observadores}
 
 Esta extensión queda como puente natural desde Control Multivariable. Primero

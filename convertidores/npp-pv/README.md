@@ -42,6 +42,7 @@ matlab/
     lcl/                        Filtro LCL nominal promedio/conmutado.
   extensions/
     dc_link_balance/            Extension E2: enlace DC partido y punto neutro.
+    decoupler_integral/         Extension E7: desacoplador e integral diagonal.
     feasibility/                Extension E1: region factible del NPP FV.
     frequency_mimo/             Extension E6: AGR, valores singulares y lugar.
     linearization_stability/    Extension E5: polos y estabilidad local.
@@ -162,6 +163,21 @@ La extension compara \(q_s=5\) kVAr capacitivo e inductivo. Se calcula
 AGR vuelve a mostrar acoplamiento dinamico al subir frecuencia. Esa figura es
 la base para decidir hasta donde sirve el desacoplador estatico de E7.
 
+## Extension E7: desacoplador e integral diagonal
+
+Para cerrar el desacoplador estatico con simulacion promedio:
+
+```matlab
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/decoupler_integral')
+analyze_npp_pv_decoupler_integral
+```
+
+La extension calcula \(H_0\), \(K_d=H_0^{-1}\), \(k_{cr}\), polos del sistema
+aumentado y simula el salto \(q_s=5\to2\) kVAr capacitivo. La comparacion con
+y sin \(K_d\) se interpreta como modelo promedio sin saturacion: con \(K_d\)
+la respuesta usa menos margen de modulacion y queda dentro del limite de tercer
+armonico.
+
 ## Control normal con desacoplador
 
 El modulo de control con desacoplador queda separado del nucleo:
@@ -213,6 +229,8 @@ otros puntos de operacion deben conservar esos paneles y nombres de senales.
 ![Linealizacion y estabilidad E5](results_selected/figures/linearization_stability_e5.png)
 
 ![Analisis MIMO en frecuencia E6](results_selected/figures/mimo_frequency_e6.png)
+
+![Desacoplador integral E7](results_selected/figures/decoupler_integral_e7.png)
 
 ![Punto nominal 5 kVAr capacitivo](results_selected/figures/operating_point_cap_5kvar.png)
 

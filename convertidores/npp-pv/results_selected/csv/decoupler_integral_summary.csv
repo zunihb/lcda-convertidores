@@ -1,0 +1,2 @@
+case_name,qs_initial_kvar,qs_final_kvar,t_step_ms,h0_condition,kd_inf_norm,h0kd_error_inf,kcr_value,kc_value,alpha_kc,alpha_kcr,lyapunov_ok,lyapunov_min_eig_p,final_error_dec,final_error_no_dec,tail_error_dec,tail_error_no_dec,max_mnorm_dec,max_mnorm_no_dec
+q_s 5 kVAr -> 2 kVAr capacitivo,5,2,20,336.445456432579,2.41177872550876,1.83186799063151e-15,116.397544983258,87.2981587374437,-0.0212715084680649,-1.17239551400417e-13,1,0.00528686243842896,0.0147914624943132,0.00317235013436922,0.0175569140253958,0.00544748545909371,1.1144134934816,1.37169380446647

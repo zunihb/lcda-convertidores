@@ -36,6 +36,8 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   variación de \(R_{dc}\).
 - `csv/mimo_frequency_summary.csv`: resumen E6 de AGR fuera de diagonal,
   condicionamiento y efecto de \(K_d=H(0)^{-1}\).
+- `csv/decoupler_integral_summary.csv`: resumen E7 de \(H_0\), \(K_d\),
+  \(k_{cr}\), Lyapunov y errores del salto \(5\to2\) kVAr.
 - `figures/feasibility_qs_vdc_map.png`: mapa E1 de factibilidad en \(q_s\) y
   \(v_{dc}\).
 - `figures/dc_link_average_cap_ind_one_phase.png`: E2 promedio para puntos
@@ -50,6 +52,8 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   abscisa espectral en \(q_s\), \(v_{dc}\) y \(R_{dc}\).
 - `figures/mimo_frequency_e6.png`: E6, AGR dinámico, valores singulares,
   condicionamiento y lugar característico para puntos capacitivo e inductivo.
+- `figures/decoupler_integral_e7.png`: E7, margen de estabilidad del
+  integrador, polos aumentados y comparación promedio con/sin \(K_d\).
 - `figures/operating_point_cap_5kvar.png`: punto promedio capacitivo 5 kVAr.
 - `figures/operating_point_cap_2kvar.png`: punto promedio capacitivo 2 kVAr.
 - `figures/operating_point_ind_2kvar.png`: punto promedio inductivo 2 kVAr.
