@@ -1170,6 +1170,36 @@ La comparación debe reportar
   N_{sw}.
 \end{equation}
 
+La extensión ejecutable compara ambas estrategias en \(q_s=5\,\mathrm{kVAr}\)
+capacitivo e inductivo, primero en el modelo promedio y luego en el modelo
+conmutado. Al igual que en E2, las figuras muestran solo la fase \(a\), porque
+el caso nominal es balanceado.
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E3.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/modulation_strategy')
+analyze_npp_pv_modulation_strategy
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{modulation_average_cap_ind_modes.png}
+  \caption{Extensión E3: comparación promedio de tercer armónico y min--max en puntos capacitivo e inductivo. Se observa que ambos modos alcanzan el mismo \(\|\vect{m}\|_\infty\) en estos puntos balanceados; el punto capacitivo queda cercano al límite de modulación y el inductivo conserva mayor margen.}
+  \label{fig:e3-mod-average}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{modulation_switched_cap_ind_modes.png}
+  \caption{Extensión E3: comparación conmutada en la ventana final. Se muestran corriente de fase \(a\), moduladora, estado NPP \(s_a\) y pulso \(i_{dcp}\). Las cuatro variantes pasan la compuerta de estacionariedad sobre \(v_{dc}\) y amplitud ciclo a ciclo de \(i_s^a\).}
+  \label{fig:e3-mod-switched}
+\end{figure}
+
+La lectura seleccionada es que, para los puntos nominales balanceados, min--max
+no aumenta el margen máximo frente al tercer armónico; sí modifica la forma de
+la componente de secuencia cero y puede alterar levemente el número de eventos
+de conmutación. Por eso se mantienen ambos modos habilitados, pero el tercer
+armónico queda como modo por defecto del manual base.
+
 \chapter{E4: LCL en ejes dq y salidas alternativas}
 
 La extensión LCL en \(abc\) ya separa corriente del convertidor, tensión de PCC

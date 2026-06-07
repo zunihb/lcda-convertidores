@@ -43,6 +43,7 @@ matlab/
   extensions/
     dc_link_balance/            Extension E2: enlace DC partido y punto neutro.
     feasibility/                Extension E1: region factible del NPP FV.
+    modulation_strategy/        Extension E3: tercer armonico vs minmax.
     mpc/                        Extension futura: control predictivo anclable.
     pll_supervisor/             Extension futura: PLL y supervisor abc.
   studies/
@@ -115,6 +116,21 @@ conmutado actual el nucleo queda estacionario en \(v_{dc}\) y corriente de
 fase, mientras que \(\delta v_{dc}\) evidencia una deriva lenta que se deja
 como extension de balance activo del punto neutro.
 
+## Extension E3: modulacion
+
+Para comparar inyeccion de tercer armonico y min--max en promedio y conmutado:
+
+```matlab
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/modulation_strategy')
+analyze_npp_pv_modulation_strategy
+```
+
+La extension evalua \(q_s=5\) kVAr capacitivo e inductivo. En estos puntos
+balanceados, ambos modos alcanzan el mismo valor maximo de \(|m|\); el punto
+capacitivo queda cerca del limite y el inductivo conserva margen amplio. El
+conmutado confirma estacionariedad en \(v_{dc}\) y amplitud ciclo a ciclo de
+la corriente de fase `a`.
+
 ## Control normal con desacoplador
 
 El modulo de control con desacoplador queda separado del nucleo:
@@ -161,6 +177,8 @@ otros puntos de operacion deben conservar esos paneles y nombres de senales.
 
 ![Enlace DC promedio E2](results_selected/figures/dc_link_average_cap_ind_one_phase.png)
 
+![Modulacion promedio E3](results_selected/figures/modulation_average_cap_ind_modes.png)
+
 ![Punto nominal 5 kVAr capacitivo](results_selected/figures/operating_point_cap_5kvar.png)
 
 ![Punto nominal 2 kVAr capacitivo](results_selected/figures/operating_point_cap_2kvar.png)
@@ -178,6 +196,8 @@ conmutado.
 ### Modelo conmutado
 
 ![Enlace DC conmutado E2](results_selected/figures/dc_link_switched_cap_ind_one_phase.png)
+
+![Modulacion conmutada E3](results_selected/figures/modulation_switched_cap_ind_modes.png)
 
 ![Resumen nominal del convertidor NPP FV conmutado](results_selected/figures/base_compact_last20ms.png)
 
