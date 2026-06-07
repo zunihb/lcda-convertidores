@@ -1496,6 +1496,110 @@ Para el modelo base sin LCL:
   -\frac{\cyan{k_{PV}}}{\cyan{I_{PV,\max}}-\rojo{i_{PV,o}}}.
 \end{equation}
 
+Para el modelo con LCL la linealización se aplica al estado extendido
+
+\begin{equation}
+  \azul{\vect{x}_{LCL}} =
+  \begin{bmatrix}
+    \rojo{i_r^d} &
+    \rojo{i_r^q} &
+    \verde{v_{pcc}^d} &
+    \verde{v_{pcc}^q} &
+    \rojo{i_g^d} &
+    \rojo{i_g^q} &
+    \verde{v_{dc}} &
+    \rojo{i_{PV}}
+  \end{bmatrix}^{T},
+  \qquad
+  \azul{\vect{u}}=
+  \begin{bmatrix}
+    \morado{m_d} & \morado{m_q} & \morado{m_b}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+Las ecuaciones promedio usadas para calcular el Jacobiano son
+
+\begin{align}
+  \dot{\rojo{i_r^d}} &=
+  \frac{\frac{1}{2}\morado{m_d}\verde{v_{dc}}
+  - R_f\rojo{i_r^d}-\verde{v_{pcc}^d}
+  +\omega_s L_f\rojo{i_r^q}}{L_f}, \\
+  \dot{\rojo{i_r^q}} &=
+  \frac{\frac{1}{2}\morado{m_q}\verde{v_{dc}}
+  - R_f\rojo{i_r^q}-\verde{v_{pcc}^q}
+  -\omega_s L_f\rojo{i_r^d}}{L_f}, \\
+  \dot{\verde{v_{pcc}^d}} &=
+  \frac{\rojo{i_r^d}-\rojo{i_g^d}
+  -\omega_s C_f\verde{v_{pcc}^q}}{C_f}, \\
+  \dot{\verde{v_{pcc}^q}} &=
+  \frac{\rojo{i_r^q}-\rojo{i_g^q}
+  +\omega_s C_f\verde{v_{pcc}^d}}{C_f}, \\
+  \dot{\rojo{i_g^d}} &=
+  \frac{\verde{v_{pcc}^d}-R_g\rojo{i_g^d}
+  -\verde{v_s^d}+\omega_s L_g\rojo{i_g^q}}{L_g}, \\
+  \dot{\rojo{i_g^q}} &=
+  \frac{\verde{v_{pcc}^q}-R_g\rojo{i_g^q}
+  -\verde{v_s^q}-\omega_s L_g\rojo{i_g^d}}{L_g}, \\
+  \dot{\verde{v_{dc}}} &=
+  \frac{(1-\morado{m_b})\rojo{i_{PV}}
+  -\frac{1}{2}\left(\morado{m_d}\rojo{i_r^d}
+  +\morado{m_q}\rojo{i_r^q}\right)
+  -\verde{v_{dc}}/R_{dc}}{C_{dc}}, \\
+  \dot{\rojo{i_{PV}}} &=
+  \frac{\verde{v_{PV}}(\rojo{i_{PV}})
+  -(1-\morado{m_b})\verde{v_{dc}}}{L_{dc}}.
+\end{align}
+
+Así, para cada equilibrio LCL se calcula
+
+\begin{equation}
+  \cyan{\mat{A}_{LCL}}
+  =
+  \left.
+  \frac{\partial \vect{f}_{LCL}}{\partial \azul{\vect{x}_{LCL}}}
+  \right|_{(\azul{\vect{x}_o},\azul{\vect{u}_o},\verde{\vect{p}_o})},
+  \qquad
+  \cyan{\mat{B}_{LCL}}
+  =
+  \left.
+  \frac{\partial \vect{f}_{LCL}}{\partial \azul{\vect{u}}}
+  \right|_{(\azul{\vect{x}_o},\azul{\vect{u}_o},\verde{\vect{p}_o})}.
+\end{equation}
+
+La salida usada por el desacoplador LCL queda
+
+\begin{equation}
+  \Delta\azul{\vect{y}_{LCL}}
+  =
+  \begin{bmatrix}
+    \Delta\rojo{i_g^d} &
+    \Delta\rojo{i_g^q} &
+    \Delta\rojo{i_{PV}}
+  \end{bmatrix}^{T}
+  =
+  \cyan{\mat{C}_{LCL}}\Delta\azul{\vect{x}_{LCL}},
+\end{equation}
+
+con
+
+\begin{equation}
+  \cyan{\mat{C}_{LCL}}=
+  \begin{bmatrix}
+    0&0&0&0&1&0&0&0\\
+    0&0&0&0&0&1&0&0\\
+    0&0&0&0&0&0&0&1
+  \end{bmatrix},
+  \qquad
+  \cyan{\mat{D}_{LCL}}=\mat{0}.
+\end{equation}
+
+Esta versión LCL no reemplaza la linealización base: la extiende. El modelo base
+sirve para entender el acoplamiento mínimo entre corrientes AC, enlace DC y
+panel FV; el modelo LCL agrega la resonancia entre
+\(\rojo{\vect{i}_r}\), \(\verde{\vect{v}_{pcc}}\) y
+\(\rojo{\vect{i}_g}\), que es la dinámica relevante para PLLs y para el
+desacoplador con salidas de red.
+
 La estabilidad local se resume con
 
 \begin{equation}
