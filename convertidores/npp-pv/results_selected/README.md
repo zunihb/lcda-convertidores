@@ -11,6 +11,12 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   `figures/decoupler_response_075_kcrit.png`.
 - `csv/base_converter_stationarity_summary.csv`: resumen numerico de la ventana
   final del benchmark base.
+- `csv/operating_points_summary.csv`: resumen numerico de los puntos nominales
+  `q_s = 5 kVAr` y `q_s = 2 kVAr`.
+- `figures/operating_point_qs_5kvar.png`: senales nominales del punto
+  capacitivo de 5 kVAr.
+- `figures/operating_point_qs_2kvar.png`: senales nominales del punto
+  capacitivo de 2 kVAr.
 - `figures/base_dc_pulse_detail_last20ms.png`: detalle de pulsos DC.
 - `figures/base_compact_last20ms.png`: lectura compacta FV--DC.
 - `figures/base_ac_converter_voltages_last20ms.png`: voltajes AC del

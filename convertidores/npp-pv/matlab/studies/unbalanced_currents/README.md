@@ -10,4 +10,4 @@ Contenido esperado:
 - barrido de margen operacional;
 - comparacion de PLLs bajo la misma estrategia de control;
 - validacion conmutada desde regimen estacionario;
-- figuras y tablas seleccionadas para memoria/presentacion.
+- figuras y tablas seleccionadas para documentacion tecnica y presentaciones.

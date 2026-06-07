@@ -6,8 +6,8 @@ convertidores de potencia usados en el Laboratorio de Control Digital Aplicado.
 El primer modulo disponible es un convertidor trifasico NPP con panel
 fotovoltaico. La idea es mantener el nucleo del convertidor normal separado de
 las extensiones de control, de modo que el modelo base pueda reutilizarse en
-memoria, docencia e investigacion sin arrastrar campanas pesadas ni asumir MPC
-como punto de partida.
+docencia, validacion interna e investigacion del laboratorio sin arrastrar
+campanas pesadas ni asumir MPC como punto de partida.
 
 ## Modulos
 

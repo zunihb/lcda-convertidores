@@ -17,6 +17,9 @@ numerico con regimen.
 
 Antes de usar cualquier extension, revisar:
 
+- `operating_points_summary.csv`;
+- `operating_point_qs_5kvar.png`;
+- `operating_point_qs_2kvar.png`;
 - `base_converter_stationarity_summary.csv`;
 - `base_dc_pulse_detail_last20ms.png`;
 - `base_compact_last20ms.png`;
@@ -32,10 +35,11 @@ panel FV tenga sentido fisico.
 La defensa corta es:
 
 1. Se calcula un punto de operacion del modelo promedio.
-2. Ese punto inicializa el modelo conmutado.
-3. El conmutado usa estados discretos del NPP, no una fuente ideal.
-4. El panel FV se conserva mediante una curva no lineal \(v_{PV}(i_{PV})\).
-5. Las figuras se toman al final de la corrida para mostrar regimen, no
+2. Se comparan las senales nominales en los puntos de operacion relevantes.
+3. Ese punto inicializa el modelo conmutado.
+4. El conmutado usa estados discretos del NPP, no una fuente ideal.
+5. El panel FV se conserva mediante una curva no lineal \(v_{PV}(i_{PV})\).
+6. Las figuras se toman al final de la corrida para mostrar regimen, no
    arranque.
 
 ## 4. Control normal con desacoplador

@@ -694,7 +694,7 @@ function plot_cmp_tile(tD, yD, tN, yN, yref, stepms, ttl, colorDec, colorNo, col
 end
 
 function c = cem_palette()
-    % Paleta coherente con el enunciado y con las tareas previas.
+    % Paleta coherente para figuras tecnicas del modulo LCDA.
     %  - Moduladoras y variables virtuales: azul.
     %  - Voltajes: verde.
     %  - Corrientes: rojo.

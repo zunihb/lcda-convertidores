@@ -67,6 +67,17 @@ La corrida genera una carpeta local `outputs/base_converter_benchmark/` con:
 - figura compacta FV--DC;
 - voltajes AC del convertidor.
 
+Para generar figuras de senales por punto de operacion:
+
+```matlab
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/converter')
+plot_npp_pv_operating_points
+```
+
+Este script genera lecturas nominales para \(q_s=5\) kVAr y \(q_s=2\) kVAr:
+voltajes de red, corrientes balanceadas, moduladoras, voltaje fundamental
+aplicado, potencias y valores estacionarios FV/DC.
+
 ## Control normal con desacoplador
 
 El modulo de control con desacoplador queda separado del nucleo:
@@ -113,10 +124,15 @@ muestra el cambio de referencia a 20 ms con \(k_c=3/4 k_{cr}\), incluyendo
 moduladoras, salidas del integrador, corrientes controladas, enlace DC,
 variables FV, potencia y reactiva.
 
-## Relacion con la memoria
+Para comparar puntos de operacion nominales:
 
-La memoria puede usar este paquete como banco de validacion funcional. La
-pregunta principal de la memoria sigue siendo la sincronizacion basada en PLL:
-el convertidor no reemplaza esa pregunta, sino que permite probar si la
-referencia generada por el supervisor sigue siendo operacionalmente defendible
-cuando se cierra el modelo NPP FV conmutado.
+![Punto nominal 5 kVAr](results_selected/figures/operating_point_qs_5kvar.png)
+
+![Punto nominal 2 kVAr](results_selected/figures/operating_point_qs_2kvar.png)
+
+## Uso LCDA
+
+Este modulo queda como base del laboratorio para docencia, comparacion de
+controladores y estudios de sincronizacion. Los trabajos particulares pueden
+usar este paquete como banco funcional, manteniendo una base comun del LCDA para
+modelos, figuras y resultados seleccionados.
