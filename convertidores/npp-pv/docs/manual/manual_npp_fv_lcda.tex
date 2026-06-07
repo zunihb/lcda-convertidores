@@ -1275,6 +1275,37 @@ Para laboratorio se deben comparar dos salidas:
 controla la corriente real de red. La segunda salida es más significativa para
 servicios de red y PLLs, pero puede excitar más la resonancia LCL.
 
+La versión ejecutable mantiene el mismo orden que las extensiones anteriores:
+primero modelo promedio, luego modelo conmutado. Para evitar redundancia en el
+caso balanceado se muestra solo la fase \(a\), en los puntos
+\(q_s=5\,\mathrm{kVAr}\) capacitivo e inductivo.
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E4 LCL.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/filter/lcl')
+run_npp_pv_lcl_operating_points
+run_npp_pv_lcl_switched_benchmark
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{lcl_average_cap_ind_one_phase.png}
+  \caption{Extensión E4: modelo promedio LCL en puntos capacitivo e inductivo. Se separan corriente de red \(i_g^a\), corriente del convertidor \(i_r^a\), corriente del capacitor \(i_c^a\), tensión PCC y tensión fundamental del convertidor.}
+  \label{fig:e4-lcl-average}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{lcl_switched_cap_ind_one_phase.png}
+  \caption{Extensión E4: modelo conmutado LCL en ventana final. Se muestran \(i_g^a\), \(i_r^a\), \(v_{pcc}^a\), moduladora, estado NPP y pulsos DC. El resumen CSV verifica estacionariedad de \(v_{dc}\), amplitud ciclo a ciclo de \(i_g^a\) y amplitud ciclo a ciclo de \(i_r^a\).}
+  \label{fig:e4-lcl-switched}
+\end{figure}
+
+En la corrida seleccionada, los cuatro puntos nominales
+\(\pm 5\,\mathrm{kVAr}\) y \(\pm 2\,\mathrm{kVAr}\) pasan la compuerta
+conmutada. Esto deja al LCL listo como base para comparar control sobre
+\(\azul{\vect{y}_1}\) versus control sobre \(\azul{\vect{y}_2}\), y para
+analizar más adelante PLLs usando tensión PCC y corriente de red filtrada.
+
 \chapter{E5: Linealización paramétrica y estabilidad local}
 
 Para cada equilibrio \((\azul{\vect{x}_o},\azul{\vect{u}_o},\verde{\vect{p}_o})\)

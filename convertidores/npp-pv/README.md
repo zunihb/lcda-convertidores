@@ -215,6 +215,10 @@ reactiva en el ultimo ciclo.
 
 ### Filtro LCL
 
+![LCL promedio E4](results_selected/figures/lcl_average_cap_ind_one_phase.png)
+
+![LCL conmutado E4](results_selected/figures/lcl_switched_cap_ind_one_phase.png)
+
 ![LCL promedio 5 kVAr capacitivo](results_selected/figures/lcl_operating_point_cap_5kvar.png)
 
 ![LCL conmutado 5 kVAr capacitivo](results_selected/figures/lcl_switched_cap_5kvar.png)
@@ -223,7 +227,9 @@ reactiva en el ultimo ciclo.
 
 El modulo LCL separa corriente de red, corriente del convertidor, corriente del
 capacitor y tension PCC. El conmutado usa la portadora sincronizada
-`72 f_n = 3.6 kHz` del NPP base.
+`72 f_n = 3.6 kHz` del NPP base. Las figuras E4 son la vista estandar:
+promedio y conmutado, puntos capacitivo e inductivo, y solo fase `a` para el
+caso balanceado.
 
 ### Control normal
 

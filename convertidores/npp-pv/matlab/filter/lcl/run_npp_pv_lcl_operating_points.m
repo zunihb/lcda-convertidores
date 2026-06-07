@@ -10,10 +10,16 @@
 clear; close all; clc;
 
 root_dir = fileparts(mfilename('fullpath'));
+npp_dir = fullfile(root_dir, '..', '..', '..');
+selected_dir = fullfile(npp_dir, 'results_selected');
+selected_fig_dir = fullfile(selected_dir, 'figures');
+selected_csv_dir = fullfile(selected_dir, 'csv');
 out_dir = fullfile(root_dir, 'outputs', 'lcl_operating_points');
 fig_dir = fullfile(out_dir, 'figures');
 local_mkdir(out_dir);
 local_mkdir(fig_dir);
+local_mkdir(selected_fig_dir);
+local_mkdir(selected_csv_dir);
 
 cfg = local_default_config();
 ops = [
@@ -25,11 +31,18 @@ ops = [
 
 summary = local_summary_table(ops);
 writetable(summary, fullfile(out_dir, 'lcl_operating_points_summary.csv'));
+writetable(summary, fullfile(selected_csv_dir, 'lcl_operating_points_summary.csv'));
 
 for k = 1:numel(ops)
     fig = local_plot_lcl_operating_point(ops(k), cfg);
     local_export(fig, fullfile(fig_dir, ops(k).file_slug + ".png"));
 end
+
+fig = local_plot_lcl_average_one_phase([ops(1), ops(end)], cfg);
+local_export(fig, fullfile(fig_dir, 'lcl_average_cap_ind_one_phase.png'));
+copyfile(fullfile(fig_dir, 'lcl_average_cap_ind_one_phase.png'), ...
+    fullfile(selected_fig_dir, 'lcl_average_cap_ind_one_phase.png'));
+close(fig);
 
 fprintf('Figuras LCL generadas en:\n  %s\n', fig_dir);
 disp(summary);
@@ -159,6 +172,62 @@ xlabel('');
 sgtitle("NPP FV con filtro LCL promedio - " + op.label, 'FontWeight','bold');
 end
 
+function fig = local_plot_lcl_average_one_phase(ops, cfg)
+c = local_palette();
+fig = figure('Name','E4 LCL promedio fase a', 'Color','w', ...
+    'Position',[80 70 1180 860]);
+tiledlayout(4, 2, 'Padding','compact', 'TileSpacing','compact');
+for idx_op = 1:numel(ops)
+    op = ops(idx_op);
+    t = cfg.t;
+    theta = cfg.ws*t;
+    k = sqrt(2/3);
+    iga = k*(op.Igd*sin(theta) + op.Igq*cos(theta));
+    ira = k*(op.Iconvd*sin(theta) + op.Iconvq*cos(theta));
+    ica = k*(op.Icapd*sin(theta) + op.Icapq*cos(theta));
+    vpcca = k*(op.Vpccd*sin(theta) + op.Vpccq*cos(theta));
+    vinva = k*(op.Vinvd*sin(theta) + op.Vinvq*cos(theta));
+    mabc = local_modulator_abc(theta, op.Md, op.Mq, cfg.zero_sequence_mode);
+
+    nexttile(idx_op); hold on; grid on; box on;
+    plot(t*1e3, iga, 'Color', c.current, 'LineWidth',1.1);
+    plot(t*1e3, ira, 'Color', c.modulation, 'LineWidth',1.1);
+    plot(t*1e3, ica, 'Color', c.power, 'LineWidth',1.0);
+    ylabel('[A]');
+    title("Corrientes fase a - " + op.label);
+    legend({'$i_g^a$','$i_r^a$','$i_c^a$'}, 'Interpreter','latex', ...
+        'Location','southoutside', 'NumColumns',3);
+    local_style_axes();
+
+    nexttile(idx_op + 2); hold on; grid on; box on;
+    plot(t*1e3, vpcca, 'Color', c.voltage, 'LineWidth',1.1);
+    plot(t*1e3, vinva, 'Color', c.voltage_dark, 'LineWidth',1.1);
+    ylabel('[V]');
+    title('PCC y tension fundamental del convertidor');
+    legend({'$v_{pcc}^a$','$v_r^a$'}, 'Interpreter','latex', ...
+        'Location','southoutside', 'NumColumns',2);
+    local_style_axes();
+
+    nexttile(idx_op + 4); hold on; grid on; box on;
+    plot(t*1e3, mabc(:,1), 'Color', c.modulation, 'LineWidth',1.15);
+    yline(1, '--', 'Color', [0.45 0.45 0.45]);
+    yline(-1, '--', 'Color', [0.45 0.45 0.45]);
+    ylabel('$m_a$', 'Interpreter','latex');
+    title('Moduladora con 3er armonico');
+    local_style_axes();
+
+    nexttile(idx_op + 6); hold on; grid on; box on;
+    bar(categorical({'i_g^q','i_r^q','i_c^q','||m||'}), ...
+        [op.Igq, op.Iconvq, op.Icapq, op.mnorm]);
+    ylabel('A / pu');
+    title('Separacion dq del LCL');
+    local_style_axes();
+    xlabel('');
+end
+sgtitle('Extension E4 - LCL promedio: red, convertidor y PCC', ...
+    'FontWeight','bold');
+end
+
 function local_plot_abc(t, y, ttl, ylab)
 nexttile; hold on; grid on; box on;
 plot(t*1e3, y, 'LineWidth',1.5);
@@ -230,6 +299,14 @@ end
 function local_style_axes()
 set(gca, 'FontName','Times New Roman', 'FontSize',10, 'LineWidth',0.8);
 xlabel('t [ms]');
+end
+
+function c = local_palette()
+c.current = [0.93 0.12 0.12];
+c.modulation = [0.00 0.45 0.95];
+c.power = [0.95 0.45 0.10];
+c.voltage = [0.35 0.75 0.25];
+c.voltage_dark = [0.20 0.55 0.15];
 end
 
 function label = local_q_label(Qs)

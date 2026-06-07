@@ -14,7 +14,8 @@ No reemplaza las campanas completas ni los archivos `.mat`.
 - `csv/operating_points_summary.csv`: resumen numerico de los puntos nominales
   capacitivos e inductivos.
 - `csv/lcl_operating_points_summary.csv`: resumen del LCL promedio.
-- `csv/lcl_switched_summary.csv`: resumen del LCL conmutado.
+- `csv/lcl_switched_summary.csv`: resumen del LCL conmutado con compuertas de
+  estacionariedad en \(v_{dc}\), \(i_g^a\) e \(i_r^a\).
 - `csv/feasibility_region_summary.csv`: resumen del barrido E1 de factibilidad.
 - `csv/feasibility_nominal_points.csv`: verificación E1 de los puntos nominales.
 - `csv/dc_link_average_summary.csv`: resumen E2 del enlace DC partido en
@@ -40,6 +41,10 @@ No reemplaza las campanas completas ni los archivos `.mat`.
 - `figures/operating_point_ind_2kvar.png`: punto promedio inductivo 2 kVAr.
 - `figures/operating_point_ind_5kvar.png`: punto promedio inductivo 5 kVAr.
 - `figures/lcl_operating_point_cap_5kvar.png`: LCL promedio capacitivo 5 kVAr.
+- `figures/lcl_average_cap_ind_one_phase.png`: E4 LCL promedio para puntos
+  capacitivo e inductivo, mostrando solo fase `a`.
+- `figures/lcl_switched_cap_ind_one_phase.png`: E4 LCL conmutado para puntos
+  capacitivo e inductivo, mostrando solo fase `a`.
 - `figures/lcl_operating_point_cap_2kvar.png`: LCL promedio capacitivo 2 kVAr.
 - `figures/lcl_operating_point_ind_2kvar.png`: LCL promedio inductivo 2 kVAr.
 - `figures/lcl_operating_point_ind_5kvar.png`: LCL promedio inductivo 5 kVAr.

@@ -4,10 +4,16 @@
 clear; close all; clc;
 
 root_dir = fileparts(mfilename('fullpath'));
+npp_dir = fullfile(root_dir, '..', '..', '..');
+selected_dir = fullfile(npp_dir, 'results_selected');
+selected_fig_dir = fullfile(selected_dir, 'figures');
+selected_csv_dir = fullfile(selected_dir, 'csv');
 out_dir = fullfile(root_dir, 'outputs', 'lcl_switched_benchmark');
 fig_dir = fullfile(out_dir, 'figures');
 local_mkdir(out_dir);
 local_mkdir(fig_dir);
+local_mkdir(selected_fig_dir);
+local_mkdir(selected_csv_dir);
 
 cfg = local_default_config();
 ops = [
@@ -18,9 +24,11 @@ ops = [
 ];
 
 summaries = table();
+traces = cell(numel(ops), 1);
 for k = 1:numel(ops)
     fprintf('LCL conmutado: %s, T_sim = %.3f s\n', ops(k).label, cfg.T_sim);
     tr = local_run_switched_case(ops(k), cfg);
+    traces{k} = tr;
     summary_k = local_summary(tr, ops(k), cfg);
     summaries = [summaries; summary_k]; %#ok<AGROW>
     local_plot_switched_case(tr, ops(k), cfg, fig_dir);
@@ -28,6 +36,13 @@ for k = 1:numel(ops)
 end
 
 writetable(summaries, fullfile(out_dir, 'lcl_switched_summary.csv'));
+writetable(summaries, fullfile(selected_csv_dir, 'lcl_switched_summary.csv'));
+fig = local_plot_switched_one_phase(traces([1, numel(traces)]), ...
+    [ops(1), ops(end)], cfg);
+local_export(fig, fullfile(fig_dir, 'lcl_switched_cap_ind_one_phase.png'));
+copyfile(fullfile(fig_dir, 'lcl_switched_cap_ind_one_phase.png'), ...
+    fullfile(selected_fig_dir, 'lcl_switched_cap_ind_one_phase.png'));
+close(fig);
 fprintf('Benchmark LCL conmutado listo:\n  %s\n', out_dir);
 disp(summaries);
 
@@ -214,6 +229,7 @@ end
 function summary = local_summary(tr, op, cfg)
 tail = tr.t >= tr.t(end) - cfg.tail_s;
 last_cycle = tr.t >= tr.t(end) - 1/cfg.fs;
+prev_cycle = tr.t >= tr.t(end) - 2/cfg.fs & tr.t < tr.t(end) - 1/cfg.fs;
 case_name = string(op.label);
 qs_ref_var = op.Qs;
 qs_signed_mean_var = mean(tr.qs(tail), 'omitnan');
@@ -224,12 +240,71 @@ vpv_mean_v = mean(tr.vpv(tail), 'omitnan');
 ipv_mean_a = mean(tr.ipv(tail), 'omitnan');
 ig_pp_a = max(tr.iga(last_cycle)) - min(tr.iga(last_cycle));
 ir_pp_a = max(tr.ira(last_cycle)) - min(tr.ira(last_cycle));
+ig_pp_prev_a = max(tr.iga(prev_cycle)) - min(tr.iga(prev_cycle));
+ir_pp_prev_a = max(tr.ira(prev_cycle)) - min(tr.ira(prev_cycle));
+ig_pp_drift_frac = abs(ig_pp_a - ig_pp_prev_a) / max(ig_pp_a, eps);
+ir_pp_drift_frac = abs(ir_pp_a - ir_pp_prev_a) / max(ir_pp_a, eps);
+vdc_slope_v_per_s = local_slope(tr.t(tail), tr.vdc(tail));
 idcp_pp_a = max(tr.idcp(last_cycle)) - min(tr.idcp(last_cycle));
 idcn_pp_a = max(tr.idcn(last_cycle)) - min(tr.idcn(last_cycle));
 mnorm = op.mnorm;
+stationary_vdc = abs(vdc_slope_v_per_s) < 10.0;
+stationary_grid_current = ig_pp_drift_frac < 0.05;
+stationary_converter_current = ir_pp_drift_frac < 0.05;
+stationary_core = stationary_vdc && stationary_grid_current && ...
+    stationary_converter_current;
 summary = table(case_name, qs_ref_var, qs_signed_mean_var, qs_abs_mean_var, ps_mean_w, ...
     vdc_mean_v, vpv_mean_v, ipv_mean_a, ig_pp_a, ir_pp_a, ...
-    idcp_pp_a, idcn_pp_a, mnorm);
+    ig_pp_drift_frac, ir_pp_drift_frac, vdc_slope_v_per_s, ...
+    idcp_pp_a, idcn_pp_a, mnorm, stationary_vdc, ...
+    stationary_grid_current, stationary_converter_current, stationary_core);
+end
+
+function fig = local_plot_switched_one_phase(traces, ops, cfg)
+c = local_palette();
+fig = figure('Name','E4 LCL conmutado fase a', 'Color','w', ...
+    'Position',[80 60 1180 900]);
+tiledlayout(4, 2, 'Padding','compact', 'TileSpacing','compact');
+for idx_op = 1:numel(ops)
+    tr = traces{idx_op};
+    idx_tail = tr.t >= tr.t(end) - cfg.tail_s;
+    t_tail = tr.t(idx_tail) - tr.t(find(idx_tail, 1, 'first'));
+    idx_zoom = tr.t >= tr.t(end) - cfg.zoom_s;
+    t_zoom = tr.t(idx_zoom) - tr.t(find(idx_zoom, 1, 'first'));
+
+    nexttile(idx_op); hold on; grid on; box on;
+    plot(t_tail, tr.iga(idx_tail), 'Color', c.current, 'LineWidth',0.9);
+    plot(t_tail, tr.ira(idx_tail), 'Color', c.modulation, 'LineWidth',0.9);
+    ylabel('[A]');
+    title("Corrientes fase a - " + ops(idx_op).label);
+    legend({'$i_g^a$','$i_r^a$'}, 'Interpreter','latex', ...
+        'Location','southoutside', 'NumColumns',2);
+
+    nexttile(idx_op + 2); hold on; grid on; box on;
+    plot(t_tail, tr.vpcca(idx_tail), 'Color', c.voltage, 'LineWidth',0.9);
+    ylabel('$v_{pcc}^a$ [V]', 'Interpreter','latex');
+    title('Tension PCC fase a');
+
+    nexttile(idx_op + 4); hold on; grid on; box on;
+    plot(t_zoom, tr.ma(idx_zoom), 'Color', c.modulation, 'LineWidth',0.9);
+    stairs(t_zoom, tr.s_a(idx_zoom), 'Color', [0.1 0.1 0.1], ...
+        'LineWidth',0.75);
+    ylim([-1.2 1.2]);
+    ylabel('$m_a / s_a$', 'Interpreter','latex');
+    title('Moduladora y estado NPP');
+
+    nexttile(idx_op + 6); hold on; grid on; box on;
+    plot(t_zoom, tr.idcp(idx_zoom), 'Color', c.current, 'LineWidth',0.85);
+    plot(t_zoom, tr.idcn(idx_zoom), 'Color', c.modulation, 'LineWidth',0.85);
+    plot(t_zoom, abs(tr.qs(idx_zoom))/1e3, 'Color', c.power, 'LineWidth',0.85);
+    xlabel('Tiempo relativo al ultimo ciclo [s]');
+    ylabel('[A] / [kVAr]');
+    title('Pulsos DC y |q_s|');
+    legend({'$i_{dcp}$','$i_{dcn}$','$|q_s|$'}, 'Interpreter','latex', ...
+        'Location','southoutside', 'NumColumns',3);
+end
+sgtitle('Extension E4 - LCL conmutado: red, convertidor y PCC', ...
+    'FontWeight','bold');
 end
 
 function local_plot_switched_case(tr, op, cfg, fig_dir)
@@ -396,6 +471,17 @@ if span < 1e-9
     span = max(abs(vmax), 1);
 end
 lim = [vmin - margin*span, vmax + margin*span];
+end
+
+function s = local_slope(t, y)
+t = t(:); y = y(:);
+valid = isfinite(t) & isfinite(y);
+if nnz(valid) < 2
+    s = NaN;
+    return;
+end
+p = polyfit(t(valid) - t(find(valid, 1, 'first')), y(valid), 1);
+s = p(1);
 end
 
 function local_export(fig, path_out)
