@@ -3,12 +3,15 @@
 %
 % Este script usa el mismo controlador normal promedio del modulo
 % lcl_decoupler, pero lo aplica sobre el modelo conmutado LCL. La evidencia se
-% debe leer como compuerta nominal: no incluye desbalances, PLL ni CIGRE.
+% debe leer como compuerta nominal: no incluye desbalances ni CIGRE. Al final
+% se agrega una compuerta liviana de acople angular con PLLs discretos.
 
 clear; close all; clc;
 
 root_dir = fileparts(mfilename('fullpath'));
 npp_dir = fullfile(root_dir, '..', '..', '..');
+common_dir = fullfile(npp_dir, 'matlab', 'common');
+pll_catalog_dir = fullfile(npp_dir, 'matlab', 'extensions', 'pll_catalog');
 selected_dir = fullfile(npp_dir, 'results_selected');
 selected_fig_dir = fullfile(selected_dir, 'figures');
 selected_csv_dir = fullfile(selected_dir, 'csv');
@@ -18,6 +21,8 @@ local_mkdir(out_dir);
 local_mkdir(fig_dir);
 local_mkdir(selected_fig_dir);
 local_mkdir(selected_csv_dir);
+addpath(common_dir);
+addpath(pll_catalog_dir);
 
 cfg = local_default_config();
 cases = [
@@ -55,8 +60,14 @@ fig = local_plot_switched_task_detail(traces, cases, cfg);
 local_save_selected(fig, fig_dir, selected_fig_dir, ...
     'lcl_decoupler_switched_task_detail.png');
 
+angle_summary = local_run_angle_source_coupling_gate(cases(1), cfg);
+writetable(angle_summary, fullfile(out_dir, 'lcl_pll_coupling_summary.csv'));
+writetable(angle_summary, fullfile(selected_csv_dir, ...
+    'lcl_pll_coupling_summary.csv'));
+
 fprintf('Validacion LCL conmutada cerrada generada en:\n  %s\n', out_dir);
 disp(summaries);
+disp(angle_summary);
 
 function cfg = local_default_config()
 cfg.fs = 50;
@@ -98,6 +109,7 @@ cfg.rel_tol = 1e-5;
 cfg.abs_tol = 1e-7;
 
 cfg.kc_fraction_switched = 0.12;
+cfg.Ts_pll = 20e-6;
 end
 
 function s = local_case_spec(name, qs_initial, qs_final)
@@ -251,13 +263,16 @@ scan.k = kgrid;
 scan.alpha = alpha;
 end
 
-function tr = local_run_switched_closed_loop(op1, op2, ctrl, cfg)
+function tr = local_run_switched_closed_loop(op1, op2, ctrl, cfg, angle_source)
+if nargin < 5 || isempty(angle_source)
+    angle_source = local_oracle_angle_source(cfg);
+end
 x0 = local_initial_state(op1, ctrl, cfg);
 opts = odeset('MaxStep', cfg.max_step, 'RelTol', cfg.rel_tol, ...
     'AbsTol', cfg.abs_tol);
 [t, x] = ode15s(@(tt, xx) local_switched_closed_rhs(tt, xx, op1, op2, ...
-    ctrl, cfg), [0 cfg.t_end], x0, opts);
-tr = local_postprocess(t, x, op1, op2, ctrl, cfg);
+    ctrl, cfg, angle_source), [0 cfg.t_end], x0, opts);
+tr = local_postprocess(t, x, op1, op2, ctrl, cfg, angle_source);
 end
 
 function x0 = local_initial_state(op, ctrl, cfg)
@@ -269,7 +284,7 @@ ig0 = local_dq_to_abc_vec(op.x(5), op.x(6), theta0, k);
 x0 = [ir0; vc0; ig0; cfg.Vdc_ref/2; cfg.Vdc_ref/2; op.x(8); ctrl.eta0];
 end
 
-function dx = local_switched_closed_rhs(t, x, op1, op2, ctrl, cfg)
+function dx = local_switched_closed_rhs(t, x, op1, op2, ctrl, cfg, angle_source)
 ir = x(1:3);
 vc = x(4:6);
 ig = x(7:9);
@@ -278,9 +293,13 @@ vdc2 = x(11);
 ipv = min(max(x(12), 0), 0.999999*cfg.Ipv_max);
 eta = x(13:15);
 
-theta = cfg.ws*t;
-vgrid = cfg.Vs_peak_phase*[sin(theta); sin(theta - 2*pi/3); sin(theta + 2*pi/3)];
-[igd, igq] = local_abc_to_dq(ig, theta);
+ang = lcda_npp_pv_eval_angle_source(angle_source, t);
+theta_grid = ang.theta_grid(1);
+theta_ctrl = ang.theta_ctrl(1);
+vscale = ang.voltage_scale(1);
+vgrid = vscale*cfg.Vs_peak_phase*[sin(theta_grid); ...
+    sin(theta_grid - 2*pi/3); sin(theta_grid + 2*pi/3)];
+[igd, igq] = local_abc_to_dq(ig, theta_ctrl);
 if t < cfg.t_step
     yref = op1.y;
 else
@@ -290,7 +309,7 @@ y = [igd; igq; ipv];
 u = ctrl.Kd*eta;
 u = local_limit_modulation(u, cfg);
 
-m = local_modulator_abc(theta, u(1), u(2), cfg.zero_sequence_mode);
+m = local_modulator_abc(theta_ctrl, u(1), u(2), cfg.zero_sequence_mode);
 tri_p = 0.5 + 0.5*sawtooth(2*pi*cfg.fsw_r*t - pi/2, 0.5);
 tri_n = -0.5 + 0.5*sawtooth(2*pi*cfg.fsw_r*t - pi/2, 0.5);
 s_rp = m > tri_p;
@@ -327,7 +346,10 @@ end
 u(3) = min(max(u(3), 0), 1);
 end
 
-function tr = local_postprocess(t, x, op1, op2, ctrl, cfg)
+function tr = local_postprocess(t, x, op1, op2, ctrl, cfg, angle_source)
+if nargin < 7 || isempty(angle_source)
+    angle_source = local_oracle_angle_source(cfg);
+end
 n = numel(t);
 tr.t = t(:);
 tr.ira = x(:,1); tr.irb = x(:,2); tr.irc = x(:,3);
@@ -345,12 +367,19 @@ tr.igd = zeros(n, 1); tr.igq = zeros(n, 1); tr.ird = zeros(n, 1);
 tr.irq = zeros(n, 1); tr.qs = zeros(n, 1); tr.ps = zeros(n, 1);
 tr.mnorm = zeros(n, 1); tr.md = zeros(n, 1); tr.mq = zeros(n, 1);
 tr.qref = zeros(n, 1);
+ang_trace = lcda_npp_pv_eval_angle_source(angle_source, tr.t);
+tr.theta_grid = ang_trace.theta_grid(:);
+tr.theta_ctrl = ang_trace.theta_ctrl(:);
+tr.omega_grid = ang_trace.omega_grid(:);
+tr.omega_ctrl = ang_trace.omega_ctrl(:);
+tr.theta_err = ang_trace.theta_err(:);
+tr.freq_err_hz = (tr.omega_grid - tr.omega_ctrl)/(2*pi);
 for k = 1:n
-    theta = cfg.ws*t(k);
+    theta_ctrl = tr.theta_ctrl(k);
     ig = [tr.iga(k); tr.igb(k); tr.igc(k)];
     ir = [tr.ira(k); tr.irb(k); tr.irc(k)];
-    [tr.igd(k), tr.igq(k)] = local_abc_to_dq(ig, theta);
-    [tr.ird(k), tr.irq(k)] = local_abc_to_dq(ir, theta);
+    [tr.igd(k), tr.igq(k)] = local_abc_to_dq(ig, theta_ctrl);
+    [tr.ird(k), tr.irq(k)] = local_abc_to_dq(ir, theta_ctrl);
     if t(k) < cfg.t_step
         yref = op1.y;
     else
@@ -361,7 +390,7 @@ for k = 1:n
     tr.md(k) = u(1);
     tr.mq(k) = u(2);
     tr.mnorm(k) = sqrt(2/3)*hypot(u(1), u(2));
-    m = local_modulator_abc(theta, u(1), u(2), cfg.zero_sequence_mode);
+    m = local_modulator_abc(theta_ctrl, u(1), u(2), cfg.zero_sequence_mode);
     tr.ma(k) = m(1); tr.mb_mod(k) = m(2); tr.mc(k) = m(3);
     tri_p = 0.5 + 0.5*sawtooth(2*pi*cfg.fsw_r*t(k) - pi/2, 0.5);
     tri_n = -0.5 + 0.5*sawtooth(2*pi*cfg.fsw_r*t(k) - pi/2, 0.5);
@@ -376,6 +405,129 @@ for k = 1:n
     tr.qs(k) = cfg.Vsq*tr.igd(k) - cfg.Vsd*tr.igq(k);
     tr.ps(k) = cfg.Vsd*tr.igd(k) + cfg.Vsq*tr.igq(k);
 end
+end
+
+function summary = local_run_angle_source_coupling_gate(case_spec, cfg)
+op1 = local_lcl_operating_point(case_spec.qs_initial, cfg);
+op2 = local_lcl_operating_point(case_spec.qs_final, cfg);
+ctrl = local_controller_from_average(op1, cfg, "con_Kd");
+sources = local_angle_sources_for_gate(cfg);
+summary = table();
+for idx = 1:numel(sources)
+    fprintf('LCL cerrado + fuente angular: %s\n', sources(idx).tag);
+    tr = local_run_switched_closed_loop(op1, op2, ctrl, cfg, ...
+        sources(idx).source);
+    summary = [summary; local_angle_source_summary_row(case_spec, ...
+        sources(idx), op1, op2, ctrl, tr, cfg)]; %#ok<AGROW>
+end
+end
+
+function sources = local_angle_sources_for_gate(cfg)
+t = (0:cfg.Ts_pll:cfg.t_end).';
+theta_grid = cfg.ws*t;
+omega_grid = cfg.ws*ones(size(t));
+vabc = cfg.Vs_peak_phase*[sin(theta_grid), ...
+    sin(theta_grid - 2*pi/3), sin(theta_grid + 2*pi/3)];
+
+oracle_source = lcda_npp_pv_make_angle_source(struct( ...
+    'mode', 'oracle', ...
+    'tag', 'oracle_grid', ...
+    't', t, ...
+    'omega_nom', cfg.ws, ...
+    'theta_grid', theta_grid, ...
+    'omega_grid', omega_grid));
+
+pll_cfg = struct('omega_nom', cfg.ws, 'Ts_pll', cfg.Ts_pll);
+rpll_out = lcda_pll_rpll_discrete(t, vabc, pll_cfg);
+dsogi_out = lcda_pll_dsogi_fll_discrete(t, vabc, pll_cfg);
+
+rpll_source = lcda_npp_pv_make_angle_source(struct( ...
+    'mode', 'pll_out', ...
+    'tag', 'rpll_discrete', ...
+    't', t, ...
+    'omega_nom', cfg.ws, ...
+    'theta_grid', theta_grid, ...
+    'omega_grid', omega_grid, ...
+    'pll_out', rpll_out));
+
+dsogi_source = lcda_npp_pv_make_angle_source(struct( ...
+    'mode', 'pll_out', ...
+    'tag', 'dsogi_fll_discrete', ...
+    't', t, ...
+    'omega_nom', cfg.ws, ...
+    'theta_grid', theta_grid, ...
+    'omega_grid', omega_grid, ...
+    'pll_out', dsogi_out));
+
+sources = [
+    struct('tag', "oracle_grid", 'pll_name', "oracle", ...
+        'pll_family', "oracle", 'Ts_pll_us', NaN, ...
+        'source', oracle_source)
+    struct('tag', "rpll_discrete", 'pll_name', "RPLL", ...
+        'pll_family', "rpll_discrete", 'Ts_pll_us', cfg.Ts_pll*1e6, ...
+        'source', rpll_source)
+    struct('tag', "dsogi_fll_discrete", 'pll_name', "DSOGI-FLL", ...
+        'pll_family', "dsogi_fll_discrete", 'Ts_pll_us', cfg.Ts_pll*1e6, ...
+        'source', dsogi_source)
+];
+end
+
+function source = local_oracle_angle_source(cfg)
+t_ref = (0:cfg.Ts_pll:cfg.t_end).';
+source = lcda_npp_pv_make_angle_source(struct( ...
+    'mode', 'oracle', ...
+    'tag', 'oracle_grid', ...
+    't', t_ref, ...
+    'omega_nom', cfg.ws, ...
+    'theta_grid', cfg.ws*t_ref, ...
+    'omega_grid', cfg.ws*ones(size(t_ref))));
+end
+
+function summary = local_angle_source_summary_row(case_spec, source_item, ...
+    op1, op2, ctrl, tr, cfg)
+tail = tr.t >= tr.t(end) - cfg.tail_s;
+last_cycle = tr.t >= tr.t(end) - 1/cfg.fs;
+prev_cycle = tr.t >= tr.t(end) - 2/cfg.fs & tr.t < tr.t(end) - 1/cfg.fs;
+case_name = case_spec.name;
+angle_source_tag = source_item.tag;
+pll_name = source_item.pll_name;
+pll_family = source_item.pll_family;
+Ts_pll_us = source_item.Ts_pll_us;
+controller_mode = ctrl.mode;
+qs_initial_kvar = op1.Qs/1e3;
+qs_final_kvar = op2.Qs/1e3;
+theta_tail_rms_deg = rms(tr.theta_err(tail), 'omitnan')*180/pi;
+freq_tail_rms_hz = rms(tr.freq_err_hz(tail), 'omitnan');
+qs_tail_mean_var = mean(tr.qs(tail), 'omitnan');
+qs_tail_error_frac = abs(qs_tail_mean_var - op2.Qs)/max(abs(op2.Qs), 1);
+vdc_slope_v_per_s = local_slope(tr.t(tail), tr.vdc(tail));
+vnp_slope_v_per_s = local_slope(tr.t(tail), tr.vnp(tail));
+ig_pp_a = max(tr.iga(last_cycle)) - min(tr.iga(last_cycle));
+ir_pp_a = max(tr.ira(last_cycle)) - min(tr.ira(last_cycle));
+ig_pp_prev_a = max(tr.iga(prev_cycle)) - min(tr.iga(prev_cycle));
+ir_pp_prev_a = max(tr.ira(prev_cycle)) - min(tr.ira(prev_cycle));
+ig_pp_drift_frac = abs(ig_pp_a - ig_pp_prev_a)/max(ig_pp_a, eps);
+ir_pp_drift_frac = abs(ir_pp_a - ir_pp_prev_a)/max(ir_pp_a, eps);
+max_mnorm = max(tr.mnorm, [], 'omitnan');
+stationary_vdc = abs(vdc_slope_v_per_s) < 10;
+stationary_vnp = abs(vnp_slope_v_per_s) < 10;
+stationary_grid_current = ig_pp_drift_frac < 0.05;
+stationary_converter_current = ir_pp_drift_frac < 0.05;
+stationary_qs = qs_tail_error_frac < 0.08;
+within_modulation = max_mnorm <= cfg.m_fis_max + 1e-9;
+stationary_core = stationary_vdc && stationary_grid_current && ...
+    stationary_converter_current && stationary_qs && within_modulation;
+angle_ready = theta_tail_rms_deg < 1 && freq_tail_rms_hz < 1;
+control_angle_ready = stationary_core && angle_ready;
+error_sign = "reference_minus_estimated";
+summary = table(case_name, angle_source_tag, pll_name, pll_family, ...
+    Ts_pll_us, controller_mode, qs_initial_kvar, qs_final_kvar, ...
+    theta_tail_rms_deg, freq_tail_rms_hz, qs_tail_mean_var, ...
+    qs_tail_error_frac, vdc_slope_v_per_s, vnp_slope_v_per_s, ...
+    ig_pp_drift_frac, ir_pp_drift_frac, max_mnorm, stationary_vdc, ...
+    stationary_vnp, stationary_grid_current, stationary_converter_current, ...
+    stationary_qs, within_modulation, stationary_core, angle_ready, ...
+    control_angle_ready, error_sign);
 end
 
 function summary = local_summary_row(case_spec, op1, op2, ctrl, tr, cfg)

@@ -62,10 +62,15 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   que `oracle` y una traza externa `pll_out` entregan fase/frecuencia acoplables.
 - `csv/pll_catalog_coupling_summary.csv`: acople nominal de `RPLL` y
   `DSOGI-FLL` discretos, con `Ts_pll = 20 us`, al contrato comun `pll_out`.
-- `csv/fcs_mpc_summary.csv`: resumen E13 del mejor candidato FCS-MPC de un
-  paso para el conmutado nominal.
+- `csv/lcl_pll_coupling_summary.csv`: compuerta nominal LCL con control
+  cerrado usando `angle_source`; `oracle` y `RPLL` pasan como fuentes de control
+  listas, mientras `DSOGI-FLL` queda acoplable pero no aprobado como baseline
+  cerrado en esta corrida.
+- `csv/fcs_mpc_summary.csv`: artefacto E13 guardado del evaluador FCS-MPC de un
+  paso; queda fuera del cierre actual.
 - `csv/fcs_mpc_candidates.csv`: tabla E13 con los 54 candidatos NPP+boost,
-  costos, restricciones y predicciones.
+  costos, restricciones y predicciones; no usar de momento como conclusión del
+  manual.
 - `csv/extension_validation_matrix.csv`: matriz liviana de evidencia por
   extensión, con artefacto seleccionado y compuerta pendiente.
 - `figures/feasibility_qs_vdc_map.png`: mapa E1 de factibilidad en \(q_s\) y
@@ -100,8 +105,8 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   linealización exacta entrada--salida del modelo promedio.
 - `figures/srf_pll_e12.png`: E12, enganche de SRF-PLL balanceado, sensibilidad
   a medición PCC con rizado y reducción con filtro de medición.
-- `figures/fcs_mpc_e13.png`: E13, ranking de candidatos FCS-MPC de un paso,
-  seguimiento de corriente y restricción de punto neutro.
+- `figures/fcs_mpc_e13.png`: E13, ranking de candidatos FCS-MPC de un paso;
+  artefacto futuro fuera de esta entrega.
 - `figures/operating_point_cap_5kvar.png`: punto promedio capacitivo 5 kVAr.
 - `figures/operating_point_cap_2kvar.png`: punto promedio capacitivo 2 kVAr.
 - `figures/operating_point_ind_2kvar.png`: punto promedio inductivo 2 kVAr.

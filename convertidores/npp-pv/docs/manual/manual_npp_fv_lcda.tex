@@ -144,12 +144,16 @@ El paquete se organiza en cuatro niveles:
   \item modelo promedio del compensador;
   \item modelo conmutado NPP FV;
   \item modelo NPP FV con filtro LCL;
-  \item extensiones futuras: control normal, PLLs, MPC y casos no nominales.
+  \item extensiones de esta entrega: control normal, desacoplador y PLLs
+  acoplables;
+  \item extensiones futuras: casos no nominales, CIGRE, supervisor y control
+  predictivo.
 \end{enumerate}
 
 El caso base es nominal: red balanceada, corrientes balanceadas y compensación
-reactiva pura. Los casos desbalanceados, redes CIGRE, eventos y PLLs se deben
-acoplar después de pasar esta compuerta.
+reactiva pura. Los casos desbalanceados, redes CIGRE y eventos se deben acoplar
+después de pasar esta compuerta. El control predictivo se conserva como
+artefacto anclable, pero no forma parte del cierre de esta versión.
 
 \section{Protocolo nominal de simulación}
 
@@ -943,7 +947,7 @@ acopla el control normal.
 
 \chapter{Criterio de aceptación}
 
-Antes de usar el convertidor para PLLs, MPC o casos de perturbación, se debe
+Antes de usar el convertidor para PLLs o casos de perturbación, se debe
 verificar:
 
 \begin{itemize}
@@ -988,8 +992,10 @@ análisis MIMO y desacoplador. & Desarrollo directo. \\
 E8--E10 & Observadores, ganancia programada y energía incremental local.
 & Validado en modelo promedio local. \\
 E11 & Linealización exacta entrada--salida. & Validado en modelo promedio local. \\
-E12 & SRF--PLL nominal con medición red/PCC. & Validado en caso balanceado. \\
-E13 & Evaluador FCS--MPC de un paso. & Validado en conmutado nominal. \\
+E12 & SRF--PLL nominal, contrato \code{pll\_out} y catálogo inicial de PLLs. &
+Gate de cierre de esta entrega. \\
+E13 & Evaluador FCS--MPC de un paso. & Artefacto guardado fuera del cierre
+actual. \\
 Final & Modelo unificado NPP FV + LCL + PLL + observador + control. & Pendiente
 de revisión integradora. \\
 \bottomrule
@@ -2181,12 +2187,31 @@ solo demuestra acople e higiene de señal en el caso balanceado; no reemplaza
 todavía la validación con eventos, desbalance, CIGRE ni las familias DDSRF,
 FFDSOGI, DSOGI+RC o Pérez--RWF.
 
-\chapter{E13: Control predictivo del conmutado}
+La compuerta final de esta entrega conecta ese contrato angular al LCL con
+control normal cerrado. La salida seleccionada queda en
+\path{lcl_pll_coupling_summary.csv}. En esa tabla:
 
-Esta extensión se deja como módulo anclable al convertidor normal. En esta
-versión no se cierra todavía un lazo MPC completo; se implementa el evaluador
-de candidatos de un paso para el modelo conmutado. El modelo discreto se
-plantea como
+\begin{itemize}
+  \item \code{oracle} y \code{RPLL} pasan con
+  \code{control\_angle\_ready=true};
+  \item \code{RPLL} usa \(\morado{T_{s,PLL}}=20\,\mu\mathrm{s}\) y mantiene el
+  mismo régimen estacionario del caso ideal;
+  \item \code{DSOGI-FLL} queda acoplable y con fase/frecuencia válidas, pero no
+  se declara baseline cerrado porque en esta corrida no conserva
+  \code{stationary\_core=true}.
+\end{itemize}
+
+Por lo tanto, el catálogo de PLLs queda cerrado para esta versión con una
+decisión práctica: \code{RPLL} es la fuente angular nominal lista para control
+cerrado LCL; \code{DSOGI-FLL} queda como bloque disponible para continuar el
+estudio de filtros, desbalances y eventos.
+
+\chapter{E13: Control predictivo del conmutado fuera del cierre actual}
+
+Esta extensión queda como artefacto anclable al convertidor normal, pero no se
+trabaja en el cierre actual. En esta versión no se cierra un lazo MPC completo;
+solo se conserva el evaluador de candidatos de un paso para el modelo conmutado.
+El modelo discreto se plantea como
 
 \begin{equation}
   \azul{\vect{x}}[k+1]
@@ -2324,9 +2349,9 @@ Para análisis se conserva la ruta
   \text{validación conmutada}.
 \end{equation}
 
-La diferencia importante es que E1--E13 ya entregan artefactos reproducibles,
-pero no todos tienen el mismo nivel de cierre. La matriz
-\code{results\_selected/csv/extension\_validation\_matrix.csv} se usa como
+La diferencia importante es que E1--E12 entregan el cierre técnico de esta
+versión. E13 queda como artefacto reproducible guardado, pero fuera de alcance.
+La matriz \path{results_selected/csv/extension_validation_matrix.csv} se usa como
 registro liviano de evidencia. La lectura resumida es:
 
 \begin{table}[H]
@@ -2343,13 +2368,14 @@ balanceado. & Ajustar amortiguamiento y red débil antes de CIGRE. \\
 Control lineal & MIMO, desacoplador, observador, ganancia programada y primera
 validación conmutada cerrada LCL con/sin \(K_d\), con detalle tipo tarea. &
 Saturación y retardo digital. \\
-PLL & SRF--PLL nominal midiendo red/PCC, sensibilidad a rizado y filtro de
-medición. & Desbalance, eventos y redes no ideales. \\
-MPC & Evaluador FCS--MPC de un paso para 54 candidatos NPP+boost. & Lazo
-cerrado, horizonte, comparación contra control normal. \\
+PLL & SRF--PLL nominal midiendo red/PCC, contrato \code{pll\_out}, catálogo
+\code{RPLL}/\code{DSOGI-FLL} y compuerta LCL cerrada con fuente angular. &
+Desbalance, eventos, CIGRE y nuevos miembros del catálogo. \\
+Predictivo & Evaluador FCS--MPC de un paso para 54 candidatos NPP+boost,
+conservado como artefacto. & Fuera del cierre actual; no usar para concluir. \\
 \bottomrule
 \end{tabular}
-\caption{Lectura de integración de E1--E13.}
+\caption{Lectura de integración de la entrega actual: cierre en PLL, predictivo fuera de alcance.}
 \end{table}
 
 Por lo tanto, el modelo total queda definido como arquitectura, no como una
@@ -2372,9 +2398,10 @@ El orden de avance queda:
   entrada--salida, sin afirmar estabilidad global ni cerrar dinámica interna
   sin evidencia conmutada.
   \item Cerrar E12 como gate nominal de PLL: comparar medición red/PCC, rizado
-  y filtro de medición; dejar desbalances y eventos para una etapa posterior.
-  \item Cerrar E13 como evaluador FCS--MPC de un paso; el horizonte cerrado y
-  la comparación contra el control normal quedan como trabajo posterior.
+  y filtro de medición; conectar \code{RPLL} al LCL cerrado y dejar
+  desbalances, eventos y CIGRE para una etapa posterior.
+  \item Mantener E13 solo como artefacto futuro; el horizonte cerrado y la
+  comparación contra el control normal no se trabajan de momento.
   \item Usar la matriz de validación para el modelo unificado: el acoplamiento
   total solo se debe cerrar después de mantener intactas las figuras estándar
   del caso nominal.
@@ -2411,7 +2438,8 @@ Parámetro & Valor & Descripción \\
 \chapter{Notas para futuras extensiones}
 
 El LCL es la primera extensión física y ya quedó como base para separar señales
-de red y convertidor. Después de E1--E13, las siguientes extensiones deben
+de red y convertidor. Después del cierre nominal hasta E12, las siguientes
+extensiones deben
 centrarse en:
 
 \begin{itemize}
@@ -2419,8 +2447,8 @@ centrarse en:
   \item filtros de medición avanzados para PLL usando tensión PCC;
   \item redes no ideales y casos CIGRE;
   \item corrientes desbalanceadas y eventos;
-  \item cierre del control predictivo con horizonte y comparación contra el
-  control normal;
+  \item control predictivo con horizonte y comparación contra el control normal
+  solo cuando se reactive esa línea;
   \item discretización digital del control: retención ZOH, modelo discreto en
   \(z\), ubicación de polos discretos y selección de \(T_s\) para implementar
   el desacoplador y futuros controladores en tiempo discreto.
