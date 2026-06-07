@@ -1,0 +1,576 @@
+\documentclass[11pt,letterpaper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage[margin=2.35cm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\graphicspath{{assets/}{../../results_selected/figures/}}
+
+\definecolor{lcdaBlue}{RGB}{0,45,180}
+\definecolor{dieBlue}{RGB}{0,84,160}
+\definecolor{codeBack}{RGB}{247,247,247}
+\definecolor{codeFrame}{RGB}{210,210,210}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=lcdaBlue,
+  urlcolor=dieBlue,
+  citecolor=lcdaBlue
+}
+
+\lstdefinestyle{matlabstyle}{
+  language=Matlab,
+  backgroundcolor=\color{codeBack},
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{lcdaBlue}\bfseries,
+  commentstyle=\color{gray},
+  stringstyle=\color{dieBlue},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  stepnumber=1,
+  numbersep=8pt,
+  frame=single,
+  rulecolor=\color{codeFrame},
+  breaklines=true,
+  tabsize=2,
+  showstringspaces=false
+}
+
+\pagestyle{fancy}
+\setlength{\headheight}{14pt}
+\fancyhf{}
+\lhead{LCDA}
+\rhead{Manual NPP FV}
+\cfoot{\thepage}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\vect}[1]{\bm{#1}}
+\newcommand{\mat}[1]{\bm{#1}}
+
+\begin{document}
+
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \centering
+  \vspace*{1.0cm}
+  \begin{minipage}{0.96\textwidth}
+    \begin{minipage}{0.18\textwidth}
+      \includegraphics[width=\linewidth]{logo_udec.pdf}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.34\textwidth}
+      \includegraphics[width=0.9\linewidth]{logo_die.png}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.24\textwidth}
+      \includegraphics[width=\linewidth]{logo_lcda.png}
+    \end{minipage}
+  \end{minipage}
+
+  \vspace{3.0cm}
+  \rule{0.86\textwidth}{0.5pt}
+
+  \vspace{0.4cm}
+  {\Huge\bfseries\color{lcdaBlue} Manual del Convertidor NPP FV\par}
+  \vspace{0.2cm}
+  {\Large\bfseries\color{lcdaBlue} Modelo promedio, modelo conmutado y extension LCL\par}
+  \vspace{0.3cm}
+  \rule{0.86\textwidth}{0.5pt}
+
+  \vspace{1.8cm}
+  \includegraphics[width=0.92\textwidth]{convertidor_npp_tarea2.png}
+
+  \vfill
+  {\large Laboratorio de Control Digital Aplicado\par}
+  \vspace{0.2cm}
+  {\large Departamento de Ingenieria Electrica\par}
+  \vspace{0.6cm}
+  {\large Version inicial para uso interno del laboratorio\par}
+  \vspace{0.2cm}
+  {\large \today\par}
+\end{titlepage}
+
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\chapter{Proposito y alcance}
+
+Este manual fija una base comun para trabajar con el convertidor trifasico NPP
+apoyado por panel fotovoltaico. La idea es que cualquier estudiante del
+laboratorio pueda entrar al repositorio, ejecutar un caso nominal y reconocer
+las mismas senales en el mismo orden.
+
+El paquete se organiza en cuatro niveles:
+
+\begin{enumerate}
+  \item modelo promedio del compensador;
+  \item modelo conmutado NPP FV;
+  \item modelo NPP FV con filtro LCL;
+  \item extensiones futuras: control normal, PLLs, MPC y casos no nominales.
+\end{enumerate}
+
+El caso base es nominal: red balanceada, corrientes balanceadas y compensacion
+reactiva pura. Los casos desbalanceados, redes CIGRE, eventos y PLLs se deben
+acoplar despues de pasar esta compuerta.
+
+\section{Archivos principales}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.40\textwidth}p{0.50\textwidth}}
+\toprule
+Archivo & Rol \\
+\midrule
+\code{plot\_npp\_pv\_operating\_points.m} & Calcula y grafica puntos de operacion promedio. \\
+\code{run\_lcda\_npp\_pv\_base\_benchmark.m} & Simula el NPP FV conmutado base. \\
+\code{run\_npp\_pv\_lcl\_operating\_points.m} & Calcula puntos promedio con filtro LCL. \\
+\code{run\_npp\_pv\_lcl\_switched\_benchmark.m} & Simula el NPP FV conmutado con LCL. \\
+\code{docs/figuras\_estandar.md} & Define el contrato visual de figuras. \\
+\code{docs/trazabilidad\_tarea\_mathcad.md} & Cruza el codigo con la tarea y la pauta Mathcad. \\
+\bottomrule
+\end{tabular}
+\caption{Mapa minimo para usar el convertidor base.}
+\end{table}
+
+\chapter{Topologia NPP FV}
+
+\section{Circuito de referencia}
+
+La Figura~\ref{fig:circuito} muestra el convertidor que se usa como referencia:
+panel FV, rama boost, enlace DC partido, inversor NPP trifasico y lado AC.
+Esta imagen proviene de los apuntes/tarea usados como base del paquete.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{convertidor_npp_tarea2.png}
+  \caption{Compensador de potencia reactiva basado en NPP apoyado por panel FV.}
+  \label{fig:circuito}
+\end{figure}
+
+\section{Variables electricas}
+
+Las senales que deben mantenerse en todas las figuras son:
+
+\begin{itemize}
+  \item \(\vect{i}_{s}^{abc}\): corrientes AC del lado de red o salida.
+  \item \(\vect{v}_{s}^{abc}\): tensiones de red.
+  \item \(\vect{v}_{r}^{abc}\): tension aplicada por el convertidor.
+  \item \(v_{dc1}\), \(v_{dc2}\): tensiones del enlace DC partido.
+  \item \(i_{dcp}\), \(i_{dcn}\): corrientes de rama DC del inversor.
+  \item \(i_D\): corriente de diodo de la rama boost.
+  \item \(v_{PV}\), \(i_{PV}\): tension y corriente del panel.
+  \item \(p_s\), \(q_s\): potencias instantaneas de red.
+\end{itemize}
+
+\section{Panel fotovoltaico}
+
+El panel se modela mediante la relacion no lineal
+
+\begin{equation}
+  v_{PV}(i_{PV}) =
+  V_{PV,\max}+k_{PV}\ln\left(1-\frac{i_{PV}}{I_{PV,\max}}\right),
+  \label{eq:pv}
+\end{equation}
+
+con \(V_{PV,\max}=360\) V, \(I_{PV,\max}=8\) A y \(k_{PV}=50\). La potencia
+del panel es
+
+\begin{equation}
+  p_{PV}(t)=v_{PV}(t)i_{PV}(t).
+\end{equation}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\textwidth]{curva_panel_fv.png}
+  \caption{Curva \(v_{PV}(i_{PV})\) y potencia asociada del panel usado en el modelo.}
+  \label{fig:curva-pv}
+\end{figure}
+
+\chapter{Modelo promedio}
+
+\section{Estados y entradas}
+
+En ejes \(dq\), el modelo promedio base usa el vector de estados
+
+\begin{equation}
+  \vect{x}_{dq} =
+  \begin{bmatrix}
+    i_s^d & i_s^q & v_{dc} & i_{PV}
+  \end{bmatrix}^{T},
+\end{equation}
+
+y el vector de entradas promedio
+
+\begin{equation}
+  \vect{m}_{dq b} =
+  \begin{bmatrix}
+    m_r^d & m_r^q & m_b
+  \end{bmatrix}^{T}.
+\end{equation}
+
+La tarea fija puntos de operacion con \(v_{dc}=650\) V, \(p_s=0\) W y potencia
+reactiva capacitiva de \(5\) kVAr y \(2\) kVAr. El repositorio conserva esos
+puntos y agrega sus espejos inductivos.
+
+\section{Ecuaciones promedio}
+
+La forma promedio usada para el compensador es
+
+\begin{align}
+  L_s\dot{i}_s^d &=
+  \frac{m_r^d}{2}v_{dc}-v_s^d-R_s i_s^d+\omega L_s i_s^q, \\
+  L_s\dot{i}_s^q &=
+  \frac{m_r^q}{2}v_{dc}-v_s^q-R_s i_s^q-\omega L_s i_s^d, \\
+  C_{dc}\dot{v}_{dc} &=
+  (1-m_b)i_{PV}-\frac{m_r^d i_s^d+m_r^q i_s^q}{2}
+  -\frac{v_{dc}}{R_{dc}}, \\
+  L_{dc}\dot{i}_{PV} &=
+  v_{PV}(i_{PV})-(1-m_b)v_{dc}.
+\end{align}
+
+Las potencias se calculan como
+
+\begin{equation}
+  p_s=v_s^d i_s^d+v_s^q i_s^q,
+  \qquad
+  q_s=v_s^q i_s^d-v_s^d i_s^q.
+\end{equation}
+
+\section{Puntos de operacion}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{rrrrrr}
+\toprule
+\(q_s\) [VAr] & \(i_s^d\) [A] & \(i_s^q\) [A] & \(v_{dc}\) [V] & \(i_{PV}\) [A] & \(\|m\|\) \\
+\midrule
+ 5000 & 0 & -13.1216 & 650 & 0.8388 & 1.1128 \\
+ 2000 & 0 &  -5.2486 & 650 & 0.6323 & 1.0195 \\
+-2000 & 0 &   5.2486 & 650 & 0.6323 & 0.8952 \\
+-5000 & 0 &  13.1216 & 650 & 0.8388 & 0.8021 \\
+\bottomrule
+\end{tabular}
+\caption{Puntos nominales incluidos en el repositorio.}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\linewidth]{operating_point_cap_5kvar.png}
+    \caption{Capacitivo 5 kVAr.}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\linewidth]{operating_point_ind_5kvar.png}
+    \caption{Inductivo 5 kVAr.}
+  \end{subfigure}
+  \caption{Figuras promedio estandar para dos puntos extremos.}
+\end{figure}
+
+\chapter{Modelo conmutado NPP FV}
+
+\section{Estados de conmutacion}
+
+El inversor se calcula desde dos vectores de conmutacion:
+\(\vect{s}_{rp}\) para los interruptores superiores y \(\vect{s}_{rn}\) para
+los inferiores. El voltaje de polo antes de eliminar modo comun es
+
+\begin{equation}
+  \vect{v}_{p}=\vect{s}_{rp}v_{dc1}-\vect{s}_{rn}v_{dc2}.
+\end{equation}
+
+Para un sistema de tres hilos se usa
+
+\begin{equation}
+  \vect{v}_{r} =
+  \mat{T}_{ln}\vect{v}_{p}, \qquad
+  \mat{T}_{ln} =
+  \frac{1}{3}
+  \begin{bmatrix}
+    2 & -1 & -1\\
+    -1 & 2 & -1\\
+    -1 & -1 & 2
+  \end{bmatrix}.
+\end{equation}
+
+Las corrientes de rama DC, que son obligatorias en la figura tipo tarea, son
+
+\begin{equation}
+  i_{dcp}=\vect{s}_{rp}^{T}\vect{i}_{s}^{abc}, \qquad
+  i_{dcn}=\vect{s}_{rn}^{T}\vect{i}_{s}^{abc}.
+\end{equation}
+
+La rama boost usa
+
+\begin{equation}
+  i_D=(1-s_b)i_{PV}, \qquad
+  v_{Sb}=(1-s_b)v_{dc}.
+\end{equation}
+
+\section{Portadoras}
+
+La pauta Mathcad usa \(f_{n,r}=72\) para el inversor y \(f_{n,b}=80\) para la
+rama boost. Para una red de \(50\) Hz:
+
+\begin{equation}
+  f_{sw,r}=72f_n=3.6\text{ kHz}, \qquad
+  f_{sw,b}=80f_n=4.0\text{ kHz}.
+\end{equation}
+
+El factor \(72\) es par y multiplo de \(3\), por lo que conserva simetria de
+fase en la portadora sincronizada trifasica.
+
+\section{Moduladoras: dos modos habilitados}
+
+El repositorio deja dos alternativas. La opcion por defecto es
+\code{third\_harmonic}, que corresponde al modo usado tradicionalmente en el
+laboratorio:
+
+\begin{equation}
+  \vect{m}_{abc} = \vect{m}_{r,abc}
+  + \frac{M}{6}\sin\left(3(\theta+\phi)\right)\vect{1}.
+\end{equation}
+
+La segunda opcion es \code{minmax}, que corresponde al desplazamiento por
+secuencia cero de la pauta Mathcad:
+
+\begin{equation}
+  m_0=\frac{\max(\vect{m}_{r,abc})+\min(\vect{m}_{r,abc})}{2}, \qquad
+  \vect{m}_{abc}=\vect{m}_{r,abc}-m_0\vect{1}.
+\end{equation}
+
+\begin{lstlisting}[style=matlabstyle,caption={Selector de modo de moduladora.}]
+cfg.zero_sequence_mode = "third_harmonic";  % modo por defecto LCDA
+% cfg.zero_sequence_mode = "minmax";        % modo pauta Mathcad/profesor
+\end{lstlisting}
+
+\begin{lstlisting}[style=matlabstyle,caption={Funcion comun para habilitar ambas opciones.}]
+if mode == "third_harmonic"
+    m = mr + (1/6)*M_phys*sin(3*(theta + phi));
+elseif mode == "minmax"
+    seq0 = 0.5*(max(mr) + min(mr));
+    m = mr - seq0;
+else
+    error('zero_sequence_mode debe ser "third_harmonic" o "minmax".');
+end
+\end{lstlisting}
+
+\section{Figura tipo tarea}
+
+La Figura~\ref{fig:base-task} es la lectura que no se debe perder al modificar
+el convertidor. Muestra el ultimo ciclo en regimen y concentra las senales que
+validan el conmutado.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.86\textwidth]{base_dc_pulse_detail_last20ms.png}
+  \caption{Detalle tipo tarea: \(i_{dcp}\), \(i_{dcn}\), \(i_D\), \(p_s\) y \(|q_s|\).}
+  \label{fig:base-task}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{base_compact_last20ms.png}
+  \caption{Panel compacto del NPP FV conmutado base.}
+  \label{fig:base-compact}
+\end{figure}
+
+\chapter{Extension con filtro LCL}
+
+\section{Motivacion}
+
+El LCL permite separar la corriente de red de la corriente del convertidor. Esta
+separacion es util antes de estudiar PLLs, porque el PLL puede recibir senales
+filtradas o medidas en el PCC mientras el convertidor conserva textura PWM.
+
+En esta version el LCL se usa como caso nominal: no introduce desbalance ni
+eventos de red. Su funcion es agregar una capa de separacion fisica sin romper
+el convertidor base.
+
+\section{\texorpdfstring{Modelo en \(abc\)}{Modelo en abc}}
+
+El modelo con LCL usa los estados
+
+\begin{equation}
+  \vect{x}_{LCL} =
+  \begin{bmatrix}
+    \vect{i}_{r}^{abc} &
+    \vect{v}_{pcc}^{abc} &
+    \vect{i}_{g}^{abc} &
+    v_{dc1} & v_{dc2} & i_{PV}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+Las ecuaciones electricas principales son
+
+\begin{align}
+  L_f\dot{\vect{i}}_{r} &=
+  \vect{v}_{r}-R_f\vect{i}_{r}-\vect{v}_{pcc}, \\
+  C_f\dot{\vect{v}}_{pcc} &=
+  \vect{i}_{r}-\vect{i}_{g}, \\
+  L_g\dot{\vect{i}}_{g} &=
+  \vect{v}_{pcc}-R_g\vect{i}_{g}-\vect{v}_{s}.
+\end{align}
+
+En las figuras se debe distinguir:
+
+\begin{itemize}
+  \item \(\vect{i}_{g}^{abc}\): corriente de red.
+  \item \(\vect{i}_{r}^{abc}\): corriente del convertidor.
+  \item \(\vect{v}_{pcc}^{abc}\): tension en el PCC.
+  \item corrientes DC y potencias tipo tarea.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{lcl_operating_point_cap_5kvar.png}
+  \caption{Punto de operacion promedio con LCL, caso capacitivo 5 kVAr.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{lcl_switched_cap_5kvar.png}
+  \caption{Separacion de senales en el LCL conmutado.}
+  \label{fig:lcl-switched}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.86\textwidth]{lcl_switched_cap_5kvar_task_detail.png}
+  \caption{Detalle tipo tarea para el LCL conmutado.}
+  \label{fig:lcl-task}
+\end{figure}
+
+\chapter{Uso del codigo}
+
+\section{Corrida recomendada}
+
+El orden de uso recomendado es:
+
+\begin{lstlisting}[style=matlabstyle,caption={Orden recomendado de ejecucion.}]
+cd('convertidores/npp-pv/matlab/converter')
+plot_npp_pv_operating_points
+run_lcda_npp_pv_base_benchmark
+
+cd('../filter/lcl')
+run_npp_pv_lcl_operating_points
+run_npp_pv_lcl_switched_benchmark
+\end{lstlisting}
+
+\section{Cambiar entre tercer armonico y min-max}
+
+En los scripts de figuras promedio y LCL se puede cambiar la linea de
+configuracion:
+
+\begin{lstlisting}[style=matlabstyle]
+cfg.zero_sequence_mode = "third_harmonic";
+cfg.zero_sequence_mode = "minmax";
+\end{lstlisting}
+
+En el benchmark base se puede pasar como opcion:
+
+\begin{lstlisting}[style=matlabstyle]
+opts = struct('zero_sequence_mode','minmax');
+report = run_lcda_npp_pv_base_benchmark(opts);
+\end{lstlisting}
+
+\section{Figuras que se deben conservar}
+
+Para cada punto conmutado se deben conservar, como minimo:
+
+\begin{enumerate}
+  \item figura tipo tarea: \(i_{dcp}\), \(i_{dcn}\), \(i_D\), \(p_s\), \(|q_s|\);
+  \item figura de voltajes AC del convertidor;
+  \item figura compacta de moduladoras, estados, corrientes y potencias;
+  \item si hay LCL, figura de separacion \(\vect{i}_g\), \(\vect{i}_r\), \(\vect{v}_{pcc}\).
+\end{enumerate}
+
+\chapter{Control normal con desacoplador}
+
+El control normal con desacoplador no reemplaza el convertidor base. Se acopla
+despues de validar los puntos promedio y el conmutado. Su rol es ordenar la
+interaccion entre canales \(d\), \(q\) y rama FV antes de estudiar MPC.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{decoupler_response_075_kcrit.png}
+  \caption{Respuesta del control normal con desacoplador en el punto estable \(k_c=3k_{cr}/4\).}
+\end{figure}
+
+\chapter{Criterio de aceptacion}
+
+Antes de usar el convertidor para PLLs, MPC o casos de perturbacion, se debe
+verificar:
+
+\begin{itemize}
+  \item el bus \(v_{dc}\) queda acotado y sin deriva lenta dominante;
+  \item las corrientes \(i_{dcp}\), \(i_{dcn}\) e \(i_D\) son pulsantes;
+  \item la potencia activa instantanea \(p_s\) mantiene textura PWM;
+  \item la reactiva media corresponde al punto de operacion;
+  \item la corriente de red es balanceada en el caso nominal;
+  \item las figuras se toman en regimen, no durante el arranque numerico.
+\end{itemize}
+
+\section{Regla practica}
+
+Si una extension cambia las figuras estandar sin una razon fisica clara, la
+extension no debe usarse todavia para concluir sobre PLLs o control. Primero se
+corrige el convertidor base, luego se sube de complejidad.
+
+\appendix
+\chapter{Resumen de parametros}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lll}
+\toprule
+Parametro & Valor & Descripcion \\
+\midrule
+\(R_s\) & \(0.5~\Omega\) & Resistencia AC base. \\
+\(L_s\) & \(15\) mH & Inductancia AC base. \\
+\(C_{dc}\) & \(47\) mF & Capacitancia de cada mitad equivalente del enlace. \\
+\(L_{dc}\) & \(50\) mH & Inductancia de rama FV. \\
+\(R_{dc}\) & \(2\) k\(\Omega\) & Resistencia de balance del enlace. \\
+\(V_{PV,\max}\) & \(360\) V & Parametro de curva FV. \\
+\(I_{PV,\max}\) & \(8\) A & Parametro de curva FV. \\
+\(k_{PV}\) & \(50\) & Parametro de curva FV. \\
+\(f_{n,r}\) & \(72\) & Frecuencia normalizada del inversor. \\
+\(f_{n,b}\) & \(80\) & Frecuencia normalizada del boost. \\
+\bottomrule
+\end{tabular}
+\caption{Parametros base del manual.}
+\end{table}
+
+\chapter{Notas para futuras extensiones}
+
+El LCL es la primera extension fisica. Despues de esto se pueden agregar:
+
+\begin{itemize}
+  \item PLL usando tension de red o tension PCC;
+  \item supervisor \(abc\);
+  \item redes no ideales;
+  \item casos CIGRE;
+  \item corrientes desbalanceadas;
+  \item control predictivo como modulo acoplable.
+\end{itemize}
+
+Cada extension debe declarar que senal mide, que senal filtra y que figura
+estandar conserva.
+
+\end{document}
