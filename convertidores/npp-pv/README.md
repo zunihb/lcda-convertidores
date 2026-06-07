@@ -271,6 +271,18 @@ seguimiento de corriente, punto neutro y esfuerzo de conmutacion. Es el bloque
 base para MPC conmutado; no cierra todavia un lazo con horizonte ni reemplaza
 el control normal.
 
+## Estado de integracion
+
+La matriz liviana `results_selected/csv/extension_validation_matrix.csv`
+resume el estado de E1--E13. La lectura corta es:
+
+- base NPP FV, LCL y figuras tipo tarea: validadas para caso nominal balanceado;
+- control promedio, desacoplador, observador y ganancia programada: validados
+  localmente;
+- SRF-PLL y FCS-MPC: disponibles como gates nominales anclables;
+- modelo unificado completo: pendiente de cierre con lazo cerrado, eventos,
+  desbalances, CIGRE y validacion conmutada completa.
+
 ## Control normal con desacoplador
 
 El modulo de control con desacoplador queda separado del nucleo:

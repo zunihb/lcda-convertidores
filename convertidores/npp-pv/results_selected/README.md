@@ -55,6 +55,8 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   paso para el conmutado nominal.
 - `csv/fcs_mpc_candidates.csv`: tabla E13 con los 54 candidatos NPP+boost,
   costos, restricciones y predicciones.
+- `csv/extension_validation_matrix.csv`: matriz liviana de evidencia por
+  extensión, con artefacto seleccionado y compuerta pendiente.
 - `figures/feasibility_qs_vdc_map.png`: mapa E1 de factibilidad en \(q_s\) y
   \(v_{dc}\).
 - `figures/dc_link_average_cap_ind_one_phase.png`: E2 promedio para puntos
