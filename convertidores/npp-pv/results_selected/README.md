@@ -43,8 +43,8 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   desacoplador sobre el modelo promedio LCL en saltos capacitivos e
   inductivos.
 - `csv/lcl_decoupler_switched_summary.csv`: resumen de la validación conmutada
-  cerrada con LCL, desacoplador, margen de modulación, \(v_{dc}\), punto neutro
-  y compuertas `stationary_*`.
+  cerrada con LCL, comparando \(K_d\) contra \(K_d=I\), margen de modulación,
+  \(v_{dc}\), punto neutro y compuertas `stationary_*`.
 - `csv/state_observer_summary.csv`: resumen E8 de controlabilidad,
   observabilidad, polos de estado+integrador y observador.
 - `csv/gain_scheduling_summary.csv`: resumen E9 de nodos factibles,
@@ -82,7 +82,7 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   integrador, polos aumentados y comparación promedio con/sin \(K_d\).
 - `figures/lcl_decoupler_cap_ind_evidence.png`: LCL promedio con control
   normal desacoplado para puntos capacitivos e inductivos.
-- `figures/lcl_decoupler_switched_cap_ind.png`: LCL conmutado cerrado con
+- `figures/lcl_decoupler_switched_cap_ind.png`: LCL conmutado cerrado con y sin
   desacoplador para saltos capacitivos e inductivos.
 - `figures/state_observer_e8.png`: E8, control de estados local con integrador,
   convergencia del observador y uso de modulación.
