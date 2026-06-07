@@ -44,6 +44,7 @@ matlab/
     dc_link_balance/            Extension E2: enlace DC partido y punto neutro.
     decoupler_integral/         Extension E7: desacoplador e integral diagonal.
     exact_linearization/        Extension E11: linealizacion exacta local.
+    fcs_mpc/                    Extension E13: evaluador FCS-MPC de un paso.
     feasibility/                Extension E1: region factible del NPP FV.
     frequency_mimo/             Extension E6: AGR, valores singulares y lugar.
     gain_scheduling/            Extension E9: Kd programado en q_s y vdc.
@@ -255,6 +256,21 @@ balanceado y nominal: el PLL engancha sobre la senal medida, y el resumen deja
 cuantificado el desfase del PCC y el efecto de rizado en \(v_q\) y frecuencia
 estimada. No incluye todavia desbalances, CIGRE ni eventos.
 
+## Extension E13: evaluador FCS-MPC
+
+Para enumerar candidatos del conmutado NPP FV en un paso de prediccion:
+
+```matlab
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/fcs_mpc')
+analyze_npp_pv_fcs_mpc_candidates
+```
+
+La extension evalua los \(3^3\cdot2=54\) candidatos de estado NPP y boost
+alrededor del punto nominal \(q_s=5\) kVAr. Exporta costos, restricciones,
+seguimiento de corriente, punto neutro y esfuerzo de conmutacion. Es el bloque
+base para MPC conmutado; no cierra todavia un lazo con horizonte ni reemplaza
+el control normal.
+
 ## Control normal con desacoplador
 
 El modulo de control con desacoplador queda separado del nucleo:
@@ -318,6 +334,8 @@ otros puntos de operacion deben conservar esos paneles y nombres de senales.
 ![Linealizacion exacta E11](results_selected/figures/exact_linearization_e11.png)
 
 ![SRF PLL E12](results_selected/figures/srf_pll_e12.png)
+
+![FCS MPC E13](results_selected/figures/fcs_mpc_e13.png)
 
 ![Punto nominal 5 kVAr capacitivo](results_selected/figures/operating_point_cap_5kvar.png)
 

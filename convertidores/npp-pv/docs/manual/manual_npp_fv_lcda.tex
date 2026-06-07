@@ -889,7 +889,7 @@ E8--E10 & Observadores, ganancia programada y energía incremental local.
 & Validado en modelo promedio local. \\
 E11 & Linealización exacta entrada--salida. & Validado en modelo promedio local. \\
 E12 & SRF--PLL nominal con medición red/PCC. & Validado en caso balanceado. \\
-E13 & MPC del conmutado. & Pendiente de revisión antes de cerrar. \\
+E13 & Evaluador FCS--MPC de un paso. & Validado en conmutado nominal. \\
 Final & Modelo unificado NPP FV + LCL + PLL + observador + control. & Pendiente
 de revisión integradora. \\
 \bottomrule
@@ -1982,9 +1982,10 @@ desbalances, red CIGRE ni eventos.
 
 \chapter{E13: Control predictivo del conmutado}
 
-Esta extensión también queda pendiente de revisión antes de cerrarse. Usa el
-modelo conmutado completo y debe conservar las señales tipo tarea. El modelo
-discreto se plantea como
+Esta extensión se deja como módulo anclable al convertidor normal. En esta
+versión no se cierra todavía un lazo MPC completo; se implementa el evaluador
+de candidatos de un paso para el modelo conmutado. El modelo discreto se
+plantea como
 
 \begin{equation}
   \azul{\vect{x}}[k+1]
@@ -2019,6 +2020,44 @@ Las restricciones iniciales son
   \qquad
   |\verde{v_{dc1}}-\verde{v_{dc2}}|<\verde{\Delta v_{dc,\max}}.
 \end{equation}
+
+Para el NPP trifásico con boost, la acción candidata se escribe como
+
+\begin{equation}
+  \azul{\vect{s}}=
+  \begin{bmatrix}
+    s_a & s_b & s_c & s_{boost}
+  \end{bmatrix}^{T},
+  \qquad
+  s_a,s_b,s_c\in\{-1,0,1\},\quad s_{boost}\in\{0,1\}.
+\end{equation}
+
+Por lo tanto, el primer evaluador revisa \(3^3\cdot2=54\) candidatos por
+muestra. La predicción usa retención de estado durante
+\(\morado{T_s}=1/\morado{f_{sw,r}}\), con portadora nominal
+\(\morado{f_{sw,r}}=72f_s=3.6\,\mathrm{kHz}\).
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E13.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/fcs_mpc')
+analyze_npp_pv_fcs_mpc_candidates
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{fcs_mpc_e13.png}
+  \caption{Extensión E13: evaluador FCS--MPC de un paso para el NPP FV
+  conmutado en \(q_s=5\,\mathrm{kVAr}\) capacitivo. Se muestra ranking de
+  costo, corriente actual/referencia/predicción, compromiso seguimiento--
+  conmutación y restricción del punto neutro.}
+  \label{fig:e13-fcs-mpc}
+\end{figure}
+
+En el instante nominal seleccionado, el evaluador revisa 54 combinaciones y
+mantiene 27 dentro de las restricciones iniciales. El mejor candidato coincide
+con el estado de conmutación PWM instantáneo, por lo que no exige cambio de
+estado y predice corrientes cercanas a la referencia del siguiente paso. Esta
+figura no cierra aún el MPC final; solo fija la interfaz discreta, los pesos
+mínimos y las restricciones que luego deben usarse en un horizonte cerrado.
 
 \chapter{Modelo unificado pendiente de revisión}
 
@@ -2101,8 +2140,10 @@ El orden de avance queda:
   sin evidencia conmutada.
   \item Cerrar E12 como gate nominal de PLL: comparar medición red/PCC y dejar
   filtros, desbalances y eventos para una etapa posterior.
-  \item Dejar E13 y el modelo unificado para revisión: MPC y acoplamiento total
-  solo después de mantener intactas las figuras estándar del caso nominal.
+  \item Cerrar E13 como evaluador FCS--MPC de un paso; el horizonte cerrado y
+  la comparación contra el control normal quedan como trabajo posterior.
+  \item Dejar el modelo unificado para revisión: el acoplamiento total solo
+  después de mantener intactas las figuras estándar del caso nominal.
 \end{enumerate}
 
 \appendix

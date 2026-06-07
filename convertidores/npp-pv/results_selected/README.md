@@ -51,6 +51,10 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   modulación.
 - `csv/srf_pll_summary.csv`: resumen E12 de SRF-PLL nominal midiendo red, PCC
   promedio y PCC con rizado.
+- `csv/fcs_mpc_summary.csv`: resumen E13 del mejor candidato FCS-MPC de un
+  paso para el conmutado nominal.
+- `csv/fcs_mpc_candidates.csv`: tabla E13 con los 54 candidatos NPP+boost,
+  costos, restricciones y predicciones.
 - `figures/feasibility_qs_vdc_map.png`: mapa E1 de factibilidad en \(q_s\) y
   \(v_{dc}\).
 - `figures/dc_link_average_cap_ind_one_phase.png`: E2 promedio para puntos
@@ -77,6 +81,8 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   linealización exacta entrada--salida del modelo promedio.
 - `figures/srf_pll_e12.png`: E12, enganche de SRF-PLL balanceado y sensibilidad
   a medición PCC con rizado.
+- `figures/fcs_mpc_e13.png`: E13, ranking de candidatos FCS-MPC de un paso,
+  seguimiento de corriente y restricción de punto neutro.
 - `figures/operating_point_cap_5kvar.png`: punto promedio capacitivo 5 kVAr.
 - `figures/operating_point_cap_2kvar.png`: punto promedio capacitivo 2 kVAr.
 - `figures/operating_point_ind_2kvar.png`: punto promedio inductivo 2 kVAr.

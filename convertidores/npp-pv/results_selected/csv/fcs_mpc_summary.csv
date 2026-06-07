@@ -1,0 +1,2 @@
+qs_kvar,theta0_deg,ts_us,num_candidates,num_constraint_ok,best_s_a,best_s_b,best_s_c,best_boost_on,best_cost_total,best_ierr_norm_a,best_vdc_next_v,best_vnp_next_v,best_ipv_next_a,best_switch_count,best_boost_switch,mnorm_fis,mnorm_limit_third_harmonic
+5,66.6,277.777777777778,54,27,1,-1,0,1,1.08102850426595,0.941877531203931,650.029529363619,-0.00630277444651028,2.80807523009228,0,0,1.11278143190033,1.15470053837925

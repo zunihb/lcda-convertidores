@@ -6,10 +6,16 @@ ley de control sin modificar el benchmark de sanidad. El MPC no es el punto de
 partida del repositorio: es un modulo anclable cuando el convertidor y el
 control normal ya estan defendidos.
 
-Contenido esperado:
+Contenido disponible:
+
+- `../fcs_mpc/analyze_npp_pv_fcs_mpc_candidates.m`: evaluador FCS-MPC de un
+  paso para enumerar estados NPP+boost, costos, restricciones y ranking de
+  candidatos en el punto nominal.
+
+Contenido esperado para cerrar el lazo completo:
 
 - generacion de referencias;
-- funcion de costo predictiva;
-- seleccion de estados de conmutacion;
+- horizonte predictivo y funcion de costo extendida;
+- seleccion secuencial de estados de conmutacion;
 - comparacion promedio/conmutado;
 - metricas de seguimiento, saturacion y enlace DC.
