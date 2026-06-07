@@ -29,6 +29,7 @@ Los artefactos completos se respaldan fuera de Git y se registran en
 
 ```text
 docs/
+  auditoria_objetivo_txt.md     Checklist de cierre contra el objetivo .txt.
   convertidor_npp_fv.tex        Documento tecnico del modelo base.
   convertidor_npp_fv_base.tex   Documento standalone para renderizar PDF.
   figuras_estandar.md           Contrato visual de figuras tipo tarea.
