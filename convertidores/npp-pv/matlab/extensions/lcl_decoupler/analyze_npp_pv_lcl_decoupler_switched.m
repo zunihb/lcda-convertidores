@@ -27,17 +27,20 @@ cases = [
 
 summaries = table();
 traces = cell(numel(cases), 1);
-controllers = cell(numel(cases), 1);
 for k = 1:numel(cases)
     op1 = local_lcl_operating_point(cases(k).qs_initial, cfg);
     op2 = local_lcl_operating_point(cases(k).qs_final, cfg);
-    ctrl = local_controller_from_average(op1, cfg);
+    ctrl_dec = local_controller_from_average(op1, cfg, "con_Kd");
+    ctrl_no = local_controller_without_decoupler(op1, cfg);
     fprintf('LCL cerrado conmutado: %s, %.1f -> %.1f kVAr\n', ...
         cases(k).name, op1.Qs/1e3, op2.Qs/1e3);
-    tr = local_run_switched_closed_loop(op1, op2, ctrl, cfg);
-    traces{k} = tr;
-    controllers{k} = ctrl;
-    summaries = [summaries; local_summary_row(cases(k), op1, op2, ctrl, tr, cfg)]; %#ok<AGROW>
+    tr_dec = local_run_switched_closed_loop(op1, op2, ctrl_dec, cfg);
+    tr_no = local_run_switched_closed_loop(op1, op2, ctrl_no, cfg);
+    traces{k} = struct('case', cases(k), 'with_kd', tr_dec, ...
+        'without_kd', tr_no);
+    summaries = [summaries; ...
+        local_summary_row(cases(k), op1, op2, ctrl_dec, tr_dec, cfg); ...
+        local_summary_row(cases(k), op1, op2, ctrl_no, tr_no, cfg)]; %#ok<AGROW>
 end
 
 writetable(summaries, fullfile(out_dir, 'lcl_decoupler_switched_summary.csv'));
@@ -134,17 +137,32 @@ op.mnorm = sqrt(2/3)*hypot(md, mq);
 op.label = local_q_label(Qs);
 end
 
-function ctrl = local_controller_from_average(op, cfg)
+function ctrl = local_controller_from_average(op, cfg, controller_mode)
 lin = local_linear_model(op, cfg);
 H0 = -lin.C*(lin.A\lin.B) + lin.D;
 Kd = H0\eye(3);
 [kcr, ~] = local_find_kcrit(lin.A, lin.B, lin.C, lin.D, Kd);
+ctrl.mode = string(controller_mode);
 ctrl.lin = lin;
 ctrl.H0 = H0;
 ctrl.Kd = Kd;
 ctrl.kcr = kcr;
 ctrl.kc = cfg.kc_fraction_switched*kcr;
 ctrl.eta0 = Kd\op.m;
+end
+
+function ctrl = local_controller_without_decoupler(op, cfg)
+lin = local_linear_model(op, cfg);
+H0 = -lin.C*(lin.A\lin.B) + lin.D;
+Kd = eye(3);
+[kcr, ~] = local_find_kcrit(lin.A, lin.B, lin.C, lin.D, Kd);
+ctrl.mode = "sin_Kd";
+ctrl.lin = lin;
+ctrl.H0 = H0;
+ctrl.Kd = Kd;
+ctrl.kcr = kcr;
+ctrl.kc = cfg.kc_fraction_switched*kcr;
+ctrl.eta0 = op.m;
 end
 
 function lin = local_linear_model(op, cfg)
@@ -361,6 +379,7 @@ tail = tr.t >= tr.t(end) - cfg.tail_s;
 last_cycle = tr.t >= tr.t(end) - 1/cfg.fs;
 prev_cycle = tr.t >= tr.t(end) - 2/cfg.fs & tr.t < tr.t(end) - 1/cfg.fs;
 case_name = case_spec.name;
+controller_mode = ctrl.mode;
 qs_initial_kvar = op1.Qs/1e3;
 qs_final_kvar = op2.Qs/1e3;
 kc_value = ctrl.kc;
@@ -388,35 +407,40 @@ stationary_qs = qs_tail_error_frac < 0.08;
 within_modulation = max_mnorm <= cfg.m_fis_max + 1e-9;
 stationary_core = stationary_vdc && stationary_grid_current && ...
     stationary_converter_current && stationary_qs && within_modulation;
-summary = table(case_name, qs_initial_kvar, qs_final_kvar, kc_value, ...
-    kcr_value, qs_tail_mean_var, qs_tail_error_frac, vdc_tail_mean_v, ...
-    vdc_slope_v_per_s, vnp_tail_mean_v, vnp_slope_v_per_s, ig_pp_a, ...
-    ir_pp_a, ig_pp_drift_frac, ir_pp_drift_frac, max_mnorm, idcp_pp_a, ...
-    idcn_pp_a, stationary_vdc, stationary_vnp, stationary_grid_current, ...
+summary = table(case_name, controller_mode, qs_initial_kvar, ...
+    qs_final_kvar, kc_value, kcr_value, qs_tail_mean_var, ...
+    qs_tail_error_frac, vdc_tail_mean_v, vdc_slope_v_per_s, ...
+    vnp_tail_mean_v, vnp_slope_v_per_s, ig_pp_a, ir_pp_a, ...
+    ig_pp_drift_frac, ir_pp_drift_frac, max_mnorm, idcp_pp_a, idcn_pp_a, ...
+    stationary_vdc, stationary_vnp, stationary_grid_current, ...
     stationary_converter_current, stationary_qs, within_modulation, ...
     stationary_core);
 end
 
 function fig = local_plot_switched_closed_loop(traces, cases, cfg)
 c = local_palette();
-fig = figure('Name','LCL conmutado cerrado con Kd', 'Color','w', ...
+fig = figure('Name','LCL conmutado cerrado con y sin Kd', 'Color','w', ...
     'Position',[70 70 1280 920]);
 tiledlayout(4, 2, 'Padding','compact', 'TileSpacing','compact');
 for k = 1:numel(traces)
-    tr = traces{k};
+    tr = traces{k}.with_kd;
+    tr_no = traces{k}.without_kd;
     tail = tr.t >= tr.t(end) - cfg.tail_s;
     zoom = tr.t >= tr.t(end) - cfg.zoom_s;
     tms = tr.t*1e3;
+    tms_no = tr_no.t*1e3;
     ttail = tr.t(tail) - tr.t(find(tail, 1, 'first'));
     tzoom = tr.t(zoom) - tr.t(find(zoom, 1, 'first'));
 
     nexttile(k); hold on; grid on; box on;
     plot(tms, tr.qs/1e3, 'Color', c.power, 'LineWidth', 1.2);
+    plot(tms_no, tr_no.qs/1e3, '--', 'Color', c.neutral, 'LineWidth', 1.0);
     plot(tms, tr.qref/1e3, ':', 'Color', c.reference, 'LineWidth', 1.1);
     xline(cfg.t_step*1e3, ':', 'Color', c.reference, 'HandleVisibility','off');
     ylabel('$q_s$ [kVAr]', 'Interpreter','latex');
     title("Seguimiento conmutado - " + cases(k).name);
-    legend('$q_s$','ref', 'Interpreter','latex', 'Location','best');
+    legend('con $K_d$','sin $K_d$','ref', 'Interpreter','latex', ...
+        'Location','best');
     local_style_axes();
 
     nexttile(k + 2); hold on; grid on; box on;
@@ -437,6 +461,7 @@ for k = 1:numel(traces)
 
     nexttile(k + 6); hold on; grid on; box on;
     plot(tms, tr.vdc, 'Color', c.voltage, 'LineWidth', 1.0);
+    plot(tms_no, tr_no.vdc, '--', 'Color', c.neutral, 'LineWidth', 0.85);
     yyaxis right;
     plot(tms, tr.vnp, 'Color', c.power, 'LineWidth', 0.9);
     ylabel('$v_{np}$ [V]', 'Interpreter','latex');
@@ -445,7 +470,7 @@ for k = 1:numel(traces)
     title('Enlace DC y punto neutro');
     local_style_axes();
 end
-sgtitle('NPP FV + LCL conmutado: control normal con desacoplador', ...
+sgtitle('NPP FV + LCL conmutado: control normal con y sin desacoplador', ...
     'FontWeight','bold');
 end
 
@@ -548,6 +573,7 @@ c.modulation = [0.00 0.45 0.95];
 c.power = [0.95 0.45 0.10];
 c.voltage = [0.35 0.75 0.25];
 c.reference = [0.10 0.10 0.10];
+c.neutral = [0.42 0.42 0.42];
 end
 
 function label = local_q_label(Qs)

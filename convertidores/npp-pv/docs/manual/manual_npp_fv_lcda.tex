@@ -901,18 +901,20 @@ control normal puede cerrar el conmutado en los puntos de operación base.
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.98\textwidth]{lcl_decoupler_switched_cap_ind.png}
-  \caption{Validación conmutada cerrada del NPP FV + LCL con desacoplador promedio. Se comparan saltos \(q_s=5\to2\,\mathrm{kVAr}\) capacitivo y \(q_s=-5\to-2\,\mathrm{kVAr}\) inductivo; se muestra \(q_s\), una fase de \(\rojo{i_g}\) y \(\rojo{i_r}\), moduladora/estado NPP y deriva de \(v_{dc}\) y punto neutro.}
+  \caption{Validación conmutada cerrada del NPP FV + LCL con control normal, comparando \(K_d\) y \(K_d=I\). Se usan saltos \(q_s=5\to2\,\mathrm{kVAr}\) capacitivo y \(q_s=-5\to-2\,\mathrm{kVAr}\) inductivo; se muestra \(q_s\), una fase de \(\rojo{i_g}\) y \(\rojo{i_r}\), moduladora/estado NPP y deriva de \(v_{dc}\) y punto neutro.}
   \label{fig:lcl-decoupler-switched}
 \end{figure}
 
-El resumen seleccionado confirma estacionariedad en ambos puntos. En régimen,
-la media de reactiva queda en \(2.036\,\mathrm{kVAr}\) para el salto capacitivo y
+El resumen seleccionado confirma estacionariedad en ambos puntos y en ambos
+modos de control. Con \(\naranja{\mat{K}_d}\), la media de reactiva queda en
+\(2.036\,\mathrm{kVAr}\) para el salto capacitivo y
 \(-2.083\,\mathrm{kVAr}\) para el inductivo. La norma máxima de modulación es
-\(1.116\) y \(0.892\), respectivamente, bajo el límite
-\(2/\sqrt{3}\). Además, \(v_{dc}\), \(v_{dc1}-v_{dc2}\), \(i_g^a\) e \(i_r^a\)
-pasan la compuerta de estacionariedad. Este resultado habilita el LCL conmutado
-cerrado como referencia nominal, pero todavía se debe comparar el mismo caso sin
-desacoplador y luego repetir la prueba con retardos, PLL y redes no ideales.
+\(1.116\) y \(0.892\), respectivamente. Sin desacoplador, el seguimiento también
+queda estacionario en el caso nominal, pero la norma de modulación llega a
+\(1.155\), prácticamente el límite \(2/\sqrt{3}\), y el transitorio de
+\(q_s\) es más oscilatorio. Por lo tanto, el desacoplador no es una condición
+de existencia para este punto nominal, sino una mejora de margen y textura de
+respuesta antes de pasar a retardos, PLL y redes no ideales.
 
 \section{Cómo ejecutar el módulo}
 
@@ -2231,8 +2233,8 @@ tarea en régimen. & Mantener la compuerta de estacionariedad en cada cambio. \\
 LCL & Separación \(i_g\), \(i_r\), \(v_{pcc}\) en promedio y conmutado
 balanceado. & Ajustar amortiguamiento y red débil antes de CIGRE. \\
 Control lineal & MIMO, desacoplador, observador, ganancia programada y primera
-validación conmutada cerrada LCL. & Comparación sin desacoplador, saturación y
-retardo digital. \\
+validación conmutada cerrada LCL con/sin \(K_d\). & Detalle tipo tarea,
+saturación y retardo digital. \\
 PLL & SRF--PLL nominal midiendo red/PCC y sensibilidad a rizado. & Desbalance,
 eventos, filtros de medición y redes no ideales. \\
 MPC & Evaluador FCS--MPC de un paso para 54 candidatos NPP+boost. & Lazo
