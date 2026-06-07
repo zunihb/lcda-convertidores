@@ -1455,6 +1455,27 @@ El lugar característico se obtiene con
 Las comparaciones mínimas son planta base, planta con transformación de entrada
 y planta desacoplada \(\cyan{\mat{H}}(s)\naranja{\mat{K}_d}\).
 
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E6.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/frequency_mimo')
+analyze_npp_pv_mimo_frequency
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{mimo_frequency_e6.png}
+  \caption{Extensión E6: AGR dinámico, valores singulares, condicionamiento y
+  lugar característico del modelo promedio. Se comparan los puntos
+  \(q_s=5\,\mathrm{kVAr}\) capacitivo e inductivo, en planta base y con
+  desacoplador estático \(\naranja{\mat{K}_d}=\cyan{\mat{H}}(0)^{-1}\).}
+  \label{fig:e6-mimo-frequency}
+\end{figure}
+
+La lectura importante es que \(\naranja{\mat{K}_d}\) normaliza la planta en
+continua: \(\cyan{\mat{H}}(0)\naranja{\mat{K}_d}\approx\gris{\mat{I}}\). Sin
+embargo, el AGR dinámico y el condicionamiento muestran que ese desacoplo no se
+mantiene al subir frecuencia. Por eso E7 debe entenderse como desacoplador
+estático de baja frecuencia y no como solución dinámica completa.
+
 \chapter{E7: Desacoplador estático e integral diagonal}
 
 El desacoplador del Capítulo 7 queda formalizado como extensión MIMO:
