@@ -36,6 +36,7 @@ docs/
   guia_uso_codigo.md            Guia corta para correr y defender el codigo.
   trazabilidad_tarea_mathcad.md  Cruce con enunciado, respuesta y Mathcad.
 matlab/
+  common/                       Contratos comunes: fuente angular PLL/control.
   converter/                    Nucleo NPP FV promedio/conmutado.
   control/
     decoupler/                  Control normal MIMO con desacoplador estatico.
@@ -53,10 +54,11 @@ matlab/
     lcl_decoupler/              LCL promedio con control normal desacoplado.
     linearization_stability/    Extension E5: polos y estabilidad local.
     modulation_strategy/        Extension E3: tercer armonico vs minmax.
+    pll_catalog/                PLLs acoplables por contrato pll_out.
     pll_srf/                    Extension E12: SRF-PLL nominal red/PCC.
     state_observer/             Extension E8: estados, integrador y observador.
     mpc/                        Extension futura: control predictivo anclable.
-    pll_supervisor/             Extension futura: PLL y supervisor abc.
+    pll_supervisor/             Contrato para PLLs futuros y supervisor abc.
   studies/
     unbalanced_currents/        Extension futura: caso de desbalance.
 references/
@@ -290,6 +292,44 @@ tiene `tail_frequency_error_rms_hz = 0.36`, mientras que
 `PCC rizado filtrado` baja a `0.049`. No incluye todavia desbalances, CIGRE ni
 eventos.
 
+## Interfaz PLL/control y catalogo inicial
+
+Antes de implementar nuevas familias de PLL, el repositorio deja fijado el
+contrato comun de fase y frecuencia:
+
+Para verificar solo el contrato:
+
+```matlab
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/pll_supervisor')
+analyze_npp_pv_pll_interface
+```
+
+El contrato vive en `matlab/common/` y entrega siempre:
+
+- `theta_grid`, `omega_grid`: fase y frecuencia fisica de la red o escenario;
+- `theta_ctrl`, `omega_ctrl`: fase y frecuencia que ve el control;
+- `voltage_scale`: escala de tension para eventos futuros;
+- `pll_meta`: identificador de la topologia externa.
+
+El catalogo inicial de PLLs acoplables se corre con:
+
+```matlab
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/pll_catalog')
+analyze_npp_pv_pll_catalog_coupling
+```
+
+Por ahora deja dos bloques discretos tomados como familias del banco de avances:
+`RPLL` y `DSOGI-FLL`, ambos con `Ts_pll = 20 us` por defecto. Ambos exportan un
+`pll_out` con `t`, `theta_hat`, `omega_hat`, `fhat_hz`, `Ts_pll` y `meta`, y
+luego se convierten a `angle_source`. Las metricas del CSV usan la convencion
+`referencia - estimado`, dejando el signo declarado en `error_sign`. En la
+corrida nominal, `RPLL` queda con `theta_tail_rms_deg = 0.0018` y
+`freq_tail_rms_hz = 0.11`, mientras que `DSOGI-FLL` queda con
+`theta_tail_rms_deg = 0.268` y `freq_tail_rms_hz = 0.00070`. El control normal
+debe usar `theta_ctrl` para transformaciones `abc/dq` y modulacion, y
+`omega_ctrl` para los terminos de desacoplo cruzado. DDSRF/FLL, FFDSOGI,
+DSOGI+RC y Perez-RWF quedan como siguientes familias posibles.
+
 ## Extension E13: evaluador FCS-MPC
 
 Para enumerar candidatos del conmutado NPP FV en un paso de prediccion:
@@ -313,7 +353,8 @@ resume el estado de E1--E13. La lectura corta es:
 - base NPP FV, LCL y figuras tipo tarea: validadas para caso nominal balanceado;
 - control promedio, desacoplador, observador y ganancia programada: validados
   localmente;
-- SRF-PLL y FCS-MPC: disponibles como gates nominales anclables;
+- SRF-PLL, interfaz PLL/control, dos PLLs acoplables y FCS-MPC: disponibles como
+  gates nominales anclables;
 - modelo unificado completo: pendiente de cierre con lazo cerrado, eventos,
   desbalances, CIGRE y validacion conmutada completa.
 
