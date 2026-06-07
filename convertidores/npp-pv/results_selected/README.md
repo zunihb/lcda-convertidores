@@ -27,6 +27,14 @@ No reemplaza las campanas completas ni los archivos `.mat`.
 - `figures/lcl_switched_cap_2kvar.png`: LCL conmutado capacitivo 2 kVAr.
 - `figures/lcl_switched_ind_2kvar.png`: LCL conmutado inductivo 2 kVAr.
 - `figures/lcl_switched_ind_5kvar.png`: LCL conmutado inductivo 5 kVAr.
+- `figures/lcl_switched_cap_5kvar_task_detail.png`: detalle tipo tarea LCL
+  capacitivo 5 kVAr.
+- `figures/lcl_switched_cap_2kvar_task_detail.png`: detalle tipo tarea LCL
+  capacitivo 2 kVAr.
+- `figures/lcl_switched_ind_2kvar_task_detail.png`: detalle tipo tarea LCL
+  inductivo 2 kVAr.
+- `figures/lcl_switched_ind_5kvar_task_detail.png`: detalle tipo tarea LCL
+  inductivo 5 kVAr.
 - `figures/base_dc_pulse_detail_last20ms.png`: detalle de pulsos DC.
 - `figures/base_compact_last20ms.png`: lectura compacta FV--DC.
 - `figures/base_ac_converter_voltages_last20ms.png`: voltajes AC del

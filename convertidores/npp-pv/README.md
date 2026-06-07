@@ -31,6 +31,7 @@ Los artefactos completos se respaldan fuera de Git y se registran en
 docs/
   convertidor_npp_fv.tex        Documento tecnico del modelo base.
   convertidor_npp_fv_base.tex   Documento standalone para renderizar PDF.
+  figuras_estandar.md           Contrato visual de figuras tipo tarea.
   guia_uso_codigo.md            Guia corta para correr y defender el codigo.
 matlab/
   converter/                    Nucleo NPP FV promedio/conmutado.
@@ -117,6 +118,10 @@ Para una revision rapida en GitHub, usar este orden:
 3. Filtro LCL promedio/conmutado.
 4. Control normal con desacoplador.
 
+El contrato visual queda fijado en
+[`docs/figuras_estandar.md`](docs/figuras_estandar.md). Las figuras nuevas de
+otros puntos de operacion deben conservar esos paneles y nombres de senales.
+
 ### Modelo promedio
 
 ![Punto nominal 5 kVAr capacitivo](results_selected/figures/operating_point_cap_5kvar.png)
@@ -152,6 +157,8 @@ reactiva en el ultimo ciclo.
 ![LCL promedio 5 kVAr capacitivo](results_selected/figures/lcl_operating_point_cap_5kvar.png)
 
 ![LCL conmutado 5 kVAr capacitivo](results_selected/figures/lcl_switched_cap_5kvar.png)
+
+![Detalle tipo tarea del LCL conmutado 5 kVAr capacitivo](results_selected/figures/lcl_switched_cap_5kvar_task_detail.png)
 
 El modulo LCL separa corriente de red, corriente del convertidor, corriente del
 capacitor y tension PCC. El conmutado usa la portadora sincronizada

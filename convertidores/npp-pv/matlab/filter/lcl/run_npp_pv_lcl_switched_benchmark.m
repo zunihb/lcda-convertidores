@@ -24,6 +24,7 @@ for k = 1:numel(ops)
     summary_k = local_summary(tr, ops(k), cfg);
     summaries = [summaries; summary_k]; %#ok<AGROW>
     local_plot_switched_case(tr, ops(k), cfg, fig_dir);
+    local_plot_task_detail(tr, ops(k), cfg, fig_dir);
 end
 
 writetable(summaries, fullfile(out_dir, 'lcl_switched_summary.csv'));
@@ -283,6 +284,44 @@ xlabel('Tiempo relativo [s]');
 
 sgtitle("NPP FV con LCL conmutado - " + op.label, 'FontWeight','bold');
 local_export(fig, fullfile(fig_dir, op.file_slug + ".png"));
+close(fig);
+end
+
+function local_plot_task_detail(tr, op, cfg, fig_dir)
+c = local_palette();
+idx = tr.t >= tr.t(end) - cfg.zoom_s;
+t_rel = tr.t(idx) - tr.t(find(idx, 1, 'first'));
+fig = figure('Name',"LCL task detail " + op.label, 'Color','w', ...
+    'Position',[80 60 980 900]);
+tiledlayout(4,1,'Padding','compact','TileSpacing','compact');
+
+nexttile; hold on; grid on; box on;
+plot(t_rel, tr.idcp(idx), 'Color', c.current, 'LineWidth',0.95);
+plot(t_rel, tr.idcn(idx), 'Color', c.modulation, 'LineWidth',0.95);
+xlim([0 cfg.zoom_s]); ylabel('[A]');
+ylim(local_limits([tr.idcp(idx); tr.idcn(idx)], 0.12));
+legend({'$i_{dcp}$','$i_{dcn}$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',2);
+
+nexttile; hold on; grid on; box on;
+plot(t_rel, tr.iD(idx), 'Color', c.current, 'LineWidth',0.95);
+xlim([0 cfg.zoom_s]); ylabel('$i_D$ [A]', 'Interpreter','latex');
+ylim(local_limits(tr.iD(idx), 0.12));
+
+nexttile; hold on; grid on; box on;
+plot(t_rel, tr.ps(idx), 'Color', c.power, 'LineWidth',0.9);
+xlim([0 cfg.zoom_s]); ylabel('$p_s$ [W]', 'Interpreter','latex');
+ylim(local_limits(tr.ps(idx), 0.12));
+
+nexttile; hold on; grid on; box on;
+plot(t_rel, abs(tr.qs(idx)), 'Color', c.power, 'LineWidth',0.9);
+xlim([0 cfg.zoom_s]); ylabel('$|q_s|$ [VAR]', 'Interpreter','latex');
+xlabel('Tiempo relativo al ultimo ciclo [s]');
+ylim(local_limits(abs(tr.qs(idx)), 0.12));
+
+sgtitle("Detalle tipo tarea - " + op.label, 'FontWeight','bold');
+local_export(fig, fullfile(fig_dir, op.file_slug + "_task_detail.png"));
+close(fig);
 end
 
 function abc = local_dq_to_abc_vec(d, q, theta, k)
@@ -333,6 +372,22 @@ c.power = [0.95 0.45 0.10];
 c.modulation = [0.00 0.45 0.95];
 c.modulation_light = [0.20 0.60 0.95];
 c.modulation_dark = [0.00 0.25 0.70];
+end
+
+function lim = local_limits(values, margin)
+values = values(:);
+values = values(isfinite(values));
+if isempty(values)
+    lim = [-1 1];
+    return;
+end
+vmin = min(values);
+vmax = max(values);
+span = vmax - vmin;
+if span < 1e-9
+    span = max(abs(vmax), 1);
+end
+lim = [vmin - margin*span, vmax + margin*span];
 end
 
 function local_export(fig, path_out)
