@@ -888,7 +888,8 @@ análisis MIMO y desacoplador. & Desarrollo directo. \\
 E8--E10 & Observadores, ganancia programada y energía incremental local.
 & Validado en modelo promedio local. \\
 E11 & Linealización exacta entrada--salida. & Validado en modelo promedio local. \\
-E12--E13 & PLL y MPC del conmutado. & Pendiente de revisión antes de cerrar. \\
+E12 & SRF--PLL nominal con medición red/PCC. & Validado en caso balanceado. \\
+E13 & MPC del conmutado. & Pendiente de revisión antes de cerrar. \\
 Final & Modelo unificado NPP FV + LCL + PLL + observador + control. & Pendiente
 de revisión integradora. \\
 \bottomrule
@@ -1919,9 +1920,9 @@ puede ser más natural si el objetivo principal es regular \(\verde{v_{dc}}\).
 
 \chapter{E12: PLL y marco síncrono estimado}
 
-Esta extensión queda pendiente de revisión antes de cerrarse. Debe venir después
-del LCL y después del control lineal básico. Se introduce el ángulo estimado
-\(\morado{\hat{\theta}}\) y el error
+Esta extensión se plantea después del LCL y después del control lineal básico.
+En el primer paso solo se considera un caso nominal balanceado. Se introduce el
+ángulo estimado \(\morado{\hat{\theta}}\) y el error
 
 \begin{equation}
   \morado{\delta}=\theta_s-\morado{\hat{\theta}}.
@@ -1949,8 +1950,35 @@ El modelo extendido propuesto es
 
 Como el marco \(dq\) gira con \(\morado{\hat{\omega}}\), los términos de
 acoplamiento pasan de \(\morado{\omega_s}\) a \(\morado{\hat{\omega}}\). Antes
-de implementar esta extensión se debe decidir si el PLL mide tensión de red,
-tensión PCC o una señal filtrada.
+de usar el PLL para conclusiones de control se debe decidir si mide tensión de
+red, tensión PCC o una señal filtrada. Para dejar esa decisión trazable, se
+comparan tres señales de medición en \(q_s=5\,\mathrm{kVAr}\) capacitivo:
+tensión de red limpia, tensión PCC promedio y tensión PCC con rizado pequeño.
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E12.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/pll_srf')
+analyze_npp_pv_srf_pll
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{srf_pll_e12.png}
+  \caption{Extensión E12: SRF--PLL nominal balanceado midiendo tensión de red,
+  tensión PCC promedio y tensión PCC con rizado. Se muestran error de fase
+  respecto de la señal medida, error de frecuencia estimada, \(v_q^{\hat\theta}\)
+  y una ventana final de la tensión de fase medida.}
+  \label{fig:e12-srf-pll}
+\end{figure}
+
+La lectura del caso nominal es directa: con tensión de red y con tensión PCC
+promedio el PLL converge a la fase de la señal medida con error estacionario
+prácticamente nulo. La tensión PCC tiene un desfase medio pequeño respecto de
+la red debido al LCL y al punto de operación; por eso no es equivalente medir
+red o PCC si luego se comparan ángulos absolutos. Cuando se agrega rizado, el
+ángulo medio sigue enganchado, pero aparecen componentes en
+\(\morado{\hat{\omega}}\) y \(v_q^{\hat\theta}\). Esta figura deja preparada la
+discusión de filtros y señales limpias para PLL, sin introducir todavía
+desbalances, red CIGRE ni eventos.
 
 \chapter{E13: Control predictivo del conmutado}
 
@@ -2071,9 +2099,10 @@ El orden de avance queda:
   \item Cerrar E11 como prueba local promedio: linealización exacta
   entrada--salida, sin afirmar estabilidad global ni cerrar dinámica interna
   sin evidencia conmutada.
-  \item Dejar E12, E13 y el modelo unificado para revisión: PLL, MPC y
-  acoplamiento total solo después de mantener intactas las figuras estándar del
-  caso nominal.
+  \item Cerrar E12 como gate nominal de PLL: comparar medición red/PCC y dejar
+  filtros, desbalances y eventos para una etapa posterior.
+  \item Dejar E13 y el modelo unificado para revisión: MPC y acoplamiento total
+  solo después de mantener intactas las figuras estándar del caso nominal.
 \end{enumerate}
 
 \appendix

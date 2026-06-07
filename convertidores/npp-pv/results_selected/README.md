@@ -49,6 +49,8 @@ No reemplaza las campanas completas ni los archivos `.mat`.
 - `csv/exact_linearization_summary.csv`: resumen E11 de seguimiento
   entrada--salida, condición de \(A_y\), \(v_{dc}\) interno y margen de
   modulación.
+- `csv/srf_pll_summary.csv`: resumen E12 de SRF-PLL nominal midiendo red, PCC
+  promedio y PCC con rizado.
 - `figures/feasibility_qs_vdc_map.png`: mapa E1 de factibilidad en \(q_s\) y
   \(v_{dc}\).
 - `figures/dc_link_average_cap_ind_one_phase.png`: E2 promedio para puntos
@@ -73,6 +75,8 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   monotonicidad del panel FV y nube de perturbaciones.
 - `figures/exact_linearization_e11.png`: E11, respuesta local con
   linealización exacta entrada--salida del modelo promedio.
+- `figures/srf_pll_e12.png`: E12, enganche de SRF-PLL balanceado y sensibilidad
+  a medición PCC con rizado.
 - `figures/operating_point_cap_5kvar.png`: punto promedio capacitivo 5 kVAr.
 - `figures/operating_point_cap_2kvar.png`: punto promedio capacitivo 2 kVAr.
 - `figures/operating_point_ind_2kvar.png`: punto promedio inductivo 2 kVAr.

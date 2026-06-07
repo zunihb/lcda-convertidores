@@ -50,6 +50,7 @@ matlab/
     incremental_energy/         Extension E10: energia incremental local.
     linearization_stability/    Extension E5: polos y estabilidad local.
     modulation_strategy/        Extension E3: tercer armonico vs minmax.
+    pll_srf/                    Extension E12: SRF-PLL nominal red/PCC.
     state_observer/             Extension E8: estados, integrador y observador.
     mpc/                        Extension futura: control predictivo anclable.
     pll_supervisor/             Extension futura: PLL y supervisor abc.
@@ -240,6 +241,20 @@ criterio de modulacion se revisa con la norma compatible con inyeccion de
 tercer armonico. Es una prueba local promedio; el conmutado y las saturaciones
 quedan como gate posterior.
 
+## Extension E12: SRF-PLL nominal
+
+Para comparar medicion de tension de red, tension PCC y PCC con rizado:
+
+```matlab
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/pll_srf')
+analyze_npp_pv_srf_pll
+```
+
+La extension usa el punto LCL promedio \(q_s=5\) kVAr capacitivo. El caso es
+balanceado y nominal: el PLL engancha sobre la senal medida, y el resumen deja
+cuantificado el desfase del PCC y el efecto de rizado en \(v_q\) y frecuencia
+estimada. No incluye todavia desbalances, CIGRE ni eventos.
+
 ## Control normal con desacoplador
 
 El modulo de control con desacoplador queda separado del nucleo:
@@ -301,6 +316,8 @@ otros puntos de operacion deben conservar esos paneles y nombres de senales.
 ![Energia incremental E10](results_selected/figures/incremental_energy_e10.png)
 
 ![Linealizacion exacta E11](results_selected/figures/exact_linearization_e11.png)
+
+![SRF PLL E12](results_selected/figures/srf_pll_e12.png)
 
 ![Punto nominal 5 kVAr capacitivo](results_selected/figures/operating_point_cap_5kvar.png)
 
