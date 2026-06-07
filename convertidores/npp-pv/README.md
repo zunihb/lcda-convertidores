@@ -36,6 +36,8 @@ matlab/
   converter/                    Nucleo NPP FV promedio/conmutado.
   control/
     decoupler/                  Control normal MIMO con desacoplador estatico.
+  filter/
+    lcl/                        Filtro LCL nominal promedio/conmutado.
   extensions/
     mpc/                        Extension futura: control predictivo anclable.
     pll_supervisor/             Extension futura: PLL y supervisor abc.
@@ -74,7 +76,8 @@ cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/converte
 plot_npp_pv_operating_points
 ```
 
-Este script genera lecturas nominales para \(q_s=5\) kVAr y \(q_s=2\) kVAr:
+Este script genera lecturas nominales para \(q_s=\pm 5\) kVAr y
+\(q_s=\pm 2\) kVAr:
 voltajes de red, corrientes balanceadas, moduladoras, voltaje fundamental
 aplicado, potencias y valores estacionarios FV/DC.
 
@@ -111,17 +114,22 @@ Para una revision rapida en GitHub, usar este orden:
 
 1. Modelo promedio y puntos de operacion.
 2. Modelo conmutado en regimen.
-3. Control normal con desacoplador.
+3. Filtro LCL promedio/conmutado.
+4. Control normal con desacoplador.
 
 ### Modelo promedio
 
-![Punto nominal 5 kVAr](results_selected/figures/operating_point_qs_5kvar.png)
+![Punto nominal 5 kVAr capacitivo](results_selected/figures/operating_point_cap_5kvar.png)
 
-![Punto nominal 2 kVAr](results_selected/figures/operating_point_qs_2kvar.png)
+![Punto nominal 2 kVAr capacitivo](results_selected/figures/operating_point_cap_2kvar.png)
+
+![Punto nominal 2 kVAr inductivo](results_selected/figures/operating_point_ind_2kvar.png)
+
+![Punto nominal 5 kVAr inductivo](results_selected/figures/operating_point_ind_5kvar.png)
 
 Estas figuras muestran los puntos nominales del modelo promedio. Las
 moduladoras incluyen inyeccion de tercer armonico y se comparan las senales de
-5 kVAr y 2 kVAr antes de pasar al conmutado.
+compensacion capacitiva e inductiva antes de pasar al conmutado.
 
 ### Modelo conmutado
 
@@ -132,6 +140,22 @@ ventana muestra moduladoras, estados NPP, corrientes AC, corrientes de rama DC,
 rama FV-boost y potencias instantaneas. Es la compuerta visual para confirmar
 que el caso nominal esta en regimen y que las senales pulsantes tienen sentido
 fisico.
+
+![Detalle tipo tarea de rama DC y potencias](results_selected/figures/base_dc_pulse_detail_last20ms.png)
+
+`base_dc_pulse_detail_last20ms.png` conserva la lectura tipo tarea:
+`i_{dcp}`, `i_{dcn}`, corriente de diodo, potencia activa pulsante y potencia
+reactiva en el ultimo ciclo.
+
+### Filtro LCL
+
+![LCL promedio 5 kVAr capacitivo](results_selected/figures/lcl_operating_point_cap_5kvar.png)
+
+![LCL conmutado 5 kVAr capacitivo](results_selected/figures/lcl_switched_cap_5kvar.png)
+
+El modulo LCL separa corriente de red, corriente del convertidor, corriente del
+capacitor y tension PCC. El conmutado usa la portadora sincronizada
+`72 f_n = 3.6 kHz` del NPP base.
 
 ### Control normal
 

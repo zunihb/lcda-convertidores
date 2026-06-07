@@ -12,11 +12,21 @@ No reemplaza las campanas completas ni los archivos `.mat`.
 - `csv/base_converter_stationarity_summary.csv`: resumen numerico de la ventana
   final del benchmark base.
 - `csv/operating_points_summary.csv`: resumen numerico de los puntos nominales
-  `q_s = 5 kVAr` y `q_s = 2 kVAr`.
-- `figures/operating_point_qs_5kvar.png`: senales nominales del punto
-  capacitivo de 5 kVAr.
-- `figures/operating_point_qs_2kvar.png`: senales nominales del punto
-  capacitivo de 2 kVAr.
+  capacitivos e inductivos.
+- `csv/lcl_operating_points_summary.csv`: resumen del LCL promedio.
+- `csv/lcl_switched_summary.csv`: resumen del LCL conmutado.
+- `figures/operating_point_cap_5kvar.png`: punto promedio capacitivo 5 kVAr.
+- `figures/operating_point_cap_2kvar.png`: punto promedio capacitivo 2 kVAr.
+- `figures/operating_point_ind_2kvar.png`: punto promedio inductivo 2 kVAr.
+- `figures/operating_point_ind_5kvar.png`: punto promedio inductivo 5 kVAr.
+- `figures/lcl_operating_point_cap_5kvar.png`: LCL promedio capacitivo 5 kVAr.
+- `figures/lcl_operating_point_cap_2kvar.png`: LCL promedio capacitivo 2 kVAr.
+- `figures/lcl_operating_point_ind_2kvar.png`: LCL promedio inductivo 2 kVAr.
+- `figures/lcl_operating_point_ind_5kvar.png`: LCL promedio inductivo 5 kVAr.
+- `figures/lcl_switched_cap_5kvar.png`: LCL conmutado capacitivo 5 kVAr.
+- `figures/lcl_switched_cap_2kvar.png`: LCL conmutado capacitivo 2 kVAr.
+- `figures/lcl_switched_ind_2kvar.png`: LCL conmutado inductivo 2 kVAr.
+- `figures/lcl_switched_ind_5kvar.png`: LCL conmutado inductivo 5 kVAr.
 - `figures/base_dc_pulse_detail_last20ms.png`: detalle de pulsos DC.
 - `figures/base_compact_last20ms.png`: lectura compacta FV--DC.
 - `figures/base_ac_converter_voltages_last20ms.png`: voltajes AC del

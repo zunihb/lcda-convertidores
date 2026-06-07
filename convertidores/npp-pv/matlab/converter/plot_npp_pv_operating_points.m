@@ -16,6 +16,8 @@ cfg = local_default_config();
 ops = [
     local_operating_point_from_qs(5e3, cfg)
     local_operating_point_from_qs(2e3, cfg)
+    local_operating_point_from_qs(-2e3, cfg)
+    local_operating_point_from_qs(-5e3, cfg)
 ];
 
 summary = local_summary_table(ops);
@@ -81,8 +83,8 @@ op.Md = mrd;
 op.Mq = mrq;
 op.Mb = mb;
 op.mnorm = sqrt(2/3)*hypot(mrd, mrq);
-op.label = sprintf('q_s = %.0f kVAr', Qs/1e3);
-op.file_slug = sprintf('operating_point_qs_%dkvar', round(Qs/1e3));
+op.label = local_q_label(Qs);
+op.file_slug = local_q_slug('operating_point', Qs);
 end
 
 function fig = local_plot_operating_point(op, cfg)
@@ -211,6 +213,22 @@ end
 function local_style_axes()
 set(gca, 'FontName','Times New Roman', 'FontSize',10, 'LineWidth',0.8);
 xlabel('t [ms]');
+end
+
+function label = local_q_label(Qs)
+if Qs >= 0
+    label = sprintf('q_s = %.0f kVAr capacitivo', abs(Qs)/1e3);
+else
+    label = sprintf('q_s = %.0f kVAr inductivo', abs(Qs)/1e3);
+end
+end
+
+function slug = local_q_slug(prefix, Qs)
+if Qs >= 0
+    slug = sprintf('%s_cap_%dkvar', prefix, round(abs(Qs)/1e3));
+else
+    slug = sprintf('%s_ind_%dkvar', prefix, round(abs(Qs)/1e3));
+end
 end
 
 function local_mkdir(path_in)

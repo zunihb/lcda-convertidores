@@ -9,8 +9,8 @@ plot_npp_pv_operating_points
 ```
 
 Este script calcula los puntos nominales del modelo promedio y genera figuras
-de senales para \(q_s=5\) kVAr y \(q_s=2\) kVAr. Las moduladoras se muestran
-con inyeccion de tercer armonico.
+de senales para \(q_s=\pm 5\) kVAr y \(q_s=\pm 2\) kVAr. Las moduladoras se
+muestran con inyeccion de tercer armonico.
 
 ## 2. Modelo conmutado
 
@@ -25,24 +25,45 @@ modelo conmutado durante una ventana larga respecto del periodo electrico. Las
 figuras se construyen sobre los ultimos ciclos para evitar confundir arranque
 numerico con regimen.
 
-## 3. Que mirar primero
+## 3. Filtro LCL nominal
+
+Despues de validar el NPP base, correr:
+
+```matlab
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/filter/lcl')
+run_npp_pv_lcl_operating_points
+run_npp_pv_lcl_switched_benchmark
+```
+
+El primer script muestra el LCL promedio. El segundo mantiene el NPP conmutado
+con `72 f_n = 3.6 kHz` y separa corriente de red, corriente del convertidor,
+corriente del capacitor y tension PCC. Se revisan puntos capacitivos e
+inductivos antes de pensar en PLLs o desbalances.
+
+## 4. Que mirar primero
 
 Antes de usar cualquier extension, revisar:
 
 - `operating_points_summary.csv`;
-- `operating_point_qs_5kvar.png`;
-- `operating_point_qs_2kvar.png`;
+- `operating_point_cap_5kvar.png`;
+- `operating_point_cap_2kvar.png`;
+- `operating_point_ind_2kvar.png`;
+- `operating_point_ind_5kvar.png`;
 - `base_converter_stationarity_summary.csv`;
 - `base_dc_pulse_detail_last20ms.png`;
 - `base_compact_last20ms.png`;
 - `base_ac_converter_voltages_last20ms.png`.
+- `lcl_operating_points_summary.csv`;
+- `lcl_switched_summary.csv`;
+- `lcl_switched_cap_5kvar.png`;
+- `lcl_switched_ind_5kvar.png`.
 
 La lectura buscada no es que todas las senales sean perfectamente suaves. En un
 conmutado PWM realista se espera textura pulsante en potencia, rama DC y
 voltajes de polo. Lo importante es que la evolucion lenta del enlace DC y del
 panel FV tenga sentido fisico.
 
-## 4. Como defender el flujo
+## 5. Como defender el flujo
 
 La defensa corta es:
 
@@ -51,10 +72,14 @@ La defensa corta es:
 3. Ese punto inicializa el modelo conmutado.
 4. El conmutado usa estados discretos del NPP, no una fuente ideal.
 5. El panel FV se conserva mediante una curva no lineal \(v_{PV}(i_{PV})\).
-6. Las figuras se toman al final de la corrida para mostrar regimen, no
+6. La portadora del inversor usa \(72 f_n = 3.6\) kHz: 72 es par y multiplo
+   de 3.
+7. Las figuras se toman al final de la corrida para mostrar regimen, no
    arranque.
+8. El LCL se agrega despues para separar senales de red y senales del
+   convertidor sin cambiar la compuerta nominal del NPP.
 
-## 5. Control normal con desacoplador
+## 6. Control normal con desacoplador
 
 El control normal con desacoplador esta separado del benchmark:
 
@@ -67,7 +92,7 @@ Este modulo no reemplaza el convertidor base. Sirve para estudiar el modelo
 promedio en `dq`, el acoplamiento entre canales y la mejora que entrega el
 desacoplador antes de pasar a extensiones mas exigentes.
 
-## 6. Extensiones
+## 7. Extensiones
 
 Las extensiones deben respetar el orden:
 
