@@ -92,8 +92,9 @@ k = sqrt(2/3);
 
 vs_abc = local_dq_to_abc(cfg.Vsd, cfg.Vsq, theta, k);
 is_abc = local_dq_to_abc(op.Isd, op.Isq, theta, k);
-mr_abc = local_dq_to_abc(op.Md, op.Mq, theta, k);
-vr_fund_abc = 0.5*op.Vdc*mr_abc;
+mr_fund_abc = local_dq_to_abc(op.Md, op.Mq, theta, k);
+mr_abc = local_modulator_abc(theta, op.Md, op.Mq);
+vr_fund_abc = 0.5*op.Vdc*mr_fund_abc;
 
 ps = cfg.Vsd*op.Isd + cfg.Vsq*op.Isq;
 qs = cfg.Vsq*op.Isd - cfg.Vsd*op.Isq;
@@ -119,14 +120,14 @@ local_style_axes();
 nexttile; hold on; grid on; box on;
 plot(t*1e3, mr_abc, 'LineWidth',1.5);
 ylabel('m_r^{abc}');
-title('Moduladoras equivalentes');
+title('Moduladoras con inyeccion de 3er armonico');
 legend('a','b','c','Location','northeast');
 local_style_axes();
 
 nexttile; hold on; grid on; box on;
 plot(t*1e3, vr_fund_abc, 'LineWidth',1.5);
 ylabel('v_r^{abc} [V]');
-title('Voltaje fundamental aplicado');
+title('Voltaje fundamental promedio');
 legend('a','b','c','Location','northeast');
 local_style_axes();
 
@@ -171,6 +172,18 @@ abc = [
     k*(d*sin(theta - 2*pi/3) + q*cos(theta - 2*pi/3)), ...
     k*(d*sin(theta + 2*pi/3) + q*cos(theta + 2*pi/3))
 ];
+end
+
+function m = local_modulator_abc(theta, md, mq)
+M_dq = hypot(md, mq);
+M_phys = M_dq*sqrt(2/3);
+phi = atan2(mq, md);
+offset = (1/6)*M_phys*sin(3*(theta + phi));
+m = M_phys*[
+    sin(theta + phi), ...
+    sin(theta - 2*pi/3 + phi), ...
+    sin(theta + 2*pi/3 + phi)
+] + offset;
 end
 
 function v = local_pv_voltage(i, cfg)

@@ -107,15 +107,33 @@ con desacoplador, MPC, PLLs, filtros o corrientes desbalanceadas.
 
 ## Figuras recomendadas
 
-Para una revision rapida en GitHub, partir por estas dos figuras:
+Para una revision rapida en GitHub, usar este orden:
+
+1. Modelo promedio y puntos de operacion.
+2. Modelo conmutado en regimen.
+3. Control normal con desacoplador.
+
+### Modelo promedio
+
+![Punto nominal 5 kVAr](results_selected/figures/operating_point_qs_5kvar.png)
+
+![Punto nominal 2 kVAr](results_selected/figures/operating_point_qs_2kvar.png)
+
+Estas figuras muestran los puntos nominales del modelo promedio. Las
+moduladoras incluyen inyeccion de tercer armonico y se comparan las senales de
+5 kVAr y 2 kVAr antes de pasar al conmutado.
+
+### Modelo conmutado
 
 ![Resumen nominal del convertidor NPP FV conmutado](results_selected/figures/base_compact_last20ms.png)
 
-`base_compact_last20ms.png` es la figura principal del convertidor base: en una
-sola ventana muestra moduladoras, estados NPP, corrientes AC, corrientes de
-rama DC, rama FV-boost y potencias instantaneas. Es la primera compuerta visual
-para confirmar que el caso nominal esta en regimen y que las senales pulsantes
-tienen sentido fisico.
+`base_compact_last20ms.png` es la figura principal del conmutado: en una sola
+ventana muestra moduladoras, estados NPP, corrientes AC, corrientes de rama DC,
+rama FV-boost y potencias instantaneas. Es la compuerta visual para confirmar
+que el caso nominal esta en regimen y que las senales pulsantes tienen sentido
+fisico.
+
+### Control normal
 
 ![Respuesta del control normal con desacoplador](results_selected/figures/decoupler_response_075_kcrit.png)
 
@@ -123,12 +141,6 @@ tienen sentido fisico.
 muestra el cambio de referencia a 20 ms con \(k_c=3/4 k_{cr}\), incluyendo
 moduladoras, salidas del integrador, corrientes controladas, enlace DC,
 variables FV, potencia y reactiva.
-
-Para comparar puntos de operacion nominales:
-
-![Punto nominal 5 kVAr](results_selected/figures/operating_point_qs_5kvar.png)
-
-![Punto nominal 2 kVAr](results_selected/figures/operating_point_qs_2kvar.png)
 
 ## Uso LCDA
 

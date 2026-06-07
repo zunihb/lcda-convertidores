@@ -1,19 +1,31 @@
 # Guia de uso del codigo
 
-## 1. Convertidor base
+## 1. Modelo promedio
 
 El primer archivo que se debe correr es:
+
+```matlab
+plot_npp_pv_operating_points
+```
+
+Este script calcula los puntos nominales del modelo promedio y genera figuras
+de senales para \(q_s=5\) kVAr y \(q_s=2\) kVAr. Las moduladoras se muestran
+con inyeccion de tercer armonico.
+
+## 2. Modelo conmutado
+
+Despues de revisar el promedio:
 
 ```matlab
 run_lcda_npp_pv_base_benchmark
 ```
 
-Este script resuelve un punto de operacion, inicializa el NPP FV y simula el
+Este script resuelve el punto de operacion, inicializa el NPP FV y simula el
 modelo conmutado durante una ventana larga respecto del periodo electrico. Las
 figuras se construyen sobre los ultimos ciclos para evitar confundir arranque
 numerico con regimen.
 
-## 2. Que mirar primero
+## 3. Que mirar primero
 
 Antes de usar cualquier extension, revisar:
 
@@ -30,7 +42,7 @@ conmutado PWM realista se espera textura pulsante en potencia, rama DC y
 voltajes de polo. Lo importante es que la evolucion lenta del enlace DC y del
 panel FV tenga sentido fisico.
 
-## 3. Como defender el flujo
+## 4. Como defender el flujo
 
 La defensa corta es:
 
@@ -42,7 +54,7 @@ La defensa corta es:
 6. Las figuras se toman al final de la corrida para mostrar regimen, no
    arranque.
 
-## 4. Control normal con desacoplador
+## 5. Control normal con desacoplador
 
 El control normal con desacoplador esta separado del benchmark:
 
@@ -55,7 +67,7 @@ Este modulo no reemplaza el convertidor base. Sirve para estudiar el modelo
 promedio en `dq`, el acoplamiento entre canales y la mejora que entrega el
 desacoplador antes de pasar a extensiones mas exigentes.
 
-## 5. Extensiones
+## 6. Extensiones
 
 Las extensiones deben respetar el orden:
 
