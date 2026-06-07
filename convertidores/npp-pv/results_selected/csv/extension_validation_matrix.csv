@@ -11,6 +11,6 @@ E8,observador local,controlabilidad observabilidad y estimacion,state_observer_s
 E9,ganancia programada,grilla Kd(q_s vdc),gain_scheduling_summary.csv,gain_scheduling_e9.png,interpolacion y Lyapunov comun
 E10,energia incremental local,cortes de Vdot y monotonicidad FV,incremental_energy_summary.csv,incremental_energy_e10.png,prueba global o cerrada
 E11,linealizacion exacta local,entrada-salida promedio,exact_linearization_summary.csv,exact_linearization_e11.png,saturacion y conmutado
-E12,SRF-PLL nominal,medicion red PCC y PCC con rizado,srf_pll_summary.csv,srf_pll_e12.png,desbalances eventos y CIGRE
+E12,SRF-PLL nominal,medicion red PCC rizado y filtro,srf_pll_summary.csv,srf_pll_e12.png,desbalances eventos y CIGRE
 E13,FCS-MPC un paso,ranking 54 candidatos NPP+boost,fcs_mpc_summary.csv,fcs_mpc_e13.png,lazo cerrado y horizonte predictivo
 Final,modelo unificado,arquitectura por capas,no aplica,no aplica,integracion cerrada LCL PLL observador control

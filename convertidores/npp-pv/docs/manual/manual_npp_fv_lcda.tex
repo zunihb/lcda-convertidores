@@ -2052,8 +2052,28 @@ Como el marco \(dq\) gira con \(\morado{\hat{\omega}}\), los términos de
 acoplamiento pasan de \(\morado{\omega_s}\) a \(\morado{\hat{\omega}}\). Antes
 de usar el PLL para conclusiones de control se debe decidir si mide tensión de
 red, tensión PCC o una señal filtrada. Para dejar esa decisión trazable, se
-comparan tres señales de medición en \(q_s=5\,\mathrm{kVAr}\) capacitivo:
-tensión de red limpia, tensión PCC promedio y tensión PCC con rizado pequeño.
+comparan cinco señales de medición en \(q_s=5\,\mathrm{kVAr}\) capacitivo:
+tensión de red limpia, red filtrada, tensión PCC promedio, tensión PCC con
+rizado pequeño y PCC con rizado filtrado.
+
+El filtro nominal se modela como un primer orden aplicado a la variable de
+error del PLL:
+
+\begin{equation}
+  \dot{\verde{v}_{q,f}^{\hat{\theta}}}
+  =
+  \omega_f\left(
+  \verde{v_q^{\hat{\theta}}}
+  -
+  \verde{v}_{q,f}^{\hat{\theta}}
+  \right),
+  \qquad
+  \omega_f=2\pi\,500~\mathrm{rad/s}.
+\end{equation}
+
+Cuando el filtro está habilitado, el PLL usa
+\(\verde{v}_{q,f}^{\hat{\theta}}\) en la ley PI. Cuando no está habilitado, usa
+directamente \(\verde{v_q^{\hat{\theta}}}\).
 
 \begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E12.}]
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/pll_srf')
@@ -2064,9 +2084,10 @@ analyze_npp_pv_srf_pll
   \centering
   \includegraphics[width=\linewidth]{srf_pll_e12.png}
   \caption{Extensión E12: SRF--PLL nominal balanceado midiendo tensión de red,
-  tensión PCC promedio y tensión PCC con rizado. Se muestran error de fase
-  respecto de la señal medida, error de frecuencia estimada, \(v_q^{\hat\theta}\)
-  y una ventana final de la tensión de fase medida.}
+  red filtrada, tensión PCC promedio, tensión PCC con rizado y PCC con rizado
+  filtrado. Se muestran error de fase respecto de la señal medida, error de
+  frecuencia estimada, \(v_q^{\hat\theta}\) usado por el PLL y una ventana final
+  de la tensión de fase medida.}
   \label{fig:e12-srf-pll}
 \end{figure}
 
@@ -2077,8 +2098,12 @@ la red debido al LCL y al punto de operación; por eso no es equivalente medir
 red o PCC si luego se comparan ángulos absolutos. Cuando se agrega rizado, el
 ángulo medio sigue enganchado, pero aparecen componentes en
 \(\morado{\hat{\omega}}\) y \(v_q^{\hat\theta}\). Esta figura deja preparada la
-discusión de filtros y señales limpias para PLL, sin introducir todavía
-desbalances, red CIGRE ni eventos.
+discusión de filtros y señales limpias para PLL. En la tabla seleccionada, el
+caso \emph{PCC con rizado} deja
+\(\mathrm{rms}(\hat f-f_0)=0.36\,\mathrm{Hz}\), mientras que
+\emph{PCC rizado filtrado} baja a \(0.049\,\mathrm{Hz}\) usando el filtro de
+500 Hz. Esta compuerta sigue siendo nominal: no introduce todavía desbalances,
+red CIGRE ni eventos.
 
 \chapter{E13: Control predictivo del conmutado}
 
@@ -2240,10 +2265,10 @@ tarea en régimen. & Mantener la compuerta de estacionariedad en cada cambio. \\
 LCL & Separación \(i_g\), \(i_r\), \(v_{pcc}\) en promedio y conmutado
 balanceado. & Ajustar amortiguamiento y red débil antes de CIGRE. \\
 Control lineal & MIMO, desacoplador, observador, ganancia programada y primera
-validación conmutada cerrada LCL con/sin \(K_d\). & Detalle tipo tarea,
-saturación y retardo digital. \\
-PLL & SRF--PLL nominal midiendo red/PCC y sensibilidad a rizado. & Desbalance,
-eventos, filtros de medición y redes no ideales. \\
+validación conmutada cerrada LCL con/sin \(K_d\), con detalle tipo tarea. &
+Saturación y retardo digital. \\
+PLL & SRF--PLL nominal midiendo red/PCC, sensibilidad a rizado y filtro de
+medición. & Desbalance, eventos y redes no ideales. \\
 MPC & Evaluador FCS--MPC de un paso para 54 candidatos NPP+boost. & Lazo
 cerrado, horizonte, comparación contra control normal. \\
 \bottomrule
@@ -2270,8 +2295,8 @@ El orden de avance queda:
   \item Cerrar E11 como prueba local promedio: linealización exacta
   entrada--salida, sin afirmar estabilidad global ni cerrar dinámica interna
   sin evidencia conmutada.
-  \item Cerrar E12 como gate nominal de PLL: comparar medición red/PCC y dejar
-  filtros, desbalances y eventos para una etapa posterior.
+  \item Cerrar E12 como gate nominal de PLL: comparar medición red/PCC, rizado
+  y filtro de medición; dejar desbalances y eventos para una etapa posterior.
   \item Cerrar E13 como evaluador FCS--MPC de un paso; el horizonte cerrado y
   la comparación contra el control normal quedan como trabajo posterior.
   \item Usar la matriz de validación para el modelo unificado: el acoplamiento
@@ -2315,7 +2340,7 @@ centrarse en:
 
 \begin{itemize}
   \item supervisor \(abc\) para referencias y mediciones;
-  \item filtros de medición para PLL usando tensión PCC;
+  \item filtros de medición avanzados para PLL usando tensión PCC;
   \item redes no ideales y casos CIGRE;
   \item corrientes desbalanceadas y eventos;
   \item cierre del control predictivo con horizonte y comparación contra el

@@ -274,7 +274,8 @@ quedan como gate posterior.
 
 ## Extension E12: SRF-PLL nominal
 
-Para comparar medicion de tension de red, tension PCC y PCC con rizado:
+Para comparar medicion de tension de red, tension PCC, PCC con rizado y filtro
+de medicion:
 
 ```matlab
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/pll_srf')
@@ -283,8 +284,11 @@ analyze_npp_pv_srf_pll
 
 La extension usa el punto LCL promedio \(q_s=5\) kVAr capacitivo. El caso es
 balanceado y nominal: el PLL engancha sobre la senal medida, y el resumen deja
-cuantificado el desfase del PCC y el efecto de rizado en \(v_q\) y frecuencia
-estimada. No incluye todavia desbalances, CIGRE ni eventos.
+cuantificado el desfase del PCC, el efecto de rizado en \(v_q\), y la reduccion
+obtenida al filtrar la medicion. En la corrida nominal, el caso `PCC con rizado`
+tiene `tail_frequency_error_rms_hz = 0.36`, mientras que
+`PCC rizado filtrado` baja a `0.049`. No incluye todavia desbalances, CIGRE ni
+eventos.
 
 ## Extension E13: evaluador FCS-MPC
 
