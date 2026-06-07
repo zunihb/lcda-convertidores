@@ -4,7 +4,7 @@
 % Flujo de lectura:
 %   1) Calcula el punto LCL promedio q_s = 5 kVAr capacitivo.
 %   2) Simula un SRF-PLL balanceado midiendo v_s o v_pcc.
-%   3) Agrega un caso PCC con rizado pequeno para medir sensibilidad.
+%   3) Agrega casos con filtro de medicion para separar red/PCC/rizado.
 %   4) Exporta figura y tabla liviana para el manual LCDA.
 
 clear; close all; clc;
@@ -64,6 +64,7 @@ cfg.rel_tol = 1e-8;
 cfg.abs_tol = 1e-9;
 cfg.ripple_hz = 72*cfg.fs;
 cfg.ripple_vq_v = 4.0;
+cfg.measurement_filter_hz = 500;
 end
 
 function op = local_lcl_operating_point(Qs, cfg)
@@ -104,13 +105,17 @@ op.mnorm = sqrt(2/3)*hypot(md, mq);
 end
 
 function cases = local_measurement_cases(op, cfg)
-cases(1) = local_case("red", cfg.Vsd, cfg.Vsq, 0, cfg);
-cases(2) = local_case("PCC promedio", op.Vpccd, op.Vpccq, 0, cfg);
-cases(3) = local_case("PCC con rizado", op.Vpccd, op.Vpccq, ...
-    cfg.ripple_vq_v, cfg);
+cases(1) = local_case("red", cfg.Vsd, cfg.Vsq, 0, 0, cfg);
+cases(2) = local_case("red filtrada", cfg.Vsd, cfg.Vsq, 0, ...
+    cfg.measurement_filter_hz, cfg);
+cases(3) = local_case("PCC promedio", op.Vpccd, op.Vpccq, 0, 0, cfg);
+cases(4) = local_case("PCC con rizado", op.Vpccd, op.Vpccq, ...
+    cfg.ripple_vq_v, 0, cfg);
+cases(5) = local_case("PCC rizado filtrado", op.Vpccd, op.Vpccq, ...
+    cfg.ripple_vq_v, cfg.measurement_filter_hz, cfg);
 end
 
-function c = local_case(name, vd, vq, ripple_vq, cfg)
+function c = local_case(name, vd, vq, ripple_vq, filter_hz, cfg)
 vabs = hypot(vd, vq);
 wn = 2*pi*cfg.pll_bw_hz;
 c.name = string(name);
@@ -120,12 +125,15 @@ c.vabs = vabs;
 c.phase_deg = atan2(vq, vd)*180/pi;
 c.delta_eq = -atan2(vq, vd);
 c.ripple_vq = ripple_vq;
+c.filter_hz = filter_hz;
 c.kp = 2*cfg.pll_zeta*wn/vabs;
 c.ki = wn^2/vabs;
 end
 
 function sim = local_simulate_pll(c, cfg)
-z0 = [c.delta_eq + cfg.delta0_deg*pi/180; 0];
+delta0 = c.delta_eq + cfg.delta0_deg*pi/180;
+vq0 = local_vq_raw(0, delta0, c, cfg);
+z0 = [delta0; 0; vq0];
 opts = odeset('RelTol', cfg.rel_tol, 'AbsTol', cfg.abs_tol, ...
     'MaxStep', cfg.max_step);
 rhs = @(t, z) local_pll_rhs(t, z, c, cfg);
@@ -134,28 +142,38 @@ sim.name = c.name;
 sim.t = t;
 sim.delta = z(:, 1);
 sim.xi = z(:, 2);
+sim.filter_state = z(:, 3);
 sim = local_postprocess_sim(sim, c, cfg);
 end
 
 function dz = local_pll_rhs(t, z, c, cfg)
 delta = z(1);
 xi = z(2);
-vq_hat = local_vq_hat(t, delta, c, cfg);
-omega_hat = cfg.ws + c.kp*vq_hat + c.ki*xi;
+vq_filter = z(3);
+vq_raw = local_vq_raw(t, delta, c, cfg);
+if c.filter_hz > 0
+    vq_used = vq_filter;
+    vq_filter_dot = 2*pi*c.filter_hz*(vq_raw - vq_filter);
+else
+    vq_used = vq_raw;
+    vq_filter_dot = 0;
+end
+omega_hat = cfg.ws + c.kp*vq_used + c.ki*xi;
 delta_dot = cfg.ws - omega_hat;
-xi_dot = vq_hat;
-dz = [delta_dot; xi_dot];
+xi_dot = vq_used;
+dz = [delta_dot; xi_dot; vq_filter_dot];
 end
 
-function vq_hat = local_vq_hat(t, delta, c, cfg)
-vq_hat = c.vd*sin(delta) + c.vq*cos(delta);
+function vq_raw = local_vq_raw(t, delta, c, cfg)
+vq_raw = c.vd*sin(delta) + c.vq*cos(delta);
 if c.ripple_vq ~= 0
-    vq_hat = vq_hat + c.ripple_vq*sin(2*pi*cfg.ripple_hz*t);
+    vq_raw = vq_raw + c.ripple_vq*sin(2*pi*cfg.ripple_hz*t);
 end
 end
 
 function sim = local_postprocess_sim(sim, c, cfg)
 n = numel(sim.t);
+sim.vq_raw = zeros(n, 1);
 sim.vq_hat = zeros(n, 1);
 sim.omega_hat = zeros(n, 1);
 sim.phase_error_deg = zeros(n, 1);
@@ -164,7 +182,12 @@ sim.va = zeros(n, 1);
 for k = 1:n
     t = sim.t(k);
     delta = sim.delta(k);
-    sim.vq_hat(k) = local_vq_hat(t, delta, c, cfg);
+    sim.vq_raw(k) = local_vq_raw(t, delta, c, cfg);
+    if c.filter_hz > 0
+        sim.vq_hat(k) = sim.filter_state(k);
+    else
+        sim.vq_hat(k) = sim.vq_raw(k);
+    end
     sim.omega_hat(k) = cfg.ws + c.kp*sim.vq_hat(k) + c.ki*sim.xi(k);
     sim.phase_error_deg(k) = (delta - c.delta_eq)*180/pi;
     sim.frequency_error_hz(k) = (sim.omega_hat(k) - cfg.ws)/(2*pi);
@@ -181,12 +204,15 @@ function summary = local_summary_table(sims, cases, op, cfg)
 n = numel(sims);
 case_name = strings(n, 1);
 measured_phase_deg = zeros(n, 1);
+ripple_vq_v = zeros(n, 1);
+filter_hz = zeros(n, 1);
 kp = zeros(n, 1);
 ki = zeros(n, 1);
 tail_phase_error_mean_deg = zeros(n, 1);
 tail_phase_error_pp_deg = zeros(n, 1);
 tail_frequency_error_rms_hz = zeros(n, 1);
 tail_vq_rms_v = zeros(n, 1);
+tail_vq_raw_rms_v = zeros(n, 1);
 settling_time_ms = zeros(n, 1);
 
 for k = 1:n
@@ -195,6 +221,8 @@ for k = 1:n
     tail_idx = sim.t >= (cfg.t_end - cfg.tail_s);
     case_name(k) = c.name;
     measured_phase_deg(k) = c.phase_deg;
+    ripple_vq_v(k) = c.ripple_vq;
+    filter_hz(k) = c.filter_hz;
     kp(k) = c.kp;
     ki(k) = c.ki;
     tail_phase_error_mean_deg(k) = mean(sim.phase_error_deg(tail_idx));
@@ -202,6 +230,7 @@ for k = 1:n
         min(sim.phase_error_deg(tail_idx));
     tail_frequency_error_rms_hz(k) = local_rms(sim.frequency_error_hz(tail_idx));
     tail_vq_rms_v(k) = local_rms(sim.vq_hat(tail_idx));
+    tail_vq_raw_rms_v(k) = local_rms(sim.vq_raw(tail_idx));
     settling_time_ms(k) = local_settling_time_ms(sim.t, ...
         sim.phase_error_deg, 0.1);
 end
@@ -211,8 +240,9 @@ vpcc_phase_deg = repmat(atan2(op.Vpccq, op.Vpccd)*180/pi, n, 1);
 mnorm_fis = repmat(op.mnorm, n, 1);
 pll_bw_hz = repmat(cfg.pll_bw_hz, n, 1);
 summary = table(case_name, qs_kvar, measured_phase_deg, vpcc_phase_deg, ...
-    mnorm_fis, pll_bw_hz, kp, ki, tail_phase_error_mean_deg, ...
-    tail_phase_error_pp_deg, tail_frequency_error_rms_hz, tail_vq_rms_v, ...
+    mnorm_fis, pll_bw_hz, ripple_vq_v, filter_hz, kp, ki, ...
+    tail_phase_error_mean_deg, tail_phase_error_pp_deg, ...
+    tail_frequency_error_rms_hz, tail_vq_rms_v, tail_vq_raw_rms_v, ...
     settling_time_ms);
 end
 
@@ -275,10 +305,11 @@ title('Variable de error del SRF--PLL', 'Interpreter','latex');
 local_style_axes();
 
 nexttile; hold on; box on;
-tail_idx = sims(1).t >= (cfg.t_end - 0.020);
 for k = 1:numel(sims)
-    plot(1e3*(sims(k).t(tail_idx) - sims(k).t(find(tail_idx, 1))), ...
-        sims(k).va(tail_idx), 'Color', c.lines(k, :), 'LineWidth', 1.0);
+    tail_idx = sims(k).t >= (cfg.t_end - 0.020);
+    t0 = sims(k).t(find(tail_idx, 1, 'first'));
+    plot(1e3*(sims(k).t(tail_idx) - t0), sims(k).va(tail_idx), ...
+        'Color', c.lines(k, :), 'LineWidth', 1.0);
 end
 grid on;
 xlabel('$t$ relativo [ms]', 'Interpreter','latex');
@@ -313,7 +344,9 @@ end
 
 function c = local_palette()
 c.lines = [0.0000 0.4470 0.7410;
+           0.3010 0.7450 0.9330;
            0.8500 0.3250 0.0980;
+           0.9290 0.6940 0.1250;
            0.4660 0.6740 0.1880];
 c.gray = [0.3500 0.3500 0.3500];
 end

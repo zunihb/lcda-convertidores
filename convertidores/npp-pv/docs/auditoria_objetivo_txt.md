@@ -52,7 +52,7 @@ En la tabla, los nombres de scripts se refieren a los archivos dentro de
 | E9 | Ganancia programada sobre region de operacion. | `analyze_npp_pv_gain_scheduling.m`, `gain_scheduling_grid.csv`, `gain_scheduling_e9.png`. | Cubierto como grilla local. |
 | E10 | Energia incremental y Lyapunov no lineal. | `analyze_npp_pv_incremental_energy.m`, `incremental_energy_summary.csv`, `incremental_energy_e10.png`. | Cubierto como prueba local; no global. |
 | E11 | Linealizacion exacta entrada-salida. | `analyze_npp_pv_exact_linearization.m`, `exact_linearization_summary.csv`, `exact_linearization_e11.png`. | Cubierto localmente; falta conmutado/saturacion. |
-| E12 | PLL nominal con marco sincronico estimado. | `analyze_npp_pv_srf_pll.m`, `srf_pll_summary.csv`, `srf_pll_e12.png`. | Cubierto como gate nominal; faltan eventos/CIGRE. |
+| E12 | PLL nominal con marco sincronico estimado. | `analyze_npp_pv_srf_pll.m`, `srf_pll_summary.csv`, `srf_pll_e12.png`. | Cubierto como gate nominal con medicion red/PCC, rizado y filtro; faltan eventos/CIGRE. |
 | E13 | MPC del conmutado como extension futura anclable. | `analyze_npp_pv_fcs_mpc_candidates.m`, `fcs_mpc_summary.csv`, `fcs_mpc_candidates.csv`, `fcs_mpc_e13.png`. | Cubierto como evaluador de un paso; no es lazo MPC cerrado. |
 | Final | Modelo unificado NPP FV + LCL + PLL + observador + control. | Manual, capitulo "Modelo unificado e integracion por capas"; `extension_validation_matrix.csv`. | Definido como arquitectura, no cerrado como simulacion total. |
 
@@ -72,7 +72,5 @@ casos no ideales:
 
 1. Mantener `stationary_core = 1`, margen de modulacion y deriva pequena de
    `v_dc1-v_dc2`.
-2. Agregar PLL con filtros de medicion sobre red/PCC, sin cambiar todavia el
-   caso nominal.
-3. Despues de esa compuerta, probar eventos no
+2. Probar eventos no
    nominales o redes CIGRE.
