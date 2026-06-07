@@ -541,13 +541,249 @@ Para cada punto conmutado se deben conservar, como minimo:
 
 El control normal con desacoplador no reemplaza el convertidor base. Se acopla
 despues de validar los puntos promedio y el conmutado. Su rol es ordenar la
-interaccion entre canales \(d\), \(q\) y rama FV antes de estudiar MPC.
+interaccion entre canales \(d\), \(q\) y rama FV antes de estudiar MPC, PLLs o
+controles predictivos.
+
+\section{Rol del desacoplador}
+
+El modelo promedio en ejes \(dq\) es multivariable: una variacion en
+\(\azul{m_r^d}\), \(\azul{m_r^q}\) o \(\azul{m_b}\) no afecta solo una salida,
+sino que tambien modifica el balance de potencia del enlace continuo y la rama
+FV. Por eso se define el control sobre las salidas
+
+\begin{equation}
+  \azul{\vect{y}} =
+  \begin{bmatrix}
+    \rojo{i_s^d} & \rojo{i_s^q} & \rojo{i_{PV}}
+  \end{bmatrix}^{T},
+  \qquad
+  \azul{\vect{m}} =
+  \begin{bmatrix}
+    \azul{m_r^d} & \azul{m_r^q} & \azul{m_b}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+Al linealizar el modelo promedio alrededor del punto capacitivo de
+\(5\ \mathrm{kVAr}\) se obtiene
+
+\begin{equation}
+  \Delta\dot{\azul{\vect{x}}}
+  =\cyan{\mat{A}}\Delta\azul{\vect{x}}
+  +\cyan{\mat{B}}\Delta\azul{\vect{m}},
+  \qquad
+  \Delta\azul{\vect{y}}
+  =\cyan{\mat{C}}\Delta\azul{\vect{x}}
+  +\cyan{\mat{D}}\Delta\azul{\vect{m}}.
+\end{equation}
+
+La matriz de transferencia desde \(\Delta\azul{\vect{m}}\) hacia
+\(\Delta\azul{\vect{y}}\) es
+
+\begin{equation}
+  \cyan{\mat{H}}(s)
+  =
+  \cyan{\mat{C}}\left(s\gris{\mat{I}}-\cyan{\mat{A}}\right)^{-1}
+  \cyan{\mat{B}}+\cyan{\mat{D}},
+\end{equation}
+
+y su ganancia estatica queda
+
+\begin{equation}
+  \cyan{\mat{H}}_0=\cyan{\mat{H}}(0)
+  =-\cyan{\mat{C}}\cyan{\mat{A}}^{-1}\cyan{\mat{B}}+\cyan{\mat{D}}.
+\end{equation}
+
+El desacoplador usado en la tarea y en el codigo del repositorio es
+
+\begin{equation}
+  \naranja{\mat{K}_d}=\cyan{\mat{H}}_0^{-1}.
+\end{equation}
+
+Con esto se impone
+\(\Delta\azul{\vect{m}}=\naranja{\mat{K}_d}\Delta\azul{\vect{y}}_r\). En baja
+frecuencia, \(\cyan{\mat{H}}_0\naranja{\mat{K}_d}\approx\gris{\mat{I}}\), por
+lo que las entradas virtuales
+\(\azul{y_r^d}\), \(\azul{y_r^q}\) y \(\azul{y_r^b}\) actuan principalmente
+sobre \(\rojo{i_s^d}\), \(\rojo{i_s^q}\) e \(\rojo{i_{PV}}\), respectivamente.
+
+\section{Matrices del punto de operacion}
+
+Para el punto de operacion capacitivo de \(5\ \mathrm{kVAr}\), el script
+\code{run\_npp\_pv\_decoupler\_control.m} obtiene
+
+\begin{equation}
+\cyan{\mat{H}}_0=
+\begin{bmatrix}
+    5.8636 & 58.4682 & 12.1970\\
+    -53.1398 & 114.0008 & -133.8175\\
+    8.2134 & 58.2290 & 20.1115
+\end{bmatrix},
+\end{equation}
+
+y, por lo tanto,
+
+\begin{equation}
+\naranja{\mat{K}_d}=
+\begin{bmatrix}
+    1.2306 & -0.0568 & -1.1244\\
+    -0.0037 & 0.0022 & 0.0167\\
+    -0.4918 & 0.0169 & 0.4607
+\end{bmatrix}.
+\end{equation}
+
+Esta matriz no debe interpretarse como un controlador completo por si sola. Es
+un mapa estatico que transforma referencias virtuales en moduladoras, y se usa
+junto con integradores diagonales.
+
+\section{Control integral y estabilidad}
+
+El controlador normal usado en el inciso de la tarea es integral y diagonal:
+
+\begin{equation}
+  \azul{C(s)}=\frac{\naranja{k_c}}{s}\gris{\mat{I}},
+  \qquad
+  \dot{\azul{\vect{y}}}_r
+  =
+  \naranja{k_c}\left(\rojo{\vect{y}_{ref}}-\azul{\vect{y}}\right).
+\end{equation}
+
+El sistema aumentado queda
+
+\begin{equation}
+\begin{bmatrix}
+  \Delta\dot{\azul{\vect{x}}}\\
+  \Delta\dot{\azul{\vect{y}}}_r
+\end{bmatrix}
+=
+\underbrace{
+\begin{bmatrix}
+  \cyan{\mat{A}} & \cyan{\mat{B}}\naranja{\mat{K}_d}\\
+  -\naranja{k_c}\cyan{\mat{C}} &
+  -\naranja{k_c}\cyan{\mat{D}}\naranja{\mat{K}_d}
+\end{bmatrix}}_{\cyan{\mat{A}_{cl}}(\naranja{k_c})}
+\begin{bmatrix}
+  \Delta\azul{\vect{x}}\\
+  \Delta\azul{\vect{y}}_r
+\end{bmatrix}.
+\end{equation}
+
+Como en este modelo las salidas controladas son estados, normalmente
+\(\cyan{\mat{D}}=\gris{\mat{0}}\), pero el codigo conserva el termino general
+para mantener la formulacion robusta.
+
+La estabilidad local se verifica con el criterio de Lyapunov para sistemas
+lineales. Si existe una matriz \(\morado{\mat{P}}=\morado{\mat{P}}^T>0\) tal que
+
+\begin{equation}
+  \cyan{\mat{A}_{cl}}^T\morado{\mat{P}}
+  +\morado{\mat{P}}\cyan{\mat{A}_{cl}}
+  =-\gris{\mat{I}},
+\end{equation}
+
+entonces \(\morado{\dot{V}}<0\) para
+\(\morado{V}(\morado{\vect{z}})=\morado{\vect{z}}^T\morado{\mat{P}}\morado{\vect{z}}\)
+y el punto linealizado es localmente asintoticamente estable. Para encontrar
+la frontera se barre
+
+\begin{equation}
+  \morado{\alpha}(\naranja{k_c})
+  =
+  \max_i \operatorname{Re}
+  \left\{
+    \morado{\lambda_i}\left(\cyan{\mat{A}_{cl}}(\naranja{k_c})\right)
+  \right\}.
+\end{equation}
+
+El cruce marginal entrega
+
+\begin{equation}
+  \boxed{\naranja{k_{cr}}=116.398},
+  \qquad
+  \boxed{\frac{3}{4}\naranja{k_{cr}}=87.2982}.
+\end{equation}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{decoupler_kcrit_poles.png}
+  \caption{Barrido de \(\morado{\alpha}(\naranja{k_c})\) y mapa de polos para determinar \(\naranja{k_{cr}}\).}
+  \label{fig:decoupler-kcrit}
+\end{figure}
+
+\section{Simulacion del inciso}
+
+La simulacion parte exactamente en estado estacionario en el punto de
+\(5\ \mathrm{kVAr}\). En \(t=20\ \mathrm{ms}\) las referencias cambian como
+escalon hacia el punto de \(2\ \mathrm{kVAr}\):
+
+\begin{equation}
+  \rojo{\vect{y}_{ref,1}}=
+  \begin{bmatrix}
+    0 & -13.1216 & 0.8388
+  \end{bmatrix}^{T},
+  \qquad
+  \rojo{\vect{y}_{ref,2}}=
+  \begin{bmatrix}
+    0 & -5.2486 & 0.6323
+  \end{bmatrix}^{T}.
+\end{equation}
+
+La condicion inicial del integrador se fija con
+
+\begin{equation}
+  \azul{\vect{y}_r}(0)=\naranja{\mat{K}_d}^{-1}\azul{\vect{m}_1},
+\end{equation}
+
+de modo que \(\azul{\vect{m}}(0)=\azul{\vect{m}_1}\) y el sistema no presenta
+un transitorio artificial al inicio.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.98\textwidth]{decoupler_response_075_kcrit.png}
-  \caption{Respuesta del control normal con desacoplador en el punto estable \(k_c=3k_{cr}/4\).}
+  \caption{Respuesta con desacoplador para \(\naranja{k_c}=3\naranja{k_{cr}}/4\).}
 \end{figure}
+
+Para \(\naranja{k_c}=3\naranja{k_{cr}}/4\), las oscilaciones decaen y el
+sistema converge al nuevo punto de operacion. La corriente
+\(\rojo{i_s^q}\) cambia desde \(-13.1216\ \mathrm{A}\) hasta
+\(-5.2486\ \mathrm{A}\), reduciendo la compensacion capacitiva de
+\(5\ \mathrm{kVAr}\) a \(2\ \mathrm{kVAr}\). Al mismo tiempo,
+\(\rojo{i_s^d}\) vuelve a cero y \(\naranja{p_s}\) retorna a su valor
+estacionario nulo.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{decoupler_response_100_kcrit.png}
+  \caption{Respuesta con desacoplador en la frontera \(\naranja{k_c}=\naranja{k_{cr}}\).}
+\end{figure}
+
+Con \(\naranja{k_c}=\naranja{k_{cr}}\), el sistema queda oscilando
+permanentemente. Esto coincide con el analisis de polos: la condicion estricta
+de Lyapunov se pierde porque aparece un par de polos sobre el eje imaginario.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{decoupler_comparison_with_without.png}
+  \caption{Comparacion entre control con desacoplador y sin desacoplador para \(\naranja{k_c}=3\naranja{k_{cr}}/4\).}
+\end{figure}
+
+La comparacion muestra que \(\naranja{\mat{K}_d}\) reduce la interaccion
+estatica entre canales y ordena la respuesta de las corrientes de red. Sin
+desacoplador, los canales se excitan entre si con mayor fuerza. Con
+desacoplador, el seguimiento es mas limpio, aunque siguen existiendo
+oscilaciones dinamicas porque el desacoplo fue calculado a frecuencia cero.
+
+\section{Como ejecutar el modulo}
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecucion del inciso de desacoplador.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/control/decoupler')
+run_npp_pv_decoupler_control
+\end{lstlisting}
+
+El script calcula los puntos de operacion, linealiza el modelo promedio,
+construye \(\cyan{\mat{H}}_0\), calcula \(\naranja{\mat{K}_d}\), estima
+\(\naranja{k_{cr}}\) y exporta las figuras del inciso. Este modulo debe quedar
+separado del benchmark conmutado: primero se valida el convertidor, luego se
+acopla el control normal.
 
 \chapter{Criterio de aceptacion}
 
