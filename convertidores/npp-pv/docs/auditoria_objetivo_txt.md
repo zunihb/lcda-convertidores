@@ -53,6 +53,8 @@ En la tabla, los nombres de scripts se refieren a los archivos dentro de
 | E10 | Energia incremental y Lyapunov no lineal. | `analyze_npp_pv_incremental_energy.m`, `incremental_energy_summary.csv`, `incremental_energy_e10.png`. | Cubierto como prueba local; no global. |
 | E11 | Linealizacion exacta entrada-salida. | `analyze_npp_pv_exact_linearization.m`, `exact_linearization_summary.csv`, `exact_linearization_e11.png`. | Cubierto localmente; falta conmutado/saturacion. |
 | E12 | PLL nominal con marco sincronico estimado. | `analyze_npp_pv_srf_pll.m`, `srf_pll_summary.csv`, `srf_pll_e12.png`. | Cubierto como gate nominal con medicion red/PCC, rizado y filtro; faltan eventos/CIGRE. |
+| E12-IF | Preparar acople comun de PLL/control. | `lcda_npp_pv_make_angle_source.m`, `lcda_npp_pv_eval_angle_source.m`, `analyze_npp_pv_pll_interface.m`, `pll_interface_contract.csv`. | Cubierto como contrato de acople `theta_ctrl`/`omega_ctrl`; falta conectarlo al control cerrado. |
+| E12-PLLCAT | Dejar otros PLLs en GitHub y acoplables al convertidor. | `pll_catalog/lcda_pll_rpll_discrete.m`, `pll_catalog/lcda_pll_dsogi_fll_discrete.m`, `analyze_npp_pv_pll_catalog_coupling.m`, `pll_catalog_coupling_summary.csv`. | Cubierto con `RPLL` y `DSOGI-FLL` discretos a `Ts_pll=20 us`; faltan DDSRF, FFDSOGI, DSOGI+RC, Perez-RWF y eventos. |
 | E13 | MPC del conmutado como extension futura anclable. | `analyze_npp_pv_fcs_mpc_candidates.m`, `fcs_mpc_summary.csv`, `fcs_mpc_candidates.csv`, `fcs_mpc_e13.png`. | Cubierto como evaluador de un paso; no es lazo MPC cerrado. |
 | Final | Modelo unificado NPP FV + LCL + PLL + observador + control. | Manual, capitulo "Modelo unificado e integracion por capas"; `extension_validation_matrix.csv`. | Definido como arquitectura, no cerrado como simulacion total. |
 
@@ -64,13 +66,18 @@ En la tabla, los nombres de scripts se refieren a los archivos dentro de
 - No presentar E13 como MPC cerrado; por ahora es un evaluador de candidatos.
 - No concluir sobre PLLs con senales no estacionarias o con puntos de operacion
   distintos entre promedio y conmutado.
+- No presentar el contrato `pll_out` como prueba de desempeno robusto; solo es el
+  puerto comun. Los PLLs del catalogo son bloques acoplables iniciales.
 
 ## Siguiente paso recomendado
 
-El siguiente avance natural es subir desde el conmutado cerrado LCL nominal a
-casos no ideales:
+El siguiente avance natural es acoplar el control al contrato angular usando uno
+de los PLLs del catalogo, y despues subir desde el conmutado cerrado LCL nominal
+a casos no ideales:
 
-1. Mantener `stationary_core = 1`, margen de modulacion y deriva pequena de
+1. Mantener `theta_ctrl` para Park/modulacion y `omega_ctrl` para desacoplo
+   cruzado del control.
+2. Mantener `stationary_core = 1`, margen de modulacion y deriva pequena de
    `v_dc1-v_dc2`.
-2. Probar eventos no
+3. Probar eventos no
    nominales o redes CIGRE.

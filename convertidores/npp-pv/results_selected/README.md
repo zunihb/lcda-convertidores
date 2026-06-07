@@ -58,6 +58,10 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   modulación.
 - `csv/srf_pll_summary.csv`: resumen E12 de SRF-PLL nominal midiendo red, PCC
   promedio, PCC con rizado y medición filtrada.
+- `csv/pll_interface_contract.csv`: contrato liviano entre PLL y control; valida
+  que `oracle` y una traza externa `pll_out` entregan fase/frecuencia acoplables.
+- `csv/pll_catalog_coupling_summary.csv`: acople nominal de `RPLL` y
+  `DSOGI-FLL` discretos, con `Ts_pll = 20 us`, al contrato comun `pll_out`.
 - `csv/fcs_mpc_summary.csv`: resumen E13 del mejor candidato FCS-MPC de un
   paso para el conmutado nominal.
 - `csv/fcs_mpc_candidates.csv`: tabla E13 con los 54 candidatos NPP+boost,

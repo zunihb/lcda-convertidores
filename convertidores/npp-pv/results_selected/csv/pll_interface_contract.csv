@@ -1,0 +1,3 @@
+source_tag,mode,interface_version,requires_theta_ctrl,requires_omega_ctrl,control_dq_ready,modulation_ready,theta_tail_rms_deg,freq_tail_rms_hz
+oracle_grid,oracle,lcda-angle-source-v1,1,1,1,1,0,0
+external_pll_trace,pll_out,lcda-angle-source-v1,1,1,1,1,1.38852978811349,0.0564276492686881

@@ -2105,6 +2105,82 @@ caso \emph{PCC con rizado} deja
 500 Hz. Esta compuerta sigue siendo nominal: no introduce todavía desbalances,
 red CIGRE ni eventos.
 
+\section{Puerto común y catálogo inicial de PLLs}
+
+Para que el convertidor no quede amarrado a un único sincronizador, se fija un
+contrato común \code{pll\_out}. Cualquier PLL externo debe entregar
+
+\begin{equation}
+  \code{pll\_out}
+  =
+  \left\{
+  t,\,
+  \morado{\hat{\theta}}(t),\,
+  \morado{\hat{\omega}}(t),\,
+  \text{meta}
+  \right\}.
+\end{equation}
+
+Con esa traza se construye una fuente angular para el convertidor:
+
+\begin{equation}
+  \left(
+  \morado{\theta_{grid}},
+  \morado{\omega_{grid}}
+  \right)
+  \quad\text{y}\quad
+  \left(
+  \morado{\theta_{ctrl}},
+  \morado{\omega_{ctrl}}
+  \right).
+\end{equation}
+
+El primer par describe la red física o el escenario. El segundo par es el que ve
+el control. En condición ideal,
+\(\morado{\theta_{ctrl}}=\morado{\theta_{grid}}\) y
+\(\morado{\omega_{ctrl}}=\morado{\omega_{grid}}\). Con una traza externa, el
+control usa \(\morado{\theta_{ctrl}}\) para las transformaciones \(abc/dq\) y la
+modulación, y usa \(\morado{\omega_{ctrl}}\) en los términos de desacoplo
+cruzado:
+
+\begin{equation}
+  \verde{v_d^{ff}}
+  =
+  \cyan{R}\rojo{i_d}
+  -
+  \morado{\omega_{ctrl}}\cyan{L}\rojo{i_q},
+  \qquad
+  \verde{v_q^{ff}}
+  =
+  \cyan{R}\rojo{i_q}
+  +
+  \morado{\omega_{ctrl}}\cyan{L}\rojo{i_d}.
+\end{equation}
+
+\begin{lstlisting}[style=matlabstyle,caption={Verificación del contrato PLL/control.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/pll_supervisor')
+analyze_npp_pv_pll_interface
+\end{lstlisting}
+
+Además del SRF--PLL nominal, el repositorio deja dos PLLs discretos acoplables en
+la carpeta de catálogo de PLLs: \code{RPLL} y \code{DSOGI-FLL}. Ambos usan
+\(\morado{T_{s,PLL}}=20\,\mu\mathrm{s}\), exportan \code{pll\_out} y se conectan
+al mismo contrato angular:
+
+\begin{lstlisting}[style=matlabstyle,caption={Acople nominal de dos PLLs del catálogo.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/pll_catalog')
+analyze_npp_pv_pll_catalog_coupling
+\end{lstlisting}
+
+Las métricas exportadas usan la convención \emph{referencia menos estimado} para
+comparar error angular y error de frecuencia. En la corrida nominal seleccionada,
+\code{RPLL} queda con error angular de cola \(0.0018^\circ\) y error de
+frecuencia \(0.11\,\mathrm{Hz}\); \code{DSOGI-FLL} queda con error angular
+\(0.268^\circ\) y error de frecuencia \(0.00070\,\mathrm{Hz}\). Esta comparación
+solo demuestra acople e higiene de señal en el caso balanceado; no reemplaza
+todavía la validación con eventos, desbalance, CIGRE ni las familias DDSRF,
+FFDSOGI, DSOGI+RC o Pérez--RWF.
+
 \chapter{E13: Control predictivo del conmutado}
 
 Esta extensión se deja como módulo anclable al convertidor normal. En esta
