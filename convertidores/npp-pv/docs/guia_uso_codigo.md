@@ -38,15 +38,29 @@ La defensa corta es:
 5. Las figuras se toman al final de la corrida para mostrar regimen, no
    arranque.
 
-## 4. Extensiones
+## 4. Control normal con desacoplador
+
+El control normal con desacoplador esta separado del benchmark:
+
+```matlab
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/control/decoupler')
+run_npp_pv_decoupler_control
+```
+
+Este modulo no reemplaza el convertidor base. Sirve para estudiar el modelo
+promedio en `dq`, el acoplamiento entre canales y la mejora que entrega el
+desacoplador antes de pasar a extensiones mas exigentes.
+
+## 5. Extensiones
 
 Las extensiones deben respetar el orden:
 
 1. Convertidor NPP FV base.
-2. Control predictivo/MPC.
-3. Supervisor `abc`.
-4. PLLs y ventana adaptativa.
-5. Estudios de corrientes desbalanceadas.
+2. Control normal con desacoplador.
+3. Control predictivo/MPC como extension futura.
+4. Supervisor `abc`.
+5. PLLs, filtros y ventana adaptativa.
+6. Estudios de caso nominal, y luego corrientes desbalanceadas.
 
 Cada extension debe mantener su propia carpeta de salida y no sobrescribir las
 figuras del convertidor base.

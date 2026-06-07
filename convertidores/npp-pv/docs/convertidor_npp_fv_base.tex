@@ -1,0 +1,148 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\title{Convertidor NPP FV base}
+\author{Laboratorio de Control Digital Aplicado}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Objetivo del modulo}
+
+Este documento fija el convertidor trifasico NPP con panel fotovoltaico que se
+usa como base funcional del repositorio \texttt{LCDA\_Convertidores}. El punto
+central es separar el convertidor normal de las extensiones: primero se valida
+el modelo NPP FV, luego se conectan modulos de control, PLLs, filtros o MPC.
+
+El MPC no es el caso base. Queda definido como una extension futura que debe
+anclarse al mismo nucleo validado.
+
+\section{Estados del modelo}
+
+El modelo conmutado usa el vector de estados
+\[
+  \bm{x} =
+  \begin{bmatrix}
+    i_a & i_b & i_c & v_{dc,1} & v_{dc,2} & i_{PV}
+  \end{bmatrix}^{T}.
+\]
+Las corrientes \(i_a,i_b,i_c\) corresponden al lado AC. Las tensiones
+\(v_{dc,1}\) y \(v_{dc,2}\) representan el enlace DC partido del NPP, mientras
+que \(i_{PV}\) modela la corriente de la rama fotovoltaica.
+
+\section{Panel fotovoltaico}
+
+El panel se representa mediante una curva no lineal de tension en funcion de la
+corriente:
+\[
+  v_{PV}(i_{PV}) =
+  V_{PV,\max} + k_{PV}\ln\left(1-\frac{i_{PV}}{I_{PV,\max}}\right).
+\]
+Asi, la rama DC no queda reducida a una fuente ideal fija. La potencia
+fotovoltaica instantanea se calcula como
+\[
+  p_{PV}(t)=v_{PV}(t)i_{PV}(t).
+\]
+
+\section{Rama AC y estados de conmutacion}
+
+Si \(\bm{s}_{rp}\) y \(\bm{s}_{rn}\) representan las decisiones de los
+interruptores superior e inferior, el voltaje interno antes de eliminar modo
+comun se escribe como
+\[
+  \bm{v}_{p} =
+  \bm{s}_{rp}v_{dc,1} - \bm{s}_{rn}v_{dc,2}.
+\]
+El voltaje fase-neutro efectivo para un sistema de tres hilos se obtiene con
+\[
+  \bm{v}_{r} =
+  \frac{1}{3}
+  \begin{bmatrix}
+     2 & -1 & -1\\
+    -1 &  2 & -1\\
+    -1 & -1 &  2
+  \end{bmatrix}
+  \bm{v}_{p}.
+\]
+La dinamica de corrientes queda
+\[
+  \frac{d\bm{i}_{abc}}{dt}
+  =
+  \frac{\bm{v}_{r}-R_s\bm{i}_{abc}-\bm{v}_{s,abc}}{L_s}.
+\]
+
+\section{Enlace DC partido}
+
+Las corrientes que entran a cada rama del enlace se calculan desde las
+corrientes de fase y los estados de conmutacion:
+\[
+  i_{dcp} = \bm{s}_{rp}^{T}\bm{i}_{abc}, \qquad
+  i_{dcn} = \bm{s}_{rn}^{T}\bm{i}_{abc}.
+\]
+Con \(C_f=2C_{dc}\), las dinamicas del enlace se expresan como
+\[
+  \dot v_{dc,1} =
+  \frac{i_D-i_{dcp}-v_{dc,1}/(R_{dc}/2)}{C_f},
+  \qquad
+  \dot v_{dc,2} =
+  \frac{i_D-i_{dcn}-v_{dc,2}/(R_{dc}/2)}{C_f}.
+\]
+La corriente \(i_D\) depende del estado de la rama boost.
+
+\section{Contrato para modulos acoplables}
+
+Todo modulo nuevo debe conectarse sin romper la compuerta de sanidad del
+convertidor base. La Tabla~\ref{tab:modulos} resume el contrato inicial.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lll}
+\toprule
+Modulo & Estado & Regla de acoplamiento \\
+\midrule
+Control con desacoplador & Disponible & Usa modelo promedio \(dq\) y salidas propias. \\
+MPC & Futuro & Debe partir desde el benchmark base validado. \\
+PLL/supervisor & Futuro & Debe declarar senales medidas y filtradas. \\
+Filtro LCL/LSL & Futuro & Debe separar corrientes de convertidor y red. \\
+Estudios de perturbacion & Futuro & Parten por caso nominal antes de desbalances. \\
+\bottomrule
+\end{tabular}
+\caption{Modulos acoplables al convertidor NPP FV base.}
+\label{tab:modulos}
+\end{table}
+
+\section{Criterio de aceptacion}
+
+Antes de analizar control, PLLs o filtros, el benchmark conmutado debe mostrar
+en la ventana final:
+\begin{itemize}
+  \item enlace DC acotado y sin deriva lenta dominante;
+  \item potencia FV y potencia procesada con textura pulsante compatible con PWM;
+  \item corrientes de rama DC pulsantes;
+  \item voltajes AC del convertidor consistentes con los estados de conmutacion;
+  \item variables FV dentro de rango fisico.
+\end{itemize}
+
+La lectura importante no es suavizar todas las senales. Para este convertidor,
+la potencia instantanea y las corrientes de rama deben conservar una textura
+pulsante normal del conmutado.
+
+\section{Uso recomendado}
+
+La primera corrida debe ser siempre el benchmark base:
+\[
+  \texttt{run\_lcda\_npp\_pv\_base\_benchmark}
+\]
+Luego puede ejecutarse el modulo de control normal con desacoplador:
+\[
+  \texttt{run\_npp\_pv\_decoupler\_control}.
+\]
+Solo despues conviene conectar MPC, PLLs, filtros LCL/LSL o estudios de
+desbalance.
+
+\end{document}

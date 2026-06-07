@@ -1,9 +1,11 @@
 # Modulo NPP FV
 
-Modulo base del repositorio LCDA Convertidores para un convertidor trifasico NPP con panel fotovoltaico. El foco inicial de este
-paquete es el convertidor: modelo promedio, modelo conmutado, panel FV, enlace
-DC partido y senales de verificacion. El control predictivo, los PLLs y los
-casos de corrientes desbalanceadas se tratan como extensiones sobre esta base.
+Modulo base del repositorio LCDA Convertidores para un convertidor trifasico
+NPP con panel fotovoltaico. El foco inicial de este paquete es el convertidor
+normal: modelo promedio, modelo conmutado, panel FV, enlace DC partido y
+senales de verificacion. El control normal con desacoplador se deja como modulo
+acoplable; el MPC, los PLLs, filtros y casos de corrientes desbalanceadas se
+tratan como extensiones sobre esta base.
 
 ## Alcance
 
@@ -12,7 +14,9 @@ Este paquete busca dejar disponible un punto de partida reproducible para:
 - estudiar el convertidor NPP FV en modelo promedio y conmutado;
 - verificar que el conmutado reproduce pulsos de rama DC, potencia instantanea
   pulsante, voltajes del convertidor y variables FV;
-- extender luego el banco hacia MPC, supervisor `abc`, PLLs y desbalances;
+- conectar un control normal con desacoplador sin tocar el benchmark base;
+- extender luego el banco hacia MPC, supervisor `abc`, PLLs, filtros y
+  desbalances;
 - documentar el modelo de forma suficientemente clara para defenderlo y
   reutilizarlo en el laboratorio.
 
@@ -26,14 +30,19 @@ Los artefactos completos se respaldan fuera de Git y se registran en
 ```text
 docs/
   convertidor_npp_fv.tex        Documento tecnico del modelo base.
+  convertidor_npp_fv_base.tex   Documento standalone para renderizar PDF.
   guia_uso_codigo.md            Guia corta para correr y defender el codigo.
 matlab/
   converter/                    Nucleo NPP FV promedio/conmutado.
+  control/
+    decoupler/                  Control normal MIMO con desacoplador estatico.
   extensions/
-    mpc/                        Extension futura: control predictivo.
+    mpc/                        Extension futura: control predictivo anclable.
     pll_supervisor/             Extension futura: PLL y supervisor abc.
   studies/
     unbalanced_currents/        Extension futura: caso de desbalance.
+references/
+  coursework/                   PDF de referencia usado para contrastar modelo.
 results_selected/
   csv/                          Tablas livianas seleccionadas.
   figures/                      Figuras finales seleccionadas.
@@ -58,6 +67,19 @@ La corrida genera una carpeta local `outputs/base_converter_benchmark/` con:
 - figura compacta FV--DC;
 - voltajes AC del convertidor.
 
+## Control normal con desacoplador
+
+El modulo de control con desacoplador queda separado del nucleo:
+
+```matlab
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/control/decoupler')
+run_npp_pv_decoupler_control
+```
+
+Este script trabaja con el modelo promedio en ejes `dq`, calcula un
+desacoplador estatico y compara la respuesta con y sin desacoplo. Su rol en el
+repositorio es entregar un control normal reutilizable antes de subir a MPC.
+
 ## Criterio de aceptacion
 
 El convertidor base se considera util para extensiones si, en la ventana final
@@ -69,8 +91,27 @@ de simulacion, se observan:
 - voltajes AC del convertidor consistentes con los estados de conmutacion;
 - variables FV dentro de rango fisico.
 
-Si esta compuerta falla, no se debe usar el modelo para concluir sobre MPC,
-PLLs o corrientes desbalanceadas.
+Si esta compuerta falla, no se debe usar el modelo para concluir sobre control
+con desacoplador, MPC, PLLs, filtros o corrientes desbalanceadas.
+
+## Figuras recomendadas
+
+Para una revision rapida en GitHub, partir por estas dos figuras:
+
+![Resumen nominal del convertidor NPP FV conmutado](results_selected/figures/base_compact_last20ms.png)
+
+`base_compact_last20ms.png` es la figura principal del convertidor base: en una
+sola ventana muestra moduladoras, estados NPP, corrientes AC, corrientes de
+rama DC, rama FV-boost y potencias instantaneas. Es la primera compuerta visual
+para confirmar que el caso nominal esta en regimen y que las senales pulsantes
+tienen sentido fisico.
+
+![Respuesta del control normal con desacoplador](results_selected/figures/decoupler_response_075_kcrit.png)
+
+`decoupler_response_075_kcrit.png` es la figura principal del control normal:
+muestra el cambio de referencia a 20 ms con \(k_c=3/4 k_{cr}\), incluyendo
+moduladoras, salidas del integrador, corrientes controladas, enlace DC,
+variables FV, potencia y reactiva.
 
 ## Relacion con la memoria
 

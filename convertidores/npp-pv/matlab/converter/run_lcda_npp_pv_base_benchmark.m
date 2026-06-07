@@ -106,7 +106,7 @@ eq5 = hypot(Md, Mq) - target_norm_dq;
 F = [eq1; eq2; eq3; eq4; eq5];
 end
 
-function x0 = local_initial_state(op, cfg)
+function x0 = local_initial_state(op, ~)
 k_inv = sqrt(2/3);
 theta0 = 0;
 ia0 = k_inv*(op.Isd*sin(theta0) + op.Isq*cos(theta0));
@@ -445,6 +445,10 @@ end
 
 function local_export(fig, path_out)
 drawnow limitrate;
+axes_list = findall(fig, 'Type', 'axes');
+for idx = 1:numel(axes_list)
+    axes_list(idx).Toolbar.Visible = 'off';
+end
 exportgraphics(fig, path_out, 'Resolution', 220);
 end
 
