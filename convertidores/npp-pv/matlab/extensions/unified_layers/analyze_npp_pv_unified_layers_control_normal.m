@@ -409,36 +409,6 @@ for k = 1:numel(sims)
     ref = (cfg.Vsq*data.sim.yref(:, 1) - cfg.Vsd*data.sim.yref(:, 2))/1e3;
     plot(data.sim.t*1e3, ref, '--', 'Color', c(k).reference, 'LineWidth', 1.0);
 end
-
-function fig = local_plot_modulation_sweep(sweep, cases, cfg)
-c = local_palette();
-fig = figure('Name','Rango real por modulacion', 'Color','w', ...
-    'Position',[90 90 1100 620]);
-hold on; grid on; box on;
-plot(sweep.qs_kvar, sweep.mnorm_fis, 'Color',[0.1 0.1 0.1], ...
-    'LineWidth',1.5);
-yline(cfg.m_fis_max, ':', 'Color',[0.6 0.0 0.0], 'LineWidth',1.6);
-for k = 1:numel(cases)
-    xline(cases(k).qs_initial/1e3, '--', 'Color', c(k).power, ...
-        'LineWidth',1.2);
-    xline(cases(k).qs_final/1e3, '-', 'Color', c(k).power, ...
-        'LineWidth',1.2);
-end
-feas = sweep.feasible;
-if any(feas)
-    qmin = min(sweep.qs_kvar(feas));
-    qmax = max(sweep.qs_kvar(feas));
-    patch([qmin qmax qmax qmin], [0 0 cfg.m_fis_max cfg.m_fis_max], ...
-        [0.85 0.95 0.88], 'FaceAlpha',0.35, 'EdgeColor','none');
-    uistack(findobj(gca,'Type','patch'), 'bottom');
-end
-xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
-ylabel('$\sqrt{2/3}\|m_r^{dq}\|$', 'Interpreter','latex');
-title('Rango real de operacion por capacidad de modulacion');
-legend('modulacion requerida','limite $2/\sqrt{3}$', ...
-    'puntos inicial/final', 'Interpreter','latex', 'Location','best');
-local_style_axes();
-end
 xline(cfg.t_step*1e3, ':k', 'HandleVisibility','off');
 ylabel('$q_s$ [kVAr]', 'Interpreter','latex');
 xlabel('t [ms]');
@@ -488,6 +458,36 @@ local_style_axes();
 
 sgtitle('NPP FV + LCL: modelo unificado con control normal', ...
     'FontWeight','bold');
+end
+
+function fig = local_plot_modulation_sweep(sweep, cases, cfg)
+c = local_palette();
+fig = figure('Name','Rango real por modulacion', 'Color','w', ...
+    'Position',[90 90 1100 620]);
+hold on; grid on; box on;
+feas = sweep.feasible;
+if any(feas)
+    qmin = min(sweep.qs_kvar(feas));
+    qmax = max(sweep.qs_kvar(feas));
+    patch([qmin qmax qmax qmin], [0 0 cfg.m_fis_max cfg.m_fis_max], ...
+        [0.85 0.95 0.88], 'FaceAlpha',0.35, 'EdgeColor','none', ...
+        'HandleVisibility','off');
+end
+plot(sweep.qs_kvar, sweep.mnorm_fis, 'Color',[0.1 0.1 0.1], ...
+    'LineWidth',1.5);
+yline(cfg.m_fis_max, ':', 'Color',[0.6 0.0 0.0], 'LineWidth',1.6);
+for k = 1:numel(cases)
+    xline(cases(k).qs_initial/1e3, '--', 'Color', c(k).power, ...
+        'LineWidth',1.2, 'HandleVisibility','off');
+    xline(cases(k).qs_final/1e3, '-', 'Color', c(k).power, ...
+        'LineWidth',1.2, 'HandleVisibility','off');
+end
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+ylabel('$\sqrt{2/3}\|m_r^{dq}\|$', 'Interpreter','latex');
+title('Rango real de operacion por capacidad de modulacion');
+legend('modulacion requerida','limite $2/\sqrt{3}$', ...
+    'Interpreter','latex', 'Location','best');
+local_style_axes();
 end
 
 function [ipv, vpv] = local_panel_point_from_power(p_req, cfg)
