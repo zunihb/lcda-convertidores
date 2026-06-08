@@ -138,16 +138,25 @@ apoyado por panel fotovoltaico. La idea es que cualquier estudiante del
 laboratorio pueda entrar al repositorio, ejecutar un caso nominal y reconocer
 las mismas señales en el mismo orden.
 
-El paquete se organiza en cuatro niveles:
+El paquete se organiza como una ruta comparativa por capas. Primero se valida
+el convertidor sin LCL; luego se repite el análisis con LCL, separando
+\(\rojo{\vect{i}_r}\), \(\rojo{\vect{i}_g}\) y
+\(\verde{\vect{v}_{pcc}}\); finalmente se acopla el SRF--PLL nominal a las
+señales disponibles de cada ruta. En todas las capas se conserva la misma
+compuerta de operación física.
+
+La ruta mínima de lectura es:
 
 \begin{enumerate}
-  \item modelo promedio del compensador;
-  \item modelo conmutado NPP FV;
-  \item modelo NPP FV con filtro LCL;
-  \item extensiones de esta entrega: control normal, desacoplador y PLLs
-  acoplables;
-  \item extensiones futuras: casos no nominales, CIGRE, supervisor y control
-  predictivo.
+  \item ruta sin LCL: promedio base, conmutado base, linealización, MIMO,
+  desacoplador aumentado y Lyapunov local;
+  \item ruta con LCL: promedio LCL, conmutado LCL, separación
+  \(\rojo{\vect{i}_r}/\rojo{\vect{i}_g}/\verde{\vect{v}_{pcc}}\),
+  desacoplador LCL promedio/conmutado y aumentado de once estados;
+  \item ruta SRF--PLL: medición de red en el caso sin LCL y comparación
+  red/PCC en el caso con LCL;
+  \item extensiones futuras: discretización completa, retardos digitales,
+  saturación dura, casos no nominales, CIGRE y supervisor.
 \end{enumerate}
 
 El caso base es nominal: red balanceada, corrientes balanceadas y compensación
@@ -165,7 +174,7 @@ Cada nuevo punto de operación debe seguir el mismo orden de validación:
   \item ejecutar después el modelo conmutado con las mismas referencias;
   \item tomar las figuras solo desde la ventana final en régimen;
   \item si el caso incluye LCL, separar \(\vect{i}_g\), \(\vect{i}_r\) y
-  \(\vect{v}_{pcc}\) antes de acoplar control, PLL o MPC.
+  \(\vect{v}_{pcc}\) antes de acoplar control o PLL.
 \end{enumerate}
 
 Para el caso balanceado no es necesario repetir todas las fases en cada figura.
@@ -174,6 +183,60 @@ confirma estacionariedad y el caso se declara como nominal balanceado. En esta
 versión los puntos de comparación principales son \(q_s=5\,\mathrm{kVAr}\)
 capacitivo e inductivo; los casos de máxima modulación se reservan para
 barridos de factibilidad, no para la figura base.
+
+\section{Dominio físico de validez}
+
+Todo análisis de control, linealización, Lyapunov, PLL o discretización se
+interpreta únicamente dentro de la región físicamente admisible del convertidor.
+Para esta versión nominal, la compuerta se resume como
+
+\begin{equation}
+  \Omega_{op}=
+  \left\{
+  (\naranja{p_s},\naranja{q_s},\verde{v_{dc}};
+  \rojo{i_{PV}},\azul{m_b},\azul{\vect{m}}):
+  0<\rojo{i_{PV}}<\cyan{I_{PV,\max}},
+  \quad
+  0\le\azul{m_b}\le1,
+  \quad
+  \azul{\|\vect{m}\|_{\mathrm{fis}}}\le\frac{2}{\sqrt{3}}
+  \right\}.
+\end{equation}
+
+La región de diseño de control se toma como subconjunto de
+\(\Omega_{op}\). Por eso los puntos \(q_s=\pm5\,\mathrm{kVAr}\) y
+\(q_s=\pm2\,\mathrm{kVAr}\) se usan como comparación nominal, mientras que el
+borde de modulación se usa solo para declarar hasta dónde el convertidor puede
+operar sin pedir una moduladora físicamente imposible.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.17\textwidth}p{0.30\textwidth}p{0.38\textwidth}@{}}
+\toprule
+Ruta & Señales principales & Compuerta antes de avanzar \\
+\midrule
+Sin LCL &
+\(\rojo{\vect{i}_s}\), \(\verde{\vect{v}_s}\),
+\(\verde{v_{dc}}\), \(\rojo{i_{PV}}\) &
+Promedio y conmutado en régimen, modulación bajo \(2/\sqrt{3}\), polos locales
+Hurwitz y Lyapunov local del aumentado. \\
+Con LCL &
+\(\rojo{\vect{i}_r}\), \(\rojo{\vect{i}_g}\),
+\(\verde{\vect{v}_{pcc}}\), \(\verde{v_{dc}}\) &
+Separación red/convertidor/PCC, LCL promedio y conmutado estacionarios,
+desacoplador LCL dentro de modulación y aumentado de once estados estable. \\
+SRF--PLL &
+\(\morado{\hat{\theta}}\), \(\morado{\hat{\omega}}\),
+\(\verde{v_q^{\hat{\theta}}}\) &
+Error definido como referencia menos estimado; medición de red para la ruta sin
+LCL y comparación red/PCC para la ruta con LCL, sin eventos ni desbalance. \\
+\bottomrule
+\end{tabular}
+\caption{Matriz narrativa usada en el manual: cada ruta debe cerrar promedio,
+conmutado, estabilidad local y lectura de límite antes de subir de complejidad.}
+\label{tab:route-matrix}
+\end{table}
 
 \section{Archivos principales}
 
@@ -627,8 +690,8 @@ Para cada punto conmutado se deben conservar, como mínimo:
 
 El control normal con desacoplador no reemplaza el convertidor base. Se acopla
 despues de validar los puntos promedio y el conmutado. Su rol es ordenar la
-interaccion entre canales \(d\), \(q\) y rama FV antes de estudiar MPC, PLLs o
-controles predictivos.
+interaccion entre canales \(d\), \(q\) y rama FV antes de estudiar PLLs,
+retardos digitales o casos no ideales.
 
 \section{Rol del desacoplador}
 
@@ -1032,34 +1095,84 @@ capacitivo, inyección de tercer armónico y marca \code{stationary\_core=true}.
 Ese archivo es la evidencia mínima que debe revisarse antes de reutilizar las
 figuras del capítulo conmutado.
 
-\part{Extensiones de modelado, análisis multivariable y control no lineal}
+\section{Lectura comparativa de rutas}
 
-La segunda parte del manual se organiza como un árbol de extensiones. El tronco
-es el convertidor nominal ya validado: modelo promedio, conmutado, LCL y
-desacoplador simple. Cada extensión debe conservar las figuras estándar y
-declarar qué estado agrega, qué señal mide y qué supuesto nuevo introduce.
+La Tabla~\ref{tab:route-acceptance-summary} resume cómo se debe leer la
+evidencia seleccionada. La comparación no busca decidir que una ruta reemplaza
+a la otra: la ruta sin LCL fija el comportamiento mínimo del convertidor, la
+ruta con LCL agrega señales físicas separadas para control y PLL, y la ruta
+SRF--PLL solo valida sincronización nominal balanceada.
 
 \begin{table}[H]
 \centering
 \small
-\begin{tabular}{@{}p{0.12\textwidth}p{0.50\textwidth}p{0.24\textwidth}@{}}
+\begin{tabular}{@{}p{0.18\textwidth}p{0.23\textwidth}p{0.23\textwidth}p{0.23\textwidth}@{}}
 \toprule
-Extensión & Rol & Estado recomendado \\
+Criterio & Sin LCL & Con LCL & SRF--PLL nominal \\
 \midrule
-E1--E7 & Región factible, enlace partido, modulación, LCL \(dq\), linealización,
-análisis MIMO y desacoplador. & Desarrollo directo. \\
-E8--E10 & Observadores, ganancia programada y energía incremental local.
-& Validado en modelo promedio local. \\
-E11 & Linealización exacta entrada--salida. & Validado en modelo promedio local. \\
-E12 & SRF--PLL nominal, contrato \code{pll\_out} y catálogo inicial de PLLs. &
-Gate de cierre de esta entrega. \\
-E13 & Evaluador FCS--MPC de un paso. & Artefacto guardado fuera del cierre
-actual. \\
-Final & Modelo unificado NPP FV + LCL + PLL + observador + control. & Pendiente
-de revisión integradora. \\
+Promedio &
+Puntos \(\pm5,\pm2\,\mathrm{kVAr}\) factibles; \(v_{dc}=650\,\mathrm{V}\). &
+Mismos puntos con \(i_r\), \(i_g\), \(v_{pcc}\) y \(i_{PV}\). &
+Señal de red o PCC balanceada; no modifica el equilibrio eléctrico. \\
+Conmutado &
+Ventana final en régimen, corrientes DC pulsantes y potencia con textura PWM. &
+LCL conmutado estacionario; separación red/convertidor/PCC visible. &
+No reemplaza la validación conmutada; solo entrega \(\hat\theta\) y
+\(\hat\omega\). \\
+Modulación &
+El salto con \(K_d\) queda en \(\max\|m\|_{fis}=1.114<2/\sqrt{3}\). &
+Con \(K_{d,LCL}\): \(1.116\) capacitivo y \(0.892\) inductivo. &
+Debe usar solo puntos dentro de \(\Omega_{op}\). \\
+Lyapunov local &
+Aumentado base Hurwitz; \(P\succ0\) en el punto linealizado. &
+Aumentado LCL de once estados Hurwitz y certificado local en la ruta LCL. &
+El bloque PLL nominal es estable y se audita separado del certificado de planta. \\
+Lectura de límite &
+No hay \(i_r/i_g/v_{pcc}\); no basta para estudiar señales de PLL filtradas. &
+Es la ruta natural antes de red débil, CIGRE o desbalance. &
+Error = referencia menos estimado; todavía no declara desempeño ante eventos. \\
 \bottomrule
 \end{tabular}
-\caption{Árbol de extensiones propuesto para continuar el manual sin mezclar el caso base con estudios avanzados.}
+\caption{Conclusiones mínimas que deben acompañar cada ruta antes de usarla
+para análisis posteriores.}
+\label{tab:route-acceptance-summary}
+\end{table}
+
+\part{Ruta de validación operativa}
+
+La segunda parte del manual no se lee como un catálogo independiente de
+módulos. Se lee como una ruta de validación operativa: primero se demuestra que
+el punto pertenece a \(\Omega_{op}\), luego se valida la ruta sin LCL, después
+la ruta con LCL y finalmente el SRF--PLL nominal sobre las señales disponibles.
+Cada capítulo debe declarar qué estado agrega, qué señal mide y qué supuesto
+nuevo introduce, pero ninguna conclusión puede salir del dominio físico de
+modulación, panel y boost.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.15\textwidth}p{0.49\textwidth}p{0.22\textwidth}@{}}
+\toprule
+Bloque & Rol en la ruta & Estado recomendado \\
+\midrule
+Dominio & Región factible, enlace partido y modulación. Define qué puntos se
+pueden usar para control. & Compuerta obligatoria. \\
+Sin LCL & Promedio base, conmutado base, linealización, MIMO, desacoplador
+aumentado y Lyapunov local. & Ruta base cerrada. \\
+Con LCL & LCL \(dq\), separación \(\rojo{i_r}/\rojo{i_g}/\verde{v_{pcc}}\),
+desacoplador LCL promedio/conmutado y aumentado de once estados. & Ruta nominal
+para PLL. \\
+SRF--PLL & SRF--PLL nominal, contrato \code{pll\_out}, error referencia menos
+estimado y catálogo discreto inicial con \(T_{s,PLL}=20\,\mu\mathrm{s}\). &
+Gate nominal. \\
+Futuro & Discretización completa, retardos, saturación, CIGRE y desbalance.
+Líneas no activas, como control predictivo, quedan solo como artefactos
+reservados. & Fuera del cierre actual. \\
+\bottomrule
+\end{tabular}
+\caption{Lectura operativa de la segunda parte: el análisis avanza por rutas,
+no por una lista independiente de extensiones.}
+\label{tab:operational-route}
 \end{table}
 
 \chapter{E1: Región de operación y factibilidad}
@@ -1442,7 +1555,7 @@ Para laboratorio se deben comparar dos salidas:
 controla la corriente real de red. La segunda salida es más significativa para
 servicios de red y PLLs, pero puede excitar más la resonancia LCL.
 
-La versión ejecutable mantiene el mismo orden que las extensiones anteriores:
+La versión ejecutable mantiene el mismo orden de validación:
 primero modelo promedio, luego modelo conmutado. Para evitar redundancia en el
 caso balanceado se muestra solo la fase \(a\), en los puntos
 \(q_s=5\,\mathrm{kVAr}\) capacitivo e inductivo.
@@ -2546,6 +2659,55 @@ caso \emph{PCC con rizado} deja
 500 Hz. Esta compuerta sigue siendo nominal: no introduce todavía desbalances,
 red CIGRE ni eventos.
 
+\section{SRF--PLL en las rutas sin LCL y con LCL}
+
+El SRF--PLL se interpreta de forma distinta según la ruta eléctrica usada como
+banco. En la ruta sin LCL, el PLL mide la tensión de red disponible en el
+modelo base; por tanto, solo verifica que el marco síncrono estimado engancha
+con la señal ideal balanceada. En la ruta con LCL, el PLL puede medir
+\(\verde{\vect{v}_s}\) o \(\verde{\vect{v}_{pcc}}\), y esa diferencia sí tiene
+sentido físico porque el filtro separa la tensión de red, la tensión PCC y las
+corrientes \(\rojo{\vect{i}_r}\), \(\rojo{\vect{i}_g}\).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.18\textwidth}p{0.26\textwidth}p{0.24\textwidth}p{0.20\textwidth}@{}}
+\toprule
+Ruta PLL & Señal medida & Resultado nominal & Límite de lectura \\
+\midrule
+Sin LCL &
+\(\verde{\vect{v}_s}\) limpia o filtrada. &
+Error de fase de cola prácticamente nulo y
+\(\mathrm{rms}(\hat f-f_0)<10^{-9}\,\mathrm{Hz}\). &
+No distingue PCC ni corriente del convertidor; no concluye sobre señales
+filtradas por LCL. \\
+Con LCL, red &
+\(\verde{\vect{v}_s}\) como referencia física. &
+Sirve como caso ideal para comparar el desfase de PCC. &
+No representa lo que vería un PLL conectado al PCC. \\
+Con LCL, PCC &
+\(\verde{\vect{v}_{pcc}}\) promedio o con rizado. &
+El PCC promedio engancha; con rizado aparece
+\(\mathrm{rms}(\hat f-f_0)=0.36\,\mathrm{Hz}\). El filtro de \(500\,\mathrm{Hz}\)
+baja esa métrica a \(0.049\,\mathrm{Hz}\). &
+Sigue siendo nominal balanceado; no hay armónicos impuestos por la red,
+desbalance ni CIGRE. \\
+\bottomrule
+\end{tabular}
+\caption{Lectura del SRF--PLL según la ruta eléctrica usada como banco de
+medición. En todos los casos el error se reporta como referencia menos
+estimado.}
+\label{tab:srf-pll-routes}
+\end{table}
+
+Esta separación evita mezclar dos preguntas. Sin LCL, el PLL sirve como prueba
+de sincronización ideal del convertidor base. Con LCL, el PLL empieza a medir
+una señal físicamente distinta: \(\verde{\vect{v}_{pcc}}\) puede tener desfase y
+rizado respecto de \(\verde{\vect{v}_s}\), por lo que se debe reportar el error
+angular, el error de frecuencia y la señal \(v_q^{\hat{\theta}}\) junto con las
+variables eléctricas del filtro.
+
 \section{Puerto común y catálogo inicial de PLLs}
 
 Para que el convertidor no quede amarrado a un único sincronizador, se fija un
@@ -2641,10 +2803,10 @@ decisión práctica: \code{RPLL} es la fuente angular nominal lista para control
 cerrado LCL; \code{DSOGI-FLL} queda como bloque disponible para continuar el
 estudio de filtros, desbalances y eventos.
 
-\chapter{E13: Control predictivo del conmutado fuera del cierre actual}
+\chapter{E13: Artefacto reservado fuera de la ruta actual}
 
-Esta extensión queda como artefacto anclable al convertidor normal, pero no se
-trabaja en el cierre actual. En esta versión no se cierra un lazo MPC completo;
+Esta nota queda como artefacto anclable al convertidor normal, pero no se
+trabaja en la ruta comparativa de esta versión. No se cierra un lazo predictivo;
 solo se conserva el evaluador de candidatos de un paso para el modelo conmutado.
 El modelo discreto se plantea como
 
@@ -2723,8 +2885,8 @@ mínimos y las restricciones que luego deben usarse en un horizonte cerrado.
 \chapter{Modelo unificado e integración por capas}
 
 El modelo unificado no se debe usar como primer punto de partida. Es la
-culminación del árbol anterior y debe construirse por capas, conservando la
-compuerta visual del convertidor normal. La forma compacta es
+culminación de las rutas anteriores y debe construirse por capas, conservando
+la compuerta visual del convertidor normal. La forma compacta es
 
 \begin{equation}
   \azul{\vect{x}_{tot}}=
@@ -2826,25 +2988,32 @@ El certificado local se calcula resolviendo
 \end{equation}
 
 La matriz \path{results_selected/csv/extension_validation_matrix.csv} se usa como
-registro liviano de evidencia. La lectura resumida del cierre sin MPC es:
+registro liviano de evidencia. Para mantener la comparación de rutas, el cierre
+se lee como una superposición controlada: la ruta sin LCL certifica el
+convertidor base; la ruta con LCL habilita señales separadas de red/PCC; y el
+SRF--PLL nominal se acopla después de que esas dos rutas ya están en régimen.
+La lectura resumida del cierre sin MPC es:
 
 \begin{table}[H]
 \centering
 \small
-\begin{tabular}{@{}p{0.16\textwidth}p{0.36\textwidth}p{0.36\textwidth}@{}}
+\begin{tabular}{@{}p{0.18\textwidth}p{0.34\textwidth}p{0.34\textwidth}@{}}
 \toprule
 Capa & Evidencia disponible & Pendiente antes del modelo total \\
 \midrule
-Base NPP FV & Promedio, conmutado, tercer armónico/min--max y figuras tipo
-benchmark en régimen. & Mantener la compuerta de estacionariedad en cada cambio. \\
-LCL & Separación \(i_g\), \(i_r\), \(v_{pcc}\) en promedio y conmutado
-balanceado. & Ajustar amortiguamiento y red débil antes de CIGRE. \\
-Control lineal & MIMO, desacoplador, observador, ganancia programada y primera
-validación conmutada cerrada LCL con/sin \(K_d\), con detalle tipo benchmark. &
-Saturación y retardo digital. \\
-PLL & SRF--PLL nominal midiendo red/PCC, contrato \code{pll\_out}, catálogo
-\code{RPLL}/\code{DSOGI-FLL} y compuerta LCL cerrada con fuente angular. &
-Desbalance, eventos, CIGRE y nuevos miembros del catálogo. \\
+Ruta sin LCL & Promedio base, conmutado base, tercer armónico/min--max,
+linealización, MIMO, desacoplador aumentado y Lyapunov local. & Mantener
+estacionariedad y margen de modulación ante cada nuevo punto. \\
+Ruta con LCL & Separación \(i_g\), \(i_r\), \(v_{pcc}\) en promedio y
+conmutado; desacoplador LCL promedio/conmutado y aumentado de once estados. &
+Ajustar amortiguamiento, red débil y medición PCC antes de CIGRE. \\
+Ruta SRF--PLL & SRF--PLL nominal midiendo red/PCC, contrato \code{pll\_out},
+catálogo \code{RPLL}/\code{DSOGI-FLL} con \(T_{s,PLL}=20\,\mu\mathrm{s}\) y
+compuerta LCL cerrada con fuente angular. & Desbalance, eventos, CIGRE y nuevos
+miembros del catálogo. \\
+Criterio local & MIMO, desacoplador, ganancia programada, Lyapunov local del
+aumentado y búsqueda de \(P\) común en la grilla. & Certificar matriz común o
+reducir región antes de afirmar estabilidad sobre trayectorias entre nodos. \\
 Cierre sin MPC & Simulación por capas del LCL promedio con control normal,
 PLL nominal auditado y certificado de Lyapunov local del aumentado. &
 Repetir el mismo cierre con retardos digitales, saturación dura y eventos. \\
