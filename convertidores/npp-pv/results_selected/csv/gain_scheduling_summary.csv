@@ -1,2 +1,2 @@
-num_nodes,num_feasible,num_schedule_ok,feasible_fraction,schedule_ok_fraction_of_feasible,min_kcr,max_kcr,max_h0_condition,max_kd_inf_norm,cond_warn,min_alpha_kc,max_alpha_kc
-1353,1349,1349,0.997043606799704,1,95.247129396728,119.627050571014,363.373153480914,2.73950295464684,1000,-0.0212716622175287,-0.0212703776962275
+num_nodes,num_feasible,num_schedule_ok,feasible_fraction,schedule_ok_fraction_of_feasible,min_kcr,max_kcr,max_h0_condition,max_kd_inf_norm,cond_warn,min_alpha_kc,max_alpha_kc,common_lyap_checked_nodes,common_lyap_feasible,common_lyap_tmin,common_lyap_max_eig,common_lyap_cond_p,common_lyap_decay
+1353,1349,1349,0.997043606799704,1,95.247129396728,119.627050571014,363.373153480914,2.73950295464684,1000,-0.0212716622175287,-0.0212703776962275,1349,0,NaN,NaN,NaN,1e-06

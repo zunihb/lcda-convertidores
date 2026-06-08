@@ -5,7 +5,8 @@
 %   1) Barre nodos (q_s, v_dc) factibles del modelo promedio.
 %   2) Calcula H0(rho), Kd(rho), k_cr(rho) y margen local.
 %   3) Resume donde el desacoplador estatico es numericamente razonable.
-%   4) Exporta figura y tablas livianas para el manual LCDA.
+%   4) Busca una matriz de Lyapunov comun para los nodos aceptados.
+%   5) Exporta figura y tablas livianas para el manual LCDA.
 
 clear; close all; clc;
 
@@ -24,12 +25,19 @@ local_mkdir(selected_csv_dir);
 cfg = local_default_config();
 [QS, VDC] = meshgrid(cfg.qs_grid, cfg.vdc_grid);
 scan = local_scan_gain_schedule(QS, VDC, cfg);
-summary = local_summary_table(scan, cfg);
+[common_lyap, common_P] = local_common_lyapunov_gate(scan, cfg);
+summary = local_summary_table(scan, common_lyap, cfg);
 
 writetable(scan, fullfile(out_dir, 'gain_scheduling_grid.csv'));
 writetable(summary, fullfile(out_dir, 'gain_scheduling_summary.csv'));
 writetable(scan, fullfile(selected_csv_dir, 'gain_scheduling_grid.csv'));
 writetable(summary, fullfile(selected_csv_dir, 'gain_scheduling_summary.csv'));
+if ~isempty(common_P)
+    P_table = array2table(common_P, 'VariableNames', "p" + string(1:size(common_P, 2)));
+    writetable(P_table, fullfile(out_dir, 'gain_scheduling_common_lyapunov_P.csv'));
+    writetable(P_table, fullfile(selected_csv_dir, ...
+        'gain_scheduling_common_lyapunov_P.csv'));
+end
 
 fig = local_plot_e9(scan);
 local_save_selected(fig, fig_dir, selected_fig_dir, ...
@@ -58,6 +66,9 @@ cfg.qs_grid = linspace(-5e3, 5e3, 41);
 cfg.vdc_grid = linspace(620, 700, 33);
 cfg.kcr_grid = logspace(-4, 4, 600);
 cfg.cond_warn = 1e3;
+cfg.common_lyap_decay = 1e-6;
+cfg.common_lyap_pmin = 1.0;
+cfg.common_lyap_pmax = 1e10;
 end
 
 function scan = local_scan_gain_schedule(QS, VDC, cfg)
@@ -107,7 +118,7 @@ scan = table(qs_kvar, vdc_v, feasible, schedule_ok, mnorm_fis, ipv_a, mb, ...
     is_local_hurwitz);
 end
 
-function summary = local_summary_table(scan, cfg)
+function summary = local_summary_table(scan, common_lyap, cfg)
 feasible_idx = scan.feasible;
 ok_idx = scan.schedule_ok;
 summary = table();
@@ -123,6 +134,12 @@ summary.max_kd_inf_norm = max(scan.kd_inf_norm(feasible_idx), [], 'omitnan');
 summary.cond_warn = cfg.cond_warn;
 summary.min_alpha_kc = min(scan.alpha_kc(feasible_idx), [], 'omitnan');
 summary.max_alpha_kc = max(scan.alpha_kc(feasible_idx), [], 'omitnan');
+summary.common_lyap_checked_nodes = common_lyap.checked_nodes;
+summary.common_lyap_feasible = common_lyap.feasible;
+summary.common_lyap_tmin = common_lyap.tmin;
+summary.common_lyap_max_eig = common_lyap.max_eig;
+summary.common_lyap_cond_p = common_lyap.cond_p;
+summary.common_lyap_decay = cfg.common_lyap_decay;
 end
 
 function op = local_operating_point_from_refs(Ps, Qs, Vdc, cfg)
@@ -207,6 +224,75 @@ end
 function Acl = local_closed_loop_matrix(A, B, C, D, Kmap, kc)
 Acl = [ A,        B*Kmap;
        -kc*C,    -kc*D*Kmap ];
+end
+
+function [result, P] = local_common_lyapunov_gate(scan, cfg)
+result = struct( ...
+    'checked_nodes', 0, ...
+    'feasible', false, ...
+    'tmin', NaN, ...
+    'max_eig', NaN, ...
+    'cond_p', NaN);
+P = [];
+
+idx = find(scan.schedule_ok);
+result.checked_nodes = numel(idx);
+if isempty(idx)
+    return;
+end
+if exist('setlmis', 'file') ~= 2
+    warning('Robust Control Toolbox LMI functions not available. Skipping common Lyapunov gate.');
+    return;
+end
+
+Acl_set = cell(numel(idx), 1);
+nx = [];
+for k = 1:numel(idx)
+    row = idx(k);
+    op = local_operating_point_from_refs(cfg.Ps_ref, ...
+        1e3*scan.qs_kvar(row), scan.vdc_v(row), cfg);
+    [A, B, C, D] = local_linearize_plant(op, cfg);
+    H0 = -C*(A\B) + D;
+    Kd = H0\eye(3);
+    Acl = local_closed_loop_matrix(A, B, C, D, Kd, scan.kc_value(row));
+    Acl_set{k} = Acl;
+    nx = size(Acl, 1);
+end
+
+setlmis([]);
+Pvar = lmivar(1, [nx 1]);
+for k = 1:numel(Acl_set)
+    lmiterm([k 1 1 Pvar], Acl_set{k}', 1, 's');
+    lmiterm([k 1 1 0], cfg.common_lyap_decay*eye(nx));
+end
+lmi_pmin = numel(Acl_set) + 1;
+lmiterm([lmi_pmin 1 1 Pvar], -1, 1);
+lmiterm([lmi_pmin 1 1 0], cfg.common_lyap_pmin*eye(nx));
+lmi_pmax = numel(Acl_set) + 2;
+lmiterm([lmi_pmax 1 1 Pvar], 1, 1);
+lmiterm([lmi_pmax 1 1 0], -cfg.common_lyap_pmax*eye(nx));
+lmisys = getlmis();
+
+options = [0, 0, 1e-7, 0, 1];
+[tmin, xfeas] = feasp(lmisys, options);
+if isempty(tmin)
+    tmin = NaN;
+end
+result.tmin = tmin;
+if isempty(xfeas) || ~isfinite(tmin) || tmin >= 0
+    return;
+end
+
+P = dec2mat(lmisys, xfeas, Pvar);
+P = 0.5*(P + P.');
+max_eig = -Inf;
+for k = 1:numel(Acl_set)
+    M = Acl_set{k}'*P + P*Acl_set{k};
+    max_eig = max(max_eig, max(real(eig(M))));
+end
+result.feasible = max_eig < 0 && min(eig(P)) > 0;
+result.max_eig = max_eig;
+result.cond_p = cond(P);
 end
 
 function fig = local_plot_e9(scan)
