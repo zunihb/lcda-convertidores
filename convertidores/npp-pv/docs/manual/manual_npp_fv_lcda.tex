@@ -5785,47 +5785,134 @@ modelo lineal cierre.
 
 \section{Batería de simulaciones}
 
-La aceptación de un controlador no se decide con una sola figura. La primera
-simulación barre \(q_s\in[-10,10]\,\mathrm{kVAr}\) con
-\(\verde{v_{dc}}=650\,\mathrm{V}\), marca la zona admisible y superpone
-\(-5\), \(-2\), \(2\) y \(5\,\mathrm{kVAr}\). Debe reportar
-\(\|\azul{\vect{m}}\|_{fis}\), \(\azul{m_b}\), \(\rojo{i_{PV}}\) y potencia
-FV requerida.
+La aceptación de un controlador no se decide con una sola figura. En esta
+versión se ejecutó la batería complementaria de cierre con el script
+\code{run\_unified\_lcl\_final\_simulations}. La evidencia queda en
+\path{results_selected/csv/} y las figuras quedan en
+\path{results_selected/figures/}. La lectura importante no es que todos los
+candidatos pasen, sino separar la línea base aceptada de las alternativas que
+todavía no respetan \(\Omega_{ctrl}\).
 
-La segunda simulación compara el desacoplador LCL con y sin
-\(\naranja{\mat{K}_d}\) en los saltos \(5\to2\,\mathrm{kVAr}\) y
-\(-5\to-2\,\mathrm{kVAr}\). Las señales mínimas son
-\(\rojo{i_g^d}\), \(\rojo{i_g^q}\), \(\rojo{i_{PV}}\), \(\naranja{q_s}\),
-\(\verde{v_{dc}}\), \(\azul{m_d}\), \(\azul{m_q}\), \(\azul{m_b}\) y
-\(\|\azul{\vect{m}}\|_{fis}\). La tercera simulación barre \(k_c\), grafica
-\(\morado{\alpha}(\cyan{\mat{A}_{aug}})\), marca \(k_{cr}\), marca
-\(k_c=\gamma k_{cr}\) e incluye polos de \(\cyan{\mat{A}_e}\) y
-\(\cyan{\mat{A}_{aug}}\).
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{unified_lcl_dynamic_decoupler_sweep.png}
+  \caption{Barrido real del desacoplador dinámico con
+  \(\omega_d/2\pi\in\{5,10,20\}\,\mathrm{Hz}\), puntos capacitivos e
+  inductivos y compuerta de modulación.}
+  \label{fig:unified-dynamic-decoupler}
+\end{figure}
 
-La cuarta simulación perturba el observador y grafica
-\(\azul{\vect{x}}_e\), \(\hat{\azul{\vect{x}}}_e\),
-\(\azul{\vect{e}}_o\), \(\|\azul{\vect{e}}_o\|\) y
-\(\|\azul{\vect{m}}\|_{fis}\), junto con el barrido
-\(\morado{\gamma_o}\in\{2,3,4,5,6,8\}\). La quinta simulación compara control
-con estados reales, control con observador y desacoplador estático, declarando
-cuál usa menos modulación y cuál entrega menor error.
+La Figura~\ref{fig:unified-dynamic-decoupler} cierra una duda importante. El
+desacoplador dinámico no queda aceptado como reemplazo de
+\(\naranja{\mat{K}_d}\). En las seis pruebas ejecutadas, ninguna mantiene al
+mismo tiempo estacionariedad y límite de modulación. El peor caso exige
+\(\max\|\vect{m}\|_{fis}=1.386\cdot10^4\), muy por encima de
+\(2/\sqrt{3}\). La conclusión práctica es que invertir dinámica sin una
+realización propia, amortiguada y con antiwindup no mejora el cierre: saca al
+convertidor de su región física antes de entregar una ventaja útil.
 
-La sexta simulación valida la cascada DC y boost con el cambio
-\(650\to660\to650\,\mathrm{V}\), primero en \(q_s=2\,\mathrm{kVAr}\) y luego
-en \(q_s=5\,\mathrm{kVAr}\). Debe mostrar \(\verde{v_{dc}}\),
-\(\naranja{p_{ref}}\), \(\rojo{i_{g,d,ref}}\), \(\rojo{i_g^d}\),
-\(\rojo{i_{PV}}\) y \(\azul{m_b}\). La séptima simulación usa la trayectoria
-\(5\to2\to-2\to-5\to5\,\mathrm{kVAr}\), comparando
-\(\naranja{\mat{K}_d}\) fijo y \(\naranja{\mat{K}_d}(\rho)\).
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{unified_lcl_state_feedback_sweep.png}
+  \caption{Comparación local entre el desacoplador estático y realimentación
+  de estados LQR normalizada en el salto \(5\to2\,\mathrm{kVAr}\).}
+  \label{fig:unified-state-feedback-sweep}
+\end{figure}
 
-La octava simulación parte con \(\morado{\delta(0)}=5^\circ\) y compara red
-limpia, PCC directo y PCC filtrado, mostrando \(\morado{\delta}\),
-\(\morado{\hat{\omega}}\), \(\verde{v_q^{\hat{\theta}}}\),
-\(\naranja{q_s}\) y \(\|\azul{\vect{m}}\|_{fis}\). La novena toma el mejor
-controlador aceptado en promedio y lo corre conmutado en el punto exigente
-\(q_s=5\,\mathrm{kVAr}\) capacitivo. La validación se rechaza si
-\(\rojo{i_r}\), \(\rojo{i_g}\), \(\verde{v_{pcc}}\) o \(\verde{v_{dc}}\)
-pierden régimen.
+La Figura~\ref{fig:unified-state-feedback-sweep} muestra que la
+realimentación de estados, con la normalización probada, no supera a la línea
+base. El desacoplador estático queda aceptado con error de cola
+\(9.53\cdot10^{-5}\) y \(\max\|\vect{m}\|_{fis}=1.114\). Los cinco LQR
+probados mantienen margen de modulación, pero no llegan a la referencia dentro
+de la ventana simulada: el error de cola queda alrededor de \(3.1\). Por eso
+la realimentación de estados permanece como candidata de investigación, no
+como controlador recomendado para el caso nominal.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{unified_lcl_observer_gamma_sweep.png}
+  \caption{Barrido numérico del observador LCL para
+  \(\gamma_o\in\{2,3,4,5,6,8\}\).}
+  \label{fig:unified-observer-gamma}
+\end{figure}
+
+La Figura~\ref{fig:unified-observer-gamma} reemplaza el contrato cualitativo
+por una corrida numérica. Los seis valores de \(\gamma_o\) convergen, mantienen
+\(\max\|\vect{m}\|_{fis}=1.114\) y pasan la compuerta local. Sin embargo, la
+norma del observador queda del orden de \(4.6\cdot10^5\). El observador queda
+habilitado como capa de estimación en el modelo nominal, pero no como excusa
+para cerrar control agresivo sin incluir ruido, filtrado de \(v_{pcc}\) y
+saturación.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{unified_lcl_observer_based_control.png}
+  \caption{Control con observador: comparación entre desacoplador con estado
+  estimado y cierre de estados estimados cuando existe candidato aceptado.}
+  \label{fig:unified-observer-based-control}
+\end{figure}
+
+La Figura~\ref{fig:unified-observer-based-control} confirma la lectura
+anterior. El desacoplador con observador pasa la prueba local y conserva el
+mismo margen que el cierre base. En cambio, como ningún LQR probado supera la
+compuerta de estacionariedad, no se habilita un controlador final basado en
+estados estimados. La separación es intencional: observar estados no obliga a
+usarlos todos en la ley de control si eso empeora la respuesta física.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{unified_lcl_dc_boost_transient.png}
+  \caption{Cascada DC y boost ante el cambio
+  \(650\to660\to650\,\mathrm{V}\) en \(q_s=2\) y
+  \(5\,\mathrm{kVAr}\).}
+  \label{fig:unified-dc-boost-transient}
+\end{figure}
+
+La Figura~\ref{fig:unified-dc-boost-transient} muestra que la cascada DC
+regula la tensión y deja error medio de cola de \(0.023\,\mathrm{V}\), pero el
+escalón de \(10\,\mathrm{V}\) exige un pico de referencia activa de
+\(13.56\,\mathrm{kW}\) y una referencia \(d\) de \(35.6\,\mathrm{A}\). Esa
+demanda excede la lectura de operación nominal del convertidor. Por lo tanto,
+el diseño de ganancias queda documentado, pero el evento \(650\to660\) no
+queda aceptado como trayectoria física sin limitador de potencia, rampa de
+referencia o antiwindup externo.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{unified_lcl_gain_scheduled_profile.png}
+  \caption{Trayectoria operativa
+  \(5\to2\to1\to-1\to-2\,\mathrm{kVAr}\) con
+  \(\naranja{\mat{K}_d}\) fijo y con interpolación local de ganancias.}
+  \label{fig:unified-gain-scheduled-profile}
+\end{figure}
+
+La Figura~\ref{fig:unified-gain-scheduled-profile} deja una conclusión
+delicada: la grilla local de ganancias sirve para calcular nodos de operación,
+pero interpolarla directamente durante una trayectoria no basta. El control
+fijo conserva \(\max\|\vect{m}\|_{fis}=1.114\) y error de cola
+\(6.86\cdot10^{-3}\). La interpolación local genera sobreoscilaciones,
+\(\max\|\vect{m}\|_{fis}=2.93\) y queda rechazada por modulación. La ganancia
+programada debe continuar con interpolación suavizada, estado integral
+consistente entre nodos y, si se quiere garantizar trayectorias, una prueba de
+Lyapunov común o una región más pequeña.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{unified_lcl_discretization_sweep.png}
+  \caption{Barrido discreto del control normal LCL para
+  \(T_s\in\{20,50,100,200\}\,\mu\mathrm{s}\), sin retardo y con retardo de una
+  muestra.}
+  \label{fig:unified-discretization-sweep}
+\end{figure}
+
+La Figura~\ref{fig:unified-discretization-sweep} fija la compuerta digital.
+Con el modelo usado, \(T_s=20\,\mu\mathrm{s}\) queda aceptado en los puntos
+capacitivo e inductivo, incluso con retardo de una muestra. Al subir a
+\(50\,\mu\mathrm{s}\), el caso capacitivo ya cruza \(\rho=1\) y el caso
+inductivo falla cuando se agrega retardo. Con \(100\) y
+\(200\,\mu\mathrm{s}\), ambos casos pierden margen. El PLL discreto puede
+mantener \(20\,\mu\mathrm{s}\), pero el control no debe aumentarse de muestreo
+sin rediseñar el lazo.
 
 \section{Scripts de cierre}
 
@@ -5837,6 +5924,7 @@ cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensio
 design_unified_lcl_control
 design_lcl_observer
 design_cascade_dc_boost
+run_unified_lcl_final_simulations
 compare_unified_controllers
 validate_unified_switched
 \end{lstlisting}
@@ -5844,9 +5932,11 @@ validate_unified_switched
 El primer script consolida equilibrio, linealización, \(\cyan{\mat{H}_0}\),
 \(\naranja{\mat{K}_d}\), \(k_{cr}\), \(k_c\), Lyapunov local y compuerta PLL
 nominal. El segundo ordena la capa de observador. El tercero calcula las
-ganancias iniciales del enlace DC y la corriente FV. El cuarto resume qué
-candidatos quedan aceptados, comparados o pendientes. Finalmente, el quinto
-toma el mejor cierre promedio aceptado y ejecuta la compuerta conmutada.
+ganancias iniciales del enlace DC y la corriente FV. El cuarto ejecuta los
+barridos finales de dinámico, LQR, observador, cascada DC, ganancia programada
+y discretización. El quinto resume qué candidatos quedan aceptados o
+rechazados. Finalmente, el sexto toma el mejor cierre promedio aceptado y
+ejecuta la compuerta conmutada.
 
 \section{Compuerta unificada y simulación promedio}
 
@@ -5987,14 +6077,17 @@ certifica red débil, desbalance, armónicos externos o eventos.
 El cierre integrado no declara una técnica ganadora para todo escenario.
 Declara una ruta de diseño. El desacoplador estático entrega la línea base. El
 barrido de \(k_c\) fija la ganancia admisible. El observador habilita
-estimación de estados si su error decrece sin amplificar rizado. El control de
-estados y el control basado en observador solo se aceptan si superan al
-desacoplador en margen o error. La cascada DC y boost agrega referencias
-físicas de potencia y corriente FV. La ganancia programada extiende la ruta por
-nodos de operación, pero no entrega garantía global sin una
-\(\morado{\mat{P}}\) común. El PLL nominal se acepta como fuente angular, no
-como robustez frente a red débil. Toda conclusión queda dentro de
-\(\Omega_{ctrl}\).
+estimación de estados: todos los \(\gamma_o\) probados convergen, aunque la
+ganancia de observación es alta y todavía exige una etapa posterior con ruido y
+filtrado. El control de estados LQR y el control basado en observador no
+superan a la línea base en esta sintonía; quedan comparados, no seleccionados.
+El desacoplador dinámico también queda comparado y rechazado porque exige
+modulación imposible. La cascada DC y boost regula \(v_{dc}\), pero el escalón
+de \(10\,\mathrm{V}\) pide una potencia transitoria demasiado alta para
+declararlo evento nominal. La ganancia programada sirve como grilla local de
+nodos, pero la interpolación directa no queda aceptada. El PLL nominal se
+acepta como fuente angular, no como robustez frente a red débil. Toda
+conclusión queda dentro de \(\Omega_{ctrl}\).
 
 La región de modulación de la
 Figura~\ref{fig:unified-modulation-range} fija dónde se puede operar. El MIMO de
@@ -6005,16 +6098,20 @@ habilita una capa de estimación, pero solo si no amplifica ruido ni exige
 modulación fuera de rango. La Figura~\ref{fig:unified-control-normal} cierra la ruta
 promedio con control normal, Lyapunov local y PLL nominal. La
 Figura~\ref{fig:unified-switched-lcl} conserva la compuerta física del modelo
-conmutado.
+conmutado. Las Figuras~\ref{fig:unified-dynamic-decoupler} a
+\ref{fig:unified-discretization-sweep} completan la auditoría de candidatos:
+el resultado útil no es sumar controladores, sino filtrar cuáles respetan
+modulación, estacionariedad y retardo.
 
 La conclusión del capítulo es deliberadamente local. El convertidor queda
 habilitado como banco integrado NPP FV con LCL, desacoplador, observador
-auditable y SRF--PLL nominal dentro de \(\Omega_{ctrl}\). No quedan cerrados la
-saturación activa con antiwindup, los retardos digitales, la discretización
-completa del controlador, red débil, CIGRE, desbalance ni eventos. La siguiente
-versión debe tomar estas compuertas como contrato y no como decoración: si una
-nueva estrategia falla en modulación, estacionariedad o validación conmutada,
-no queda aceptada aunque los polos locales parezcan correctos.
+auditable, SRF--PLL nominal y discretización aceptada a
+\(T_s=20\,\mu\mathrm{s}\) dentro de \(\Omega_{ctrl}\). No quedan cerrados la
+saturación activa con antiwindup, el rediseño para \(T_s\ge50\,\mu\mathrm{s}\),
+red débil, CIGRE, desbalance ni eventos. La siguiente versión debe tomar estas
+compuertas como contrato y no como decoración: si una nueva estrategia falla en
+modulación, estacionariedad, radio espectral discreto o validación conmutada,
+no queda aceptada aunque los polos continuos locales parezcan correctos.
 
 \chapter{Ruta de cierre y trabajo futuro}
 

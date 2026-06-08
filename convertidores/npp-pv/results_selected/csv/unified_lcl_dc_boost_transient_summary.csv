@@ -1,0 +1,3 @@
+qs_kvar,max_abs_vdc_error_v,tail_abs_vdc_error_v,max_abs_pref_w,max_abs_igd_ref_a,max_abs_mb_delta,within_power,boost_unsaturated,accepted
+2,9.99999661353593,0.0234335265439113,13564.4554033161,35.5974635387055,0,0,1,0
+5,9.99999661353593,0.0234335265439113,13564.4554033161,35.5974635387055,0,0,1,0

@@ -1,7 +1,7 @@
-gamma_o,status
-2,pendiente de recalculo MATLAB
-3,pendiente de recalculo MATLAB
-4,pendiente de recalculo MATLAB
-5,pendiente de recalculo MATLAB
-6,pendiente de recalculo MATLAB
-8,pendiente de recalculo MATLAB
+gamma_o,alpha_observer,L_inf_norm,tail_observer_error,max_mnorm_fis,accepted,status
+2,-160.663706143592,459497.569934442,8.52410445441343e-13,1.11446814322459,1,recalculado en run_unified_lcl_final_simulations
+3,-160.663706143592,459497.569934832,1.53544189036715e-08,1.11446814322459,1,recalculado en run_unified_lcl_final_simulations
+4,-167.895606343287,459497.569934838,4.71039992020843e-13,1.11446814322459,1,recalculado en run_unified_lcl_final_simulations
+5,-201.119507929109,459497.569937864,5.97764700903222e-13,1.11446814322459,1,recalculado en run_unified_lcl_final_simulations
+6,-230.663706143582,459497.569934222,1.65124155153916e-08,1.11446814322459,1,recalculado en run_unified_lcl_final_simulations
+8,-242.134549424981,458715.238461704,8.58092009959406e-13,1.11446814322459,1,recalculado en run_unified_lcl_final_simulations
