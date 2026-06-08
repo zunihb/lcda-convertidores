@@ -1,7 +1,7 @@
 %% ANALYZE_NPP_PV_OPERATING_PROFILES
 % Recorrido operativo comun para rutas temporales del NPP FV.
 %
-% Mantiene las pruebas locales de cada extension y agrega una compuerta
+% Mantiene las pruebas locales de cada extension y agrega una validacion
 % transversal con la misma trayectoria:
 %   q_s = 5 -> 2 -> 1 -> -1 -> -2 kVAr,
 % usando tramos de asentamiento, escalon y rampa.
@@ -43,6 +43,13 @@ writetable(summary, fullfile(selected_csv_dir, ...
 fig = local_plot_operating_profiles(routes, sims, profile, summary, cfg);
 local_save_selected(fig, fig_dir, selected_fig_dir, ...
     'operating_profiles_comparison.png');
+
+for k = 1:numel(routes)
+    fig_route = local_plot_operating_profile_route(routes(k), sims{k}, ...
+        profile, summary(k, :), cfg);
+    local_save_selected(fig_route, fig_dir, selected_fig_dir, ...
+        "operating_profile_" + routes(k).id + ".png");
+end
 
 fprintf('Recorridos operativos generados en:\n  %s\n', out_dir);
 disp(summary);
@@ -393,11 +400,145 @@ yticks([0 1]);
 yticklabels({'no','si'});
 grid on;
 ylabel('certificado', 'Interpreter','latex');
-title('Compuerta de recorrido', 'Interpreter','latex');
+title('Criterio de recorrido', 'Interpreter','latex');
 local_style_axes();
 
 sgtitle('Recorrido operativo comun: escalones y rampas en puntos nominales', ...
     'FontWeight','bold', 'Interpreter','latex');
+end
+
+function fig = local_plot_operating_profile_route(route, sim, profile, row, cfg)
+c = local_palette();
+fig = figure('Name', "Recorrido " + route.id, 'Color','w', ...
+    'Position',[80 60 1320 980]);
+tiledlayout(4, 2, 'Padding','compact', 'TileSpacing','compact');
+
+nexttile; hold on; box on; grid on;
+plot(1e3*sim.t, sim.qref/1e3, '--', 'Color', c.reference, ...
+    'LineWidth', 1.0, 'DisplayName','ref.');
+plot(1e3*sim.t, sim.qs/1e3, 'Color', c.power, ...
+    'LineWidth', 1.35, 'DisplayName','medida');
+local_draw_profile_breaks(profile.segments);
+xlabel('$t$ [ms]', 'Interpreter','latex');
+ylabel('$q_s$ [kVAr]', 'Interpreter','latex');
+title('Potencia reactiva', 'Interpreter','latex');
+legend('Location','best', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on; grid on;
+plot(1e3*sim.t, sim.mnorm, 'Color', c.modulation, 'LineWidth', 1.35);
+yline(cfg.m_fis_max, '--', 'Color', c.reference, 'LineWidth', 1.0);
+local_draw_profile_breaks(profile.segments);
+xlabel('$t$ [ms]', 'Interpreter','latex');
+ylabel('$\|m\|_{fis}$', 'Interpreter','latex');
+title('Margen de modulacion', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on; grid on;
+plot(1e3*sim.t, sim.m(:, 3), 'Color', c.modulation_dark, 'LineWidth', 1.35);
+yline(0, ':', 'Color', c.reference);
+yline(1, ':', 'Color', c.reference);
+local_draw_profile_breaks(profile.segments);
+xlabel('$t$ [ms]', 'Interpreter','latex');
+ylabel('$m_b$', 'Interpreter','latex');
+title('Rama FV-boost', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on; grid on;
+yyaxis left;
+plot(1e3*sim.t, sim.vdc, 'Color', c.voltage, 'LineWidth', 1.25);
+ylabel('$v_{dc}$ [V]', 'Interpreter','latex');
+yyaxis right;
+plot(1e3*sim.t, sim.ipv, 'Color', c.current, 'LineWidth', 1.05);
+ylabel('$i_{PV}$ [A]', 'Interpreter','latex');
+local_draw_profile_breaks(profile.segments);
+xlabel('$t$ [ms]', 'Interpreter','latex');
+title('Estado interno DC', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on; grid on;
+if route.family == "con LCL"
+    yyaxis left;
+    plot(1e3*sim.t, sim.ig_a, 'Color', c.current, 'LineWidth', 1.05, ...
+        'DisplayName','$i_g^a$');
+    plot(1e3*sim.t, sim.ir_a, 'Color', c.current_dark, 'LineWidth', 1.05, ...
+        'DisplayName','$i_r^a$');
+    ylabel('[A]', 'Interpreter','latex');
+    yyaxis right;
+    plot(1e3*sim.t, sim.vpcc_a, 'Color', c.voltage, 'LineWidth', 1.05, ...
+        'DisplayName','$v_{pcc}^a$');
+    ylabel('[V]', 'Interpreter','latex');
+    title('Separacion fisica LCL en fase a', 'Interpreter','latex');
+    legend('Location','best', 'Interpreter','latex');
+else
+    plot(1e3*sim.t, sim.y(:, 1), 'Color', c.current_dark, 'LineWidth', 1.05, ...
+        'DisplayName','$i_s^d$');
+    plot(1e3*sim.t, sim.y(:, 2), 'Color', c.current, 'LineWidth', 1.05, ...
+        'DisplayName','$i_s^q$');
+    plot(1e3*sim.t, sim.yref(:, 1), '--', 'Color', c.reference, ...
+        'LineWidth', 0.85, 'DisplayName','$i_{s,ref}^d$');
+    plot(1e3*sim.t, sim.yref(:, 2), ':', 'Color', c.reference, ...
+        'LineWidth', 0.85, 'DisplayName','$i_{s,ref}^q$');
+    ylabel('[A]', 'Interpreter','latex');
+    title('Corrientes reguladas sin LCL', 'Interpreter','latex');
+    legend('Location','best', 'Interpreter','latex');
+end
+local_draw_profile_breaks(profile.segments);
+xlabel('$t$ [ms]', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on; grid on;
+plot(1e3*sim.t, sim.m(:, 1), 'Color', c.modulation_dark, 'LineWidth', 1.05, ...
+    'DisplayName','$m_d$');
+plot(1e3*sim.t, sim.m(:, 2), 'Color', c.modulation, 'LineWidth', 1.05, ...
+    'DisplayName','$m_q$');
+plot(1e3*sim.t, sim.m(:, 3), 'Color', c.modulation_light, 'LineWidth', 1.05, ...
+    'DisplayName','$m_b$');
+local_draw_profile_breaks(profile.segments);
+xlabel('$t$ [ms]', 'Interpreter','latex');
+ylabel('entrada promedio', 'Interpreter','latex');
+title('Comandos promedio', 'Interpreter','latex');
+legend('Location','best', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on; grid on;
+plot(1e3*sim.t, (sim.qs - sim.qref)/1e3, 'Color', c.power, ...
+    'LineWidth', 1.1, 'DisplayName','$e_q$');
+plot(1e3*sim.t, sim.err(:, 3), 'Color', c.current, ...
+    'LineWidth', 1.1, 'DisplayName','$e_{PV}$');
+local_draw_profile_breaks(profile.segments);
+xlabel('$t$ [ms]', 'Interpreter','latex');
+ylabel('[kVAr] / [A]', 'Interpreter','latex');
+title('Errores principales', 'Interpreter','latex');
+legend('Location','best', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; axis off;
+status = "aceptado";
+status_color = c.ok;
+if ~row.certified_profile
+    status = "no aceptado";
+    status_color = c.bad;
+end
+summary_txt = sprintf(['Ruta: %s\n', ...
+    'Familia: %s\n', ...
+    'Estado del recorrido: %s\n', ...
+    'max ||m||_fis = %.3f / %.3f\n', ...
+    'm_b en [%.3f, %.3f]\n', ...
+    'cola |e_q| = %.3f kVAr\n', ...
+    'cola v_dc pp = %.4f V'], ...
+    char(route.label), char(route.family), char(status), ...
+    row.max_mnorm_fis, row.mnorm_limit_third_harmonic, ...
+    row.min_mb, row.max_mb, row.tail_abs_qs_error_kvar, row.tail_vdc_pp_v);
+text(0.04, 0.92, summary_txt, 'Units','normalized', ...
+    'VerticalAlignment','top', 'FontName','Times New Roman', ...
+    'FontSize', 12, 'Color', status_color, 'Interpreter','none');
+text(0.04, 0.12, ['$q_s: 5\rightarrow2\rightarrow1\rightarrow-1\rightarrow-2$ kVAr'], ...
+    'Units','normalized', 'Interpreter','latex', ...
+    'FontName','Times New Roman', 'FontSize', 12, 'Color', c.reference);
+
+sgtitle("Recorrido operativo - " + route.label, ...
+    'FontWeight','bold', 'Interpreter','none');
 end
 
 function [yref, qref] = local_profile_reference(t, profile, plant)
@@ -642,6 +783,14 @@ c.lines = [0.0000 0.4470 0.7410;
            0.4660 0.6740 0.1880;
            0.4940 0.1840 0.5560];
 c.gray = [0.3500 0.3500 0.3500];
+c.reference = [0.1000 0.1000 0.1000];
+c.current = [0.9300 0.1200 0.1200];
+c.current_dark = [0.7500 0.0000 0.0500];
+c.voltage = [0.2500 0.6500 0.1800];
+c.modulation = [0.0000 0.4500 0.9500];
+c.modulation_light = [0.2000 0.6000 0.9500];
+c.modulation_dark = [0.0000 0.2500 0.7000];
+c.power = [0.9500 0.4500 0.1000];
 c.ok = [0.2000 0.6000 0.2500];
 c.bad = [0.7000 0.1000 0.1500];
 end
@@ -669,6 +818,7 @@ for k = 1:numel(axes_list)
 end
 exportgraphics(fig, fullfile(fig_dir, name), 'Resolution', 220);
 exportgraphics(fig, fullfile(selected_fig_dir, name), 'Resolution', 220);
+close(fig);
 end
 
 function local_style_axes()
