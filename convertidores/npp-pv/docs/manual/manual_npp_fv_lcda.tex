@@ -2658,10 +2658,49 @@ Para análisis se conserva la ruta
   \text{validación conmutada}.
 \end{equation}
 
-La diferencia importante es que E1--E12 entregan el cierre técnico de esta
-versión. E13 queda como artefacto reproducible guardado, pero fuera de alcance.
+Para este cierre no se usa control predictivo. La capa de actuación queda como
+control normal: desacoplador estático, integradores de salida, modulación con
+inyección de tercer armónico y NPP conmutado como planta de validación visual.
+El estado que se simula en la compuerta unificada sin MPC es
+
+\begin{equation}
+  \azul{\vect{x}_{gate}}=
+  \begin{bmatrix}
+    \azul{\vect{x}_{LCL}} &
+    \morado{\vect{\eta}} &
+    \morado{\tilde{\theta}} &
+    \morado{\xi_{PLL}}
+  \end{bmatrix}^{T},
+\end{equation}
+
+donde \(\morado{\vect{\eta}}\) son los integradores del control normal y
+\(\morado{\tilde{\theta}}\), \(\morado{\xi_{PLL}}\) son los estados nominales
+del contrato PLL. El bloque lineal auditado queda
+
+\begin{equation}
+  \cyan{\mat{A}_{gate}}=
+  \begin{bmatrix}
+    \cyan{\mat{A}_{aug,LCL}} & \gris{\mat{0}}\\
+    \gris{\mat{0}} & \cyan{\mat{A}_{PLL}}
+  \end{bmatrix}.
+\end{equation}
+
+El certificado local se calcula resolviendo
+
+\begin{equation}
+  \cyan{\mat{A}_{gate}}^T\morado{\mat{P}}
+  +\morado{\mat{P}}\cyan{\mat{A}_{gate}}
+  =
+  -\gris{\mat{I}},
+  \qquad
+  \morado{V}=
+  \Delta\azul{\vect{x}_{gate}}^T
+  \morado{\mat{P}}
+  \Delta\azul{\vect{x}_{gate}}.
+\end{equation}
+
 La matriz \path{results_selected/csv/extension_validation_matrix.csv} se usa como
-registro liviano de evidencia. La lectura resumida es:
+registro liviano de evidencia. La lectura resumida del cierre sin MPC es:
 
 \begin{table}[H]
 \centering
@@ -2680,19 +2719,66 @@ Saturación y retardo digital. \\
 PLL & SRF--PLL nominal midiendo red/PCC, contrato \code{pll\_out}, catálogo
 \code{RPLL}/\code{DSOGI-FLL} y compuerta LCL cerrada con fuente angular. &
 Desbalance, eventos, CIGRE y nuevos miembros del catálogo. \\
-Predictivo & Evaluador FCS--MPC de un paso para 54 candidatos NPP+boost,
-conservado como artefacto. & Fuera del cierre actual; no usar para concluir. \\
+Cierre sin MPC & Simulación por capas del LCL promedio con control normal,
+PLL nominal auditado y certificado de Lyapunov local del aumentado. &
+Repetir el mismo cierre con retardos digitales, saturación dura y eventos. \\
 \bottomrule
 \end{tabular}
-\caption{Lectura de integración de la entrega actual: cierre en PLL, predictivo fuera de alcance.}
+\caption{Lectura de integración de la entrega actual: cierre por capas sin control predictivo.}
 \end{table}
 
-Por lo tanto, el modelo total queda definido como arquitectura, no como una
-afirmación de desempeño global. Para cerrarlo como simulador final se debe
-probar que la incorporación de PLL, observador, control y conmutación conserva
-las figuras estándar: corriente balanceada en el caso nominal, \(v_{dc}\)
-acotado, potencia pulsante, señales de rama DC y tensión PCC/corriente de red
-en régimen.
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del cierre unificado sin MPC.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/unified_layers')
+analyze_npp_pv_unified_layers_no_mpc
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{unified_layers_modulation_range_e14.png}
+  \caption{Rango real de operación por capacidad de modulación para el NPP FV
+  + LCL nominal con \(v_{dc}=650\,\mathrm{V}\). El análisis de control y
+  Lyapunov del cierre sin MPC solo se interpreta dentro de la región que cumple
+  \(\|\vect{m}\|_{fis}\le 2/\sqrt{3}\).}
+  \label{fig:unified-modulation-range}
+\end{figure}
+
+La Figura~\ref{fig:unified-modulation-range} es la compuerta de dominio: no se
+debe analizar el control como si cualquier \(q_s\) fuera físicamente realizable.
+Para los parámetros seleccionados, el rango nominal factible por modulación es
+aproximadamente \(-8.00\) a \(6.28\,\mathrm{kVAr}\). Los puntos usados en el
+cierre, \(q_s=\pm5\,\mathrm{kVAr}\) y \(q_s=\pm2\,\mathrm{kVAr}\), quedan dentro
+de esa región. El punto \(+5\,\mathrm{kVAr}\) capacitivo es deliberadamente el
+más exigente, con menor margen respecto del límite; por eso sirve como caso de
+validación, pero no como invitación a seguir aumentando \(q_s\) sin rediseñar
+\(v_{dc}\), el filtro o la estrategia de modulación.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{unified_layers_no_mpc_e14.png}
+  \caption{Modelo unificado sin control predictivo. Se simula NPP FV + LCL
+  promedio con control normal, saltos capacitivos e inductivos
+  \(q_s=\pm5\to\pm2\,\mathrm{kVAr}\), compuerta de modulación, energía de
+  Lyapunov local del aumentado y capa PLL nominal auditada.}
+  \label{fig:unified-no-mpc}
+\end{figure}
+
+Dentro de ese rango real de operación, la simulación de cierre pasa las
+compuertas locales seleccionadas. En el salto
+capacitivo se obtiene \(\overline{q_s}=1.9999\,\mathrm{kVAr}\),
+\(\max\|m\|_{fis}=1.114\) y \(\morado{V(t_f)/V(t_s^+)}=0.0165\). En el salto
+inductivo se obtiene \(\overline{q_s}=-2.0002\,\mathrm{kVAr}\),
+\(\max\|m\|_{fis}=0.897\) y
+\(\morado{V(t_f)/V(t_s^+)}=0.0165\). En ambos casos
+\(\morado{\mat{P}}\succ0\), el residual de Lyapunov queda bajo
+\(4\cdot10^{-10}\), \(\morado{\alpha}(\cyan{\mat{A}_{gate}})<0\), y el error
+inicial de PLL de \(5^\circ\) converge a cero en la ventana simulada.
+
+La conclusión es acotada: esta figura sí valida el cierre por capas sin MPC en
+el modelo promedio LCL nominal; no afirma todavía robustez ante red débil,
+desbalance, CIGRE, retardos digitales ni saturación dura. Esos casos deben
+entrar como problemas posteriores manteniendo las mismas figuras estándar:
+corriente balanceada en el caso nominal, \(v_{dc}\) acotado, potencia pulsante,
+señales de rama DC y tensión PCC/corriente de red en régimen.
 
 \chapter{Orden recomendado de trabajo}
 
@@ -2709,11 +2795,11 @@ El orden de avance queda:
   \item Cerrar E12 como gate nominal de PLL: comparar medición red/PCC, rizado
   y filtro de medición; conectar \code{RPLL} al LCL cerrado y dejar
   desbalances, eventos y CIGRE para una etapa posterior.
-  \item Mantener E13 solo como artefacto futuro; el horizonte cerrado y la
-  comparación contra el control normal no se trabajan de momento.
-  \item Usar la matriz de validación para el modelo unificado: el acoplamiento
-  total solo se debe cerrar después de mantener intactas las figuras estándar
-  del caso nominal.
+  \item Ejecutar el cierre sin MPC del Capítulo 22: LCL promedio, control
+  normal, PLL nominal auditado y certificado local de Lyapunov del aumentado.
+  \item Usar la matriz de validación para el modelo unificado: cualquier
+  acoplamiento posterior debe mantener intactas las figuras estándar del caso
+  nominal antes de pasar a eventos, CIGRE o desbalances.
 \end{enumerate}
 
 \appendix
