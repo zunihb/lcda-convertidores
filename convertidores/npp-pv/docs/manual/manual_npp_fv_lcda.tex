@@ -1734,11 +1734,50 @@ analyze_npp_pv_mimo_frequency
   \label{fig:e6-mimo-frequency}
 \end{figure}
 
+\paragraph{Conclusión de la Figura~\ref{fig:e6-mimo-frequency}.}
 La lectura importante es que \(\naranja{\mat{K}_d}\) normaliza la planta en
-continua: \(\cyan{\mat{H}}(0)\naranja{\mat{K}_d}\approx\gris{\mat{I}}\). Sin
-embargo, el AGR dinámico y el condicionamiento muestran que ese desacoplo no se
-mantiene al subir frecuencia. Por eso E7 debe entenderse como desacoplador
-estático de baja frecuencia y no como solución dinámica completa.
+continua: \(\cyan{\mat{H}}(0)\naranja{\mat{K}_d}\approx\gris{\mat{I}}\). En
+baja frecuencia, el AGR fuera de la diagonal baja desde \(11.67/8.15\) hasta
+menos de \(5\cdot10^{-4}\) para los puntos capacitivo/inductivo, y el
+condicionamiento baja desde \(336/219\) hasta \(1.11/1.09\). Esto confirma que
+el desacoplador es correcto como compensador estático.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{@{}p{0.22\textwidth}p{0.25\textwidth}p{0.43\textwidth}@{}}
+    \toprule
+    Lectura del gráfico & Evidencia numérica & Conclusión de control \\
+    \midrule
+    Baja frecuencia &
+    \(\lambda_{off}\) con \(\naranja{\mat{K}_d}<5\cdot10^{-4}\) y
+    \(\kappa\simeq1.1\). &
+    El desacoplador deja una planta casi diagonal en continua; por eso el
+    integrador diagonal de E7 queda justificado. \\
+    Región dinámica cercana a \(1\,\mathrm{Hz}\) &
+    \(\lambda_{off}\) con \(\naranja{\mat{K}_d}\approx9.24/9.77\) y
+    \(\kappa\approx314/219\). &
+    El desacoplo estático no se conserva al aumentar frecuencia; subir
+    \(k_c\) sin revisar polos y saturación puede amplificar acoplamientos. \\
+    Frecuencia de red &
+    A \(50\,\mathrm{Hz}\), \(\kappa\) con \(\naranja{\mat{K}_d}>2000\). &
+    \(\naranja{\mat{K}_d}\) no debe interpretarse como compensador dinámico ni
+    como filtro de rizado; el PLL y el LCL deben analizarse por separado. \\
+    Lugar característico &
+    Las trayectorias se alejan de la zona de baja frecuencia al cerrar con
+    \(\naranja{\mat{K}_d}\). &
+    La validación relevante no termina en \(\cyan{\mat{H}}(0)^{-1}\): debe
+    seguir con E7, E9 y la respuesta temporal promedio/conmutada. \\
+    \bottomrule
+  \end{tabular}
+  \caption{Conclusiones operativas de la Figura~\ref{fig:e6-mimo-frequency}.}
+  \label{tab:e6-mimo-conclusions}
+\end{table}
+
+Por tanto, E6 no dice que \(\naranja{\mat{K}_d}\) desacopla toda la dinámica;
+dice que corrige el acoplamiento estático del punto de operación. La mejora real
+se exige después en la respuesta temporal, en la norma de modulación, en la
+estabilidad local y en la comparación promedio--conmutada.
 
 \chapter{E7: Desacoplador estático e integral diagonal}
 
