@@ -1533,7 +1533,7 @@ donde las salidas de control son las corrientes de red y la corriente FV. La
 estructura de control es la misma en ambos casos; lo que cambia es la planta que
 se linealiza y el dominio donde se debe certificar estabilidad.
 
-\section{Caso base sin LCL}
+\section{Salidas eléctricas del convertidor nominal}
 
 Para el modelo base sin LCL, el desacoplador queda formalizado como
 
@@ -1640,7 +1640,7 @@ si durante el transitorio se exige
 \(\|\azul{\vect{m}}\|_{fis}>2/\sqrt{3}\), el resultado no queda certificado
 aunque el modelo lineal cierre polos en el semiplano izquierdo.
 
-\section{Marco común}
+\section{Controlabilidad, observabilidad e integradores}
 
 Primero se verifican controlabilidad y observabilidad:
 
@@ -2344,7 +2344,7 @@ permite asignar la dinámica de salida. Esta herramienta solo queda aceptada si
 la dinámica interna, la modulación y el conmutado permanecen dentro de la
 condición física.
 
-\section{Caso base sin LCL}
+\section{Salidas eléctricas del convertidor nominal}
 
 Si se escoge
 
@@ -3067,10 +3067,118 @@ a resonancia; solo deja definida la planta física mínima para que las
 siguientes capas de control y PLL tengan sentido.
 
 \chapter{Región de operación con LCL y salidas alternativas}
-La región LCL hereda el dominio físico del convertidor nominal y agrega la necesidad de distinguir la salida del lado convertidor y la salida real de red. En esta edición, las salidas candidatas se mantienen explícitas para evitar concluir sobre corriente de red usando solo corriente del convertidor.
+La región LCL hereda el dominio físico del convertidor nominal, pero agrega
+una restricción de lectura que no existe en el modelo reducido. Ya no basta con
+decir que la corriente AC está en régimen. Se debe declarar si la variable
+regulada es la corriente del convertidor, la corriente real de red o una
+combinación de ambas. Esta distinción evita concluir sobre servicios de red o
+PLLs usando una señal interna del filtro.
+
+El dominio admisible se conserva como
+
+\begin{equation}
+  0<\rojo{i_{PV}}<\cyan{I_{PV,\max}},
+  \qquad
+  0\le\azul{m_b}\le1,
+  \qquad
+  \azul{\|\vect{m}\|_{\mathrm{fis}}}\le\frac{2}{\sqrt{3}}.
+\end{equation}
+
+Con LCL se agregan condiciones de régimen sobre las variables del filtro:
+
+\begin{equation}
+  \rojo{\vect{i}_r},\quad
+  \rojo{\vect{i}_g},\quad
+  \verde{\vect{v}_{pcc}},\quad
+  \verde{v_{dc}}
+  \quad
+  \text{deben quedar estacionarias en la ventana final.}
+\end{equation}
+
+Las dos salidas candidatas se mantienen separadas:
+
+\begin{equation}
+  \azul{\vect{y}_r}=
+  \begin{bmatrix}
+    \rojo{i_r^d} & \rojo{i_r^q} & \rojo{i_{PV}}
+  \end{bmatrix}^{T},
+  \qquad
+  \azul{\vect{y}_g}=
+  \begin{bmatrix}
+    \rojo{i_g^d} & \rojo{i_g^q} & \rojo{i_{PV}}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+La primera salida es útil para auditar la tensión aplicada por el convertidor y
+el esfuerzo interno del filtro. La segunda es la salida que realmente se
+entrega a la red y, por lo tanto, es la salida usada en el desacoplador LCL y
+en la ruta hacia PLL. La frecuencia de resonancia
+
+\begin{equation}
+  \morado{\omega_{res}}=
+  \sqrt{
+    \frac{\cyan{L_f}+\cyan{L_g}}
+    {\cyan{L_f}\cyan{L_g}\cyan{C_f}}
+  }
+\end{equation}
+
+fija la escala dinámica que debe vigilarse. Un controlador que regula
+\(\rojo{\vect{i}_g}\) puede parecer más lento que uno sobre
+\(\rojo{\vect{i}_r}\), pero esa lentitud es parte de la física del filtro. Lo
+que no se acepta es esconder la resonancia usando la corriente del convertidor
+como sustituto de la corriente de red.
+
+\section{Conclusión}
+
+La región LCL queda definida como una región de operación eléctrica, no solo
+como un conjunto de puntos promedio factibles. El capítulo valida qué salidas
+pueden usarse para cada lectura: \(\azul{\vect{y}_r}\) para esfuerzo interno
+del convertidor y \(\azul{\vect{y}_g}\) para servicios de red, desacoplador y
+PLL. No valida todavía amortiguamiento activo ni robustez ante red no ideal.
+Lo que habilita es el análisis siguiente: cada figura LCL debe separar
+\(\rojo{\vect{i}_r}\), \(\rojo{\vect{i}_g}\) y \(\verde{\vect{v}_{pcc}}\), y
+cada controlador debe demostrar que esas tres señales permanecen estacionarias
+dentro de \(\morado{\Omega_{ctrl}}\).
 
 \chapter{Modelo conmutado NPP FV con LCL}
-El modelo conmutado con LCL reutiliza las reglas PWM del convertidor nominal. La diferencia central es que el último ciclo debe mostrar simultáneamente corriente del convertidor, corriente de red y tensión PCC, además del enlace DC y las potencias. Las figuras seleccionadas de LCL conmutado quedan como evidencia de esta separación.
+El modelo conmutado con LCL reutiliza las reglas PWM del convertidor nominal.
+La tensión aplicada por fase sigue dada por el estado NPP
+
+\begin{equation}
+  \verde{v_{r,x}^{sw}}(t)=
+  \frac{\verde{v_{dc}}(t)}{2}\morado{s_x}(t),
+  \qquad
+  \morado{s_x}(t)\in\{-1,0,1\},
+  \qquad
+  x\in\{a,b,c\}.
+\end{equation}
+
+La diferencia no está en la portadora, sino en la planta que recibe ese voltaje.
+El voltaje conmutado excita primero la corriente del lado convertidor,
+después la tensión del capacitor y finalmente la corriente de red. Por eso la
+figura conmutada LCL debe mostrar, como mínimo,
+\(\rojo{i_r^a}\), \(\rojo{i_g^a}\), \(\verde{v_{pcc}^a}\),
+\(\verde{v_{dc}}\), estado NPP, pulsos DC y potencia reactiva. La
+Figura~\ref{fig:e4-lcl-switched} cumple ese contrato para los puntos
+capacitivos e inductivos de \(5\,\mathrm{kVAr}\).
+
+La lectura de esta figura no es estética. Si \(\rojo{i_r^a}\) queda limpia
+pero \(\rojo{i_g^a}\) muestra rizado persistente o si
+\(\verde{v_{pcc}^a}\) excita la resonancia, el punto no queda aceptado para
+PLL aunque el modelo promedio haya cerrado. Del mismo modo, si la modulación
+llega al límite durante el último ciclo, el caso no puede usarse como base para
+retardo, observador ni red no ideal.
+
+\section{Conclusión}
+
+El conmutado LCL valida que la misma PWM del NPP puede realizar el punto
+promedio cuando se inserta el filtro físico. Lo que queda aceptado es la
+separación temporal de \(\rojo{i_r}\), \(\rojo{i_g}\) y
+\(\verde{v_{pcc}}\) en régimen nominal balanceado. Lo que no queda aceptado es
+un cierre automático de PLL o de red no ideal. Esta capa habilita el diseño de
+desacoplador y observador con señales de red reales, pero obliga a repetir la
+validación conmutada cada vez que cambie el controlador, el punto de operación
+o la señal medida por el PLL.
 
 \chapter{Linealización local y estabilidad con LCL}
 Esta sección conserva el mismo marco incremental, pero ahora sobre los estados eléctricos del filtro LCL.
@@ -3196,12 +3304,50 @@ si la matriz linealizada se acerca a singularidad o si el controlador exige
 modulación no realizable.
 
 \chapter{Análisis MIMO en frecuencia con LCL}
-El MIMO con LCL debe leerse con cuidado porque la resonancia del filtro cambia la interacción dinámica. La evidencia integrada del bloque LCL conserva esta lectura y debe separarse de la ganancia estacionaria nominal antes de diseñar desacopladores sobre corriente de red.
+El análisis MIMO con LCL usa la planta linealizada
+
+\begin{equation}
+  \cyan{\mat{H}_{LCL}}(s)=
+  \cyan{\mat{C}_{LCL}}
+  \left(s\gris{\mat{I}}-\cyan{\mat{A}_{LCL}}\right)^{-1}
+  \cyan{\mat{B}_{LCL}}
+  +\cyan{\mat{D}_{LCL}}.
+\end{equation}
+
+La diferencia respecto del modelo nominal es que la matriz de transferencia
+contiene la resonancia entre \(\rojo{\vect{i}_r}\),
+\(\verde{\vect{v}_{pcc}}\) y \(\rojo{\vect{i}_g}\). A baja frecuencia,
+\(\cyan{\mat{H}_{LCL}}(0)\) permite calcular un desacoplador estático sobre
+las salidas de red. A frecuencias cercanas a la resonancia, la misma matriz
+puede quedar mal condicionada y amplificar acoplamientos. Por eso el
+desacoplador LCL se interpreta como una herramienta estacionaria y no como un
+compensador dinámico completo.
+
+Cuando la salida es \(\azul{\vect{y}_r}\), la planta vista por el control es
+más directa porque la entrada modifica inmediatamente la corriente del
+convertidor. Cuando la salida es \(\azul{\vect{y}_g}\), la entrada pasa por el
+capacitor y la inductancia de red antes de aparecer en la medición. Esa ruta es
+más exigente, pero es la única que mide la corriente que realmente sale a la
+red. La evidencia del desacoplador LCL en las
+Figuras~\ref{fig:e7-lcl-decoupler-average} y
+\ref{fig:e7-lcl-decoupler-switched} debe leerse con esta separación: primero
+se corrige el acoplamiento de baja frecuencia y luego se verifica que el
+conmutado no excite el filtro.
+
+\section{Conclusión}
+
+El MIMO con LCL valida por qué el desacoplador estático se puede usar en baja
+frecuencia y por qué no debe extrapolarse como solución dinámica completa. La
+ganancia estacionaria \(\cyan{\mat{H}_{LCL}}(0)\) habilita
+\(\naranja{\mat{K}_{d,LCL}}\), pero la resonancia obliga a revisar polos,
+condicionamiento, modulación y respuesta conmutada. Este capítulo no demuestra
+robustez ante retardo ni ante PLL. Lo que habilita es una comparación honesta
+entre control sobre corriente interna y control sobre corriente de red.
 
 \chapter{Desacoplador estático e integral diagonal con LCL}
 El desacoplador LCL reutiliza la lectura de baja frecuencia, pero debe validarse con las señales separadas del filtro.
 
-\section{Caso con LCL}
+\section{Desacoplador sobre corriente de red}
 
 Para el filtro LCL se usa exactamente la misma estructura, pero reemplazando la
 planta reducida por el modelo extendido de linealización local. En ese caso:
@@ -3330,7 +3476,7 @@ o desbalance debe partir verificando nuevamente
 \chapter{Control de estados y observador con LCL}
 Con LCL, la realimentación y la estimación deben reconocer mediciones de red, corriente del convertidor y tensión PCC.
 
-\section{Ruta con LCL}
+\section{Observador sobre señales de red y PCC}
 
 Con LCL el estado eléctrico usado para auditoría es
 
@@ -3899,36 +4045,51 @@ observador, saturación, discretización y validación conmutada antes de usar
 redes no ideales.
 
 \chapter{SRF-PLL en PCC con LCL}
-El PLL en PCC se interpreta como una extensión del PLL nominal. La señal medida puede ser red ideal, PCC directo o PCC filtrado; por eso cualquier conclusión debe reportar el error de fase y frecuencia junto con la sensibilidad al rizado de la tensión PCC.
+El PLL en PCC se interpreta como una extensión del PLL nominal, pero aquí la
+pregunta cambia. El capítulo nominal ya verificó el enganche sobre una tensión
+ideal balanceada. Con LCL, la señal relevante es la tensión del punto común de
+conexión, porque esa tensión contiene el efecto del filtro, del rizado
+conmutado y de la interacción entre \(\rojo{\vect{i}_r}\),
+\(\rojo{\vect{i}_g}\) y \(\verde{\vect{v}_{pcc}}\).
 
 \section{Medición de red, PCC y PCC filtrado}
 
-El SRF--PLL se interpreta de forma distinta según la ruta eléctrica usada como
-banco. En la ruta sin LCL, el PLL mide la tensión de red disponible en el
-modelo base; por tanto, solo verifica que el marco síncrono estimado engancha
-con la señal ideal balanceada. En la ruta con LCL, el PLL puede medir
-\(\verde{\vect{v}_s}\) o \(\verde{\vect{v}_{pcc}}\), y esa diferencia sí tiene
-sentido físico porque el filtro separa la tensión de red, la tensión PCC y las
-corrientes \(\rojo{\vect{i}_r}\), \(\rojo{\vect{i}_g}\).
+La señal medida se declara explícitamente como
 
-Sin LCL, la lectura del SRF--PLL es deliberadamente simple: el PLL mide
-\(\verde{\vect{v}_s}\), limpia o filtrada, y el error de fase de cola queda
-prácticamente nulo, con \(\mathrm{rms}(\hat f-f_0)<10^{-9}\,\mathrm{Hz}\). Esta
-prueba sirve para verificar sincronización ideal del convertidor base, pero no
-distingue PCC ni corriente del convertidor y, por lo mismo, no permite concluir
-sobre señales filtradas por LCL.
+\begin{equation}
+  \verde{\vect{v}_{PLL}^{\hat{\theta}}}\in
+  \left\{
+    \verde{\vect{v}_{s}^{\hat{\theta}}},
+    \verde{\vect{v}_{pcc}^{\hat{\theta}}},
+    \verde{\vect{v}_{f}^{\hat{\theta}}}
+  \right\}.
+\end{equation}
 
-Con LCL, la medición de red \(\verde{\vect{v}_s}\) se usa como referencia
-física para comparar el desfase de PCC, pero no representa directamente lo que
-vería un PLL conectado al PCC. Cuando el PLL mide
-\(\verde{\vect{v}_{pcc}}\), el PCC promedio engancha correctamente; si se agrega
-rizado, aparece \(\mathrm{rms}(\hat f-f_0)=0.36\,\mathrm{Hz}\), y el filtro de
+La primera opción se usa solo como referencia de comparación. La segunda es la
+medición física directa en PCC. La tercera representa el PCC filtrado antes de
+entrar al SRF--PLL:
+
+\begin{equation}
+  \dot{\azul{\vect{x}}}_f=
+  \cyan{\mat{A}_f}\azul{\vect{x}}_f+
+  \cyan{\mat{B}_f}\verde{\vect{v}_{pcc}^{\hat{\theta}}},
+  \qquad
+  \verde{\vect{v}_{f}^{\hat{\theta}}}=
+  \cyan{\mat{C}_f}\azul{\vect{x}}_f+
+  \cyan{\mat{D}_f}\verde{\vect{v}_{pcc}^{\hat{\theta}}}.
+\end{equation}
+
+La medición de red \(\verde{\vect{v}_s}\) no representa directamente lo que
+vería un PLL conectado al PCC; sirve para medir el desfase que introduce el
+filtro. Cuando el PLL mide \(\verde{\vect{v}_{pcc}}\), el PCC promedio engancha
+correctamente. Si se agrega rizado conmutado, aparece
+\(\mathrm{rms}(\hat f-f_0)=0.36\,\mathrm{Hz}\), y el filtro de
 \(500\,\mathrm{Hz}\) baja esa métrica a \(0.049\,\mathrm{Hz}\). Esta separación
-evita mezclar dos preguntas: sin LCL se valida sincronización ideal, mientras
-que con LCL se evalúa una señal físicamente distinta que puede tener desfase y
-rizado respecto de \(\verde{\vect{v}_s}\). En todos los casos el error se
-reporta como referencia menos estimado, y la prueba sigue siendo nominal
-balanceada: no incluye armónicos impuestos por la red, desbalance ni CIGRE.
+evita mezclar dos preguntas: la red ideal verifica referencia angular, mientras
+que el PCC verifica la señal física disponible para sincronización. En todos
+los casos el error se reporta como referencia menos estimado, y la prueba
+sigue siendo nominal balanceada: no incluye armónicos impuestos por la red,
+desbalance ni CIGRE.
 
 El script exporta además \path{srf_pll_route_summary.csv}, que condensa la
 decisión por ruta sin usar una tabla dentro del manual. La ruta sin LCL pasa la
@@ -3942,15 +4103,16 @@ la misma convención referencia menos estimado.
 
 \section{Conclusión}
 
-El SRF--PLL queda aceptado como fuente angular nominal, no como certificado de
-robustez de sincronización. Sin LCL, solo demuestra enganche respecto de una
-tensión de red ideal/base. Con LCL, la medición de \(\verde{\vect{v}_{pcc}}\)
-permite estudiar desfase y rizado de una señal físicamente distinta, y el
-filtrado reduce la oscilación de frecuencia estimada. Esta validación no declara
-desempeño ante desbalance, armónicos de red, CIGRE ni eventos; solo deja listo
-el contrato discreto para repetir la validación con
-\(T_{s,PLL}=20\,\mu\mathrm{s}\), error referencia menos estimado y señal de
-medición explícita.
+El SRF--PLL sobre LCL queda aceptado como fuente angular nominal cuando la
+señal de entrada se declara y se filtra si contiene rizado de PCC. Lo que
+valida este capítulo es la diferencia física entre medir red, medir PCC directo
+y medir PCC filtrado. Lo que no valida es robustez de sincronización ante
+desbalance, armónicos externos, red débil o eventos. La consecuencia para el
+manual es concreta: todo PLL futuro debe indicar si usa
+\(\verde{\vect{v}_s}\), \(\verde{\vect{v}_{pcc}}\) o
+\(\verde{\vect{v}_f}\), debe mantener \(T_{s,PLL}=20\,\mu\mathrm{s}\) cuando se
+compare con los PLLs discretos del repositorio, y debe reportar error de fase y
+frecuencia con la convención referencia menos estimado.
 
 
 
@@ -5671,7 +5833,40 @@ radio espectral discreto o validación conmutada, no queda aceptada aunque los
 polos continuos locales parezcan correctos.
 
 \chapter{Cierre del convertidor con LCL}
-El cierre con LCL exige que el promedio, el conmutado, el desacoplador, el observador, la lectura MIMO, el análisis no lineal y el PLL con PCC respeten la misma región admisible. La comparación nominal versus LCL se debe hacer sobre señales estacionarias y sobre figuras que separen claramente corriente del convertidor, corriente de red y tensión PCC.
+El cierre con LCL exige que el promedio, el conmutado, el desacoplador, el
+observador, la lectura MIMO, el análisis no lineal y el PLL con PCC respeten la
+misma región admisible. La comparación contra el convertidor nominal se debe
+hacer sobre señales estacionarias y sobre figuras que separen claramente
+corriente del convertidor, corriente de red y tensión PCC.
+
+La ruta LCL queda aceptada como banco nominal porque cumple cuatro condiciones.
+Primero, el promedio separa \(\rojo{\vect{i}_r}\),
+\(\rojo{\vect{i}_g}\) y \(\verde{\vect{v}_{pcc}}\) sin cambiar el equilibrio
+FV. Segundo, el conmutado reproduce esa separación en la ventana final con
+estado NPP, pulsos DC y modulación realizable. Tercero, el desacoplador LCL
+actúa sobre \(\rojo{\vect{i}_g}\) e \(\rojo{i_{PV}}\), no solo sobre la
+corriente interna del convertidor. Cuarto, el PLL en PCC se analiza como una
+medición física distinta de la red ideal.
+
+El cierre no declara robustez global. No quedan cerrados el antiwindup activo,
+el retardo digital completo, red débil, CIGRE, desbalance, armónicos impuestos
+por la red ni eventos grandes. Tampoco se declara que la linealización exacta
+sea automáticamente conmutada: las leyes que usan derivadas, cancelación exacta
+o señales estimadas deben pasar por filtrado, saturación, discretización,
+retardo y validación conmutada antes de ser promovidas.
+
+\section{Conclusión}
+
+El convertidor con LCL queda listo como plataforma nominal de laboratorio para
+PLLs y control normal con desacoplador. Lo que se valida es la planta física
+balanceada, la separación de señales, el cierre local con integradores y la
+lectura de PCC para sincronización. Lo que no se valida todavía es operación
+frente a perturbaciones de red o implementación digital completa. El siguiente
+uso correcto del manual es tomar esta ruta como contrato: cualquier extensión
+debe preservar \(\|\azul{\vect{m}}\|_{fis}\le2/\sqrt{3}\),
+\(0\le\azul{m_b}\le1\), \(0<\rojo{i_{PV}}<\cyan{I_{PV,\max}}\) y
+estacionariedad de \(\rojo{\vect{i}_r}\), \(\rojo{\vect{i}_g}\),
+\(\verde{\vect{v}_{pcc}}\) y \(\verde{v_{dc}}\).
 
 \part{Implementación, validación global y extensiones}
 
@@ -5808,6 +6003,37 @@ analyze_npp_pv_operating_profiles
   desacoplador LCL ante una secuencia \(5\to2\to1\to-1\to-2\,\mathrm{kVAr}\)
   con escalones y rampas.}
   \label{fig:operating-profiles-comparison}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{operating_profile_base_exact_io.png}
+  \caption{Recorrido operativo de la linealización exacta entrada--salida del
+  convertidor nominal. La figura muestra referencia y medición de
+  \(\naranja{q_s}\), uso de modulación, duty del boost, enlace DC, corriente
+  FV, corrientes reguladas, comandos promedio y errores principales para la
+  secuencia \(5\to2\to1\to-1\to-2\,\mathrm{kVAr}\).}
+  \label{fig:operating-profile-base-exact-io}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{operating_profile_base_decoupler.png}
+  \caption{Recorrido operativo del desacoplador nominal. Se mantiene la misma
+  secuencia multipunto y se revisa si el aumentado con integradores conserva
+  modulación, boost, enlace DC y error de potencia reactiva dentro de
+  \(\morado{\Omega_{ctrl}}\).}
+  \label{fig:operating-profile-base-decoupler}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{operating_profile_lcl_decoupler.png}
+  \caption{Recorrido operativo del desacoplador con LCL. Además de la potencia
+  reactiva y los actuadores, la figura separa \(\rojo{i_g^a}\),
+  \(\rojo{i_r^a}\) y \(\verde{v_{pcc}^a}\), que son las señales necesarias
+  para decidir si la ruta puede alimentar estudios de PLL en PCC.}
+  \label{fig:operating-profile-lcl-decoupler}
 \end{figure}
 
 La Figura~\ref{fig:operating-profiles-comparison} separa la lectura local de la

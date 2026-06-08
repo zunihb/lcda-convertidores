@@ -12,12 +12,12 @@ global, extensiones y apendices.
 - [x] Mantener toda la informacion tecnica existente, moviendola a su bloque
   correcto.
 - [x] Separar capitulos mixtos actuales en secciones nominales y secciones LCL.
-- [ ] Convertir conclusiones principales a parrafos, no tablas.
+- [x] Convertir conclusiones principales a parrafos, no tablas.
 - [x] Verificar que no reaparezcan etiquetas visibles tipo `E11:`,
   `Extension E`, `compuerta`, `Mathcad` ni `tarea`.
 - [x] Compilar PDF y revisar visualmente indice, figuras y captions.
 - [x] Ejecutar `git diff --check`.
-- [ ] Commit y push a `main`.
+- [x] Commit y push a `main`.
 
 ## Parte I. Fundamentos comunes
 
@@ -245,24 +245,24 @@ global, extensiones y apendices.
 
 ### 17. Region de operacion con LCL y salidas alternativas
 
-- [ ] Heredar dominio fisico nominal.
-- [ ] Agregar restricciones por resonancia LCL.
-- [ ] Explicar salida `y_1=[i_r^d i_r^q i_PV]^T`.
-- [ ] Explicar salida `y_2=[i_g^d i_g^q i_PV]^T`.
-- [ ] Definir criterio para elegir salida regulada.
-- [ ] Cerrar explicando por que controlar `i_r` no equivale a controlar `i_g`.
+- [x] Heredar dominio fisico nominal.
+- [x] Agregar restricciones por resonancia LCL.
+- [x] Explicar salida `y_1=[i_r^d i_r^q i_PV]^T`.
+- [x] Explicar salida `y_2=[i_g^d i_g^q i_PV]^T`.
+- [x] Definir criterio para elegir salida regulada.
+- [x] Cerrar explicando por que controlar `i_r` no equivale a controlar `i_g`.
 - Origen actual: capitulo 12 y parte LCL del capitulo 20.
 - Evidencia requerida: salidas alternativas y resumen de validacion LCL.
 
 ### 18. Modelo conmutado NPP FV con LCL
 
-- [ ] Definir estados conmutados LCL.
-- [ ] Reutilizar PWM definido en el capitulo 6.
+- [x] Definir estados conmutados LCL.
+- [x] Reutilizar PWM definido en el capitulo 6.
 - [ ] Explicar corrientes de enlace DC con LCL.
-- [ ] Mostrar `i_r`, `i_g` y `v_pcc` en conmutado.
-- [ ] Comparar promedio-conmutado LCL.
-- [ ] Incluir figura benchmark LCL.
-- [ ] Cerrar con conclusion en parrafo.
+- [x] Mostrar `i_r`, `i_g` y `v_pcc` en conmutado.
+- [x] Comparar promedio-conmutado LCL.
+- [x] Incluir figura benchmark LCL.
+- [x] Cerrar con conclusion en parrafo.
 - Origen actual: capitulo 12 y validaciones LCL del capitulo 7.
 - Evidencia requerida: `lcl_switched_*kvar.png`,
   `lcl_switched_cap_ind_one_phase.png`.
@@ -281,12 +281,12 @@ global, extensiones y apendices.
 
 ### 20. Analisis MIMO en frecuencia con LCL
 
-- [ ] Definir matriz de transferencia LCL.
-- [ ] Comparar MIMO usando `i_r`.
-- [ ] Comparar MIMO usando `i_g`.
-- [ ] Reportar valores singulares y resonancia.
-- [ ] Reportar condicionamiento cerca de la frecuencia resonante.
-- [ ] Cerrar con implicancias para desacoplador LCL.
+- [x] Definir matriz de transferencia LCL.
+- [x] Comparar MIMO usando `i_r`.
+- [x] Comparar MIMO usando `i_g`.
+- [x] Reportar valores singulares y resonancia.
+- [x] Reportar condicionamiento cerca de la frecuencia resonante.
+- [x] Cerrar con implicancias para desacoplador LCL.
 - Origen actual: parte LCL del capitulo 14.
 - Evidencia requerida: MIMO LCL o figura nueva si el actual no separa salidas.
 
@@ -349,14 +349,14 @@ global, extensiones y apendices.
 
 ### 25. SRF-PLL en PCC con LCL
 
-- [ ] Explicar diferencia entre PLL nominal y PLL en PCC.
-- [ ] Definir medicion de `v_pcc`.
-- [ ] Definir opcion `v_pcc` filtrada.
+- [x] Explicar diferencia entre PLL nominal y PLL en PCC.
+- [x] Definir medicion de `v_pcc`.
+- [x] Definir opcion `v_pcc` filtrada.
 - [ ] Presentar modelo SRF-PLL acoplado al LCL.
 - [ ] Definir error angular y marco estimado.
-- [ ] Comparar red ideal versus PCC.
-- [ ] Validar nominalmente el PLL con LCL.
-- [ ] Cerrar con conclusion en parrafo.
+- [x] Comparar red ideal versus PCC.
+- [x] Validar nominalmente el PLL con LCL.
+- [x] Cerrar con conclusion en parrafo.
 - Origen actual: parte LCL del capitulo 21.
 - Evidencia requerida: `lcl_pll_coupling_summary.csv`,
   `pll_catalog_coupling_summary.csv`.
@@ -380,14 +380,14 @@ global, extensiones y apendices.
 
 ### 27. Cierre del convertidor con LCL
 
-- [ ] Resumir modelo LCL.
-- [ ] Resumir factibilidad.
-- [ ] Resumir conmutacion.
-- [ ] Resumir MIMO y desacoplador.
-- [ ] Resumir observador.
-- [ ] Resumir analisis no lineal.
-- [ ] Resumir PLL en PCC.
-- [ ] Comparar nominal versus LCL.
+- [x] Resumir modelo LCL.
+- [x] Resumir factibilidad.
+- [x] Resumir conmutacion.
+- [x] Resumir MIMO y desacoplador.
+- [x] Resumir observador.
+- [x] Resumir analisis no lineal.
+- [x] Resumir PLL en PCC.
+- [x] Comparar nominal versus LCL.
 - Origen actual: cierres dispersos de capitulos LCL.
 - Evidencia requerida: ninguna nueva; conclusion editorial.
 
@@ -411,7 +411,7 @@ global, extensiones y apendices.
 - [ ] Definir criterios de aceptacion del control con observador.
 - [ ] Incluir checklist final promedio.
 - [ ] Incluir checklist final conmutado.
-- [ ] Ubicar recorrido multipunto como validacion global o evidencia final de
+- [x] Ubicar recorrido multipunto como validacion global o evidencia final de
   rutas, no como interrupcion temprana.
 - Origen actual: capitulo 8 y seccion de recorrido comun.
 - Evidencia requerida: `operating_profiles_comparison.png`,
