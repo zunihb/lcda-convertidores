@@ -632,7 +632,7 @@ end
 
 function fig = local_plot_switched_task_detail(traces, cases, cfg)
 c = local_palette();
-fig = figure('Name','Detalle tipo tarea LCL conmutado cerrado', 'Color','w', ...
+fig = figure('Name','Detalle tipo benchmark LCL conmutado cerrado', 'Color','w', ...
     'Position',[70 60 1180 900]);
 tiledlayout(4, 2, 'Padding','compact', 'TileSpacing','compact');
 for idx_case = 1:numel(traces)
@@ -675,7 +675,7 @@ for idx_case = 1:numel(traces)
     title('Magnitud de potencia reactiva');
     local_style_axes('Tiempo relativo [s]');
 end
-sgtitle('Detalle tipo tarea del NPP FV + LCL conmutado cerrado con K_d', ...
+sgtitle('Detalle tipo benchmark del NPP FV + LCL conmutado cerrado con K_d', ...
     'FontWeight','bold');
 end
 

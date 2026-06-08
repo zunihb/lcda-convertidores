@@ -94,7 +94,7 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   normal desacoplado para puntos capacitivos e inductivos.
 - `figures/lcl_decoupler_switched_cap_ind.png`: LCL conmutado cerrado con y sin
   desacoplador para saltos capacitivos e inductivos.
-- `figures/lcl_decoupler_switched_task_detail.png`: detalle tipo tarea del LCL
+- `figures/lcl_decoupler_switched_task_detail.png`: detalle tipo benchmark del LCL
   conmutado cerrado con \(K_d\), usando la última ventana en régimen.
 - `figures/state_observer_e8.png`: E8, control de estados local con integrador,
   convergencia del observador y uso de modulación.
@@ -124,13 +124,13 @@ No reemplaza las campanas completas ni los archivos `.mat`.
 - `figures/lcl_switched_cap_2kvar.png`: LCL conmutado capacitivo 2 kVAr.
 - `figures/lcl_switched_ind_2kvar.png`: LCL conmutado inductivo 2 kVAr.
 - `figures/lcl_switched_ind_5kvar.png`: LCL conmutado inductivo 5 kVAr.
-- `figures/lcl_switched_cap_5kvar_task_detail.png`: detalle tipo tarea LCL
+- `figures/lcl_switched_cap_5kvar_task_detail.png`: detalle tipo benchmark LCL
   capacitivo 5 kVAr.
-- `figures/lcl_switched_cap_2kvar_task_detail.png`: detalle tipo tarea LCL
+- `figures/lcl_switched_cap_2kvar_task_detail.png`: detalle tipo benchmark LCL
   capacitivo 2 kVAr.
-- `figures/lcl_switched_ind_2kvar_task_detail.png`: detalle tipo tarea LCL
+- `figures/lcl_switched_ind_2kvar_task_detail.png`: detalle tipo benchmark LCL
   inductivo 2 kVAr.
-- `figures/lcl_switched_ind_5kvar_task_detail.png`: detalle tipo tarea LCL
+- `figures/lcl_switched_ind_5kvar_task_detail.png`: detalle tipo benchmark LCL
   inductivo 5 kVAr.
 - `figures/base_dc_pulse_detail_last20ms.png`: detalle de pulsos DC.
 - `figures/base_compact_last20ms.png`: lectura compacta FV--DC.
