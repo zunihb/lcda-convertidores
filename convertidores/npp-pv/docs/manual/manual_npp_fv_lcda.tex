@@ -1237,7 +1237,7 @@ inicial con \(T_{s,PLL}=20\,\mu\mathrm{s}\) dejan preparado el acople, pero la
 discretización completa del control, los retardos, la saturación activa, CIGRE
 y el desbalance quedan fuera del cierre actual.
 
-\chapter{E1: Región de operación y factibilidad}
+\chapter{Región de operación y factibilidad}
 
 Antes de diseñar controladores, se determina la región físicamente admisible
 del convertidor. Para cada referencia \((\naranja{p_s},\naranja{q_s},\verde{v_{dc}})\)
@@ -1342,7 +1342,7 @@ Esta extensión debe producir mapas de factibilidad contra \(\naranja{q_s}\),
 \(\verde{v_{dc}}\), \(\cyan{R_s}\), \(\cyan{R_{dc}}\), \(\verde{V_s}\) e
 \(\cyan{I_{PV,\max}}\).
 
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E1.}]
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo de factibilidad.}]
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/feasibility')
 plot_npp_pv_feasibility_region
 \end{lstlisting}
@@ -1350,18 +1350,18 @@ plot_npp_pv_feasibility_region
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.98\textwidth]{feasibility_qs_vdc_map.png}
-  \caption{Extensión E1: mapa de factibilidad del NPP FV en función de \(q_s\) y \(v_{dc}\). Se muestran la región admisible, la norma física de modulación, la corriente FV requerida y el duty promedio del boost.}
+  \caption{Mapa de factibilidad del NPP FV en función de \(q_s\) y \(v_{dc}\). Se muestran la región admisible, la norma física de modulación, la corriente FV requerida y el duty promedio del boost.}
   \label{fig:e1-feasibility}
 \end{figure}
 
-La conclusión de E1 es que la región de operación manda sobre todo lo que viene
+La conclusión de este capítulo es que la región de operación manda sobre todo lo que viene
 después. Los puntos \(\pm5\,\mathrm{kVAr}\) y \(\pm2\,\mathrm{kVAr}\) quedan
 dentro de la región nominal elegida, pero esa aceptación no equivale a aprobar
 cualquier transitorio. Cada controlador posterior debe volver a comprobar
 \(\|\azul{\vect{m}}\|_{fis}\le2/\sqrt{3}\), \(0\le\azul{m_b}\le1\) y
 \(0<\rojo{i_{PV}}<I_{PV,\max}\) durante la simulación completa.
 
-\chapter{E2: Enlace DC partido y punto neutro}
+\chapter{Enlace DC partido y punto neutro}
 
 El modelo con \(\verde{v_{dc1}}\) y \(\verde{v_{dc2}}\) permite estudiar
 fenómenos que desaparecen al usar solo \(\verde{v_{dc}}\). En particular, la
@@ -1411,7 +1411,7 @@ modelo promedio y luego en el modelo conmutado. Como el caso nominal es
 balanceado, las figuras muestran solo la fase \(a\); las fases \(b\) y \(c\)
 son desplazamientos de \(120^\circ\).
 
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E2.}]
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo de enlace DC partido.}]
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/dc_link_balance')
 analyze_npp_pv_dc_link_balance
 \end{lstlisting}
@@ -1419,14 +1419,14 @@ analyze_npp_pv_dc_link_balance
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.98\textwidth]{dc_link_average_cap_ind_one_phase.png}
-  \caption{Extensión E2: modelo promedio del enlace DC partido para \(q_s=5\,\mathrm{kVAr}\) capacitivo e inductivo. El equilibrio promedio queda con \(v_{dc1}=v_{dc2}=v_{dc}/2\), \(\delta v_{dc}=0\), corrientes balanceadas y moduladora con inyección de tercer armónico.}
+  \caption{Modelo promedio del enlace DC partido para \(q_s=5\,\mathrm{kVAr}\) capacitivo e inductivo. El equilibrio promedio queda con \(v_{dc1}=v_{dc2}=v_{dc}/2\), \(\delta v_{dc}=0\), corrientes balanceadas y moduladora con inyección de tercer armónico.}
   \label{fig:e2-dc-average}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.98\textwidth]{dc_link_switched_cap_ind_one_phase.png}
-  \caption{Extensión E2: modelo conmutado en ventana final para los mismos puntos de operación. Se muestran corriente de fase \(a\), semienlaces DC, punto neutro y pulsos \(i_{dcp}\), \(i_{dcn}\). La compuerta de estacionariedad se evalúa sobre \(v_{dc}\), \(i_s^a\) y \(\delta v_{dc}\).}
+  \caption{Modelo conmutado en ventana final para los mismos puntos de operación. Se muestran corriente de fase \(a\), semienlaces DC, punto neutro y pulsos \(i_{dcp}\), \(i_{dcn}\). La compuerta de estacionariedad se evalúa sobre \(v_{dc}\), \(i_s^a\) y \(\delta v_{dc}\).}
   \label{fig:e2-dc-switched}
 \end{figure}
 
@@ -1464,14 +1464,14 @@ o una ley optimizada sobre el grado de libertad redundante:
   \right].
 \end{equation}
 
-La conclusión de E2 es que el modelo base puede usarse para operación nominal
+La conclusión de este capítulo es que el modelo base puede usarse para operación nominal
 balanceada aunque exista una deriva lenta del punto neutro en el conmutado. Esa
 deriva no invalida las figuras de corriente ni potencia usadas como benchmark,
 pero sí impide declarar control activo del punto neutro en esta etapa. Si más
 adelante se usa redundancia del NPP, secuencia cero o una ley \(m_0\), esa ruta
 debe tener su propia compuerta de estabilidad y modulación.
 
-\chapter{E3: Modulación y estrategias de secuencia cero}
+\chapter{Modulación y estrategias de secuencia cero}
 
 La modulación define el puente entre el modelo promedio y el conmutado. El
 manual mantiene dos opciones habilitadas: tercer armónico y min--max. En ambos
@@ -1528,10 +1528,10 @@ La comparación debe reportar
 
 La extensión ejecutable compara ambas estrategias en \(q_s=5\,\mathrm{kVAr}\)
 capacitivo e inductivo, primero en el modelo promedio y luego en el modelo
-conmutado. Al igual que en E2, las figuras muestran solo la fase \(a\), porque
+conmutado. Al igual que en el capítulo de enlace DC partido, las figuras muestran solo la fase \(a\), porque
 el caso nominal es balanceado.
 
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E3.}]
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo de modulación.}]
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/modulation_strategy')
 analyze_npp_pv_modulation_strategy
 \end{lstlisting}
@@ -1539,14 +1539,14 @@ analyze_npp_pv_modulation_strategy
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.98\textwidth]{modulation_average_cap_ind_modes.png}
-  \caption{Extensión E3: comparación promedio de tercer armónico y min--max en puntos capacitivo e inductivo. Se observa que ambos modos alcanzan el mismo \(\|\vect{m}\|_\infty\) en estos puntos balanceados; el punto capacitivo queda cercano al límite de modulación y el inductivo conserva mayor margen.}
+  \caption{Comparación promedio de tercer armónico y min--max en puntos capacitivo e inductivo. Se observa que ambos modos alcanzan el mismo \(\|\vect{m}\|_\infty\) en estos puntos balanceados; el punto capacitivo queda cercano al límite de modulación y el inductivo conserva mayor margen.}
   \label{fig:e3-mod-average}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.98\textwidth]{modulation_switched_cap_ind_modes.png}
-  \caption{Extensión E3: comparación conmutada en la ventana final. Se muestran corriente de fase \(a\), moduladora, estado NPP \(s_a\) y pulso \(i_{dcp}\). Las cuatro variantes pasan la compuerta de estacionariedad sobre \(v_{dc}\) y amplitud ciclo a ciclo de \(i_s^a\).}
+  \caption{Comparación conmutada en la ventana final. Se muestran corriente de fase \(a\), moduladora, estado NPP \(s_a\) y pulso \(i_{dcp}\). Las cuatro variantes pasan la compuerta de estacionariedad sobre \(v_{dc}\) y amplitud ciclo a ciclo de \(i_s^a\).}
   \label{fig:e3-mod-switched}
 \end{figure}
 
@@ -1556,7 +1556,7 @@ la componente de secuencia cero y puede alterar levemente el número de eventos
 de conmutación. Por eso se mantienen ambos modos habilitados, pero el tercer
 armónico queda como modo por defecto del manual base.
 
-\chapter{E4: LCL en ejes dq y salidas alternativas}
+\chapter{LCL en ejes dq y salidas alternativas}
 
 La extensión LCL en \(abc\) ya separa corriente del convertidor, tensión de PCC
 y corriente de red. Para análisis promedio y control se usa
@@ -1636,7 +1636,7 @@ primero modelo promedio, luego modelo conmutado. Para evitar redundancia en el
 caso balanceado se muestra solo la fase \(a\), en los puntos
 \(q_s=5\,\mathrm{kVAr}\) capacitivo e inductivo.
 
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E4 LCL.}]
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo LCL.}]
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/filter/lcl')
 run_npp_pv_lcl_operating_points
 run_npp_pv_lcl_switched_benchmark
@@ -1645,14 +1645,14 @@ run_npp_pv_lcl_switched_benchmark
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.98\textwidth]{lcl_average_cap_ind_one_phase.png}
-  \caption{Extensión E4: modelo promedio LCL en puntos capacitivo e inductivo. Se separan corriente de red \(i_g^a\), corriente del convertidor \(i_r^a\), corriente del capacitor \(i_c^a\), tensión PCC y tensión fundamental del convertidor.}
+  \caption{Modelo promedio LCL en puntos capacitivo e inductivo. Se separan corriente de red \(i_g^a\), corriente del convertidor \(i_r^a\), corriente del capacitor \(i_c^a\), tensión PCC y tensión fundamental del convertidor.}
   \label{fig:e4-lcl-average}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.98\textwidth]{lcl_switched_cap_ind_one_phase.png}
-  \caption{Extensión E4: modelo conmutado LCL en ventana final. Se muestran \(i_g^a\), \(i_r^a\), \(v_{pcc}^a\), moduladora, estado NPP y pulsos DC. El resumen CSV verifica estacionariedad de \(v_{dc}\), amplitud ciclo a ciclo de \(i_g^a\) y amplitud ciclo a ciclo de \(i_r^a\).}
+  \caption{Modelo conmutado LCL en ventana final. Se muestran \(i_g^a\), \(i_r^a\), \(v_{pcc}^a\), moduladora, estado NPP y pulsos DC. El resumen CSV verifica estacionariedad de \(v_{dc}\), amplitud ciclo a ciclo de \(i_g^a\) y amplitud ciclo a ciclo de \(i_r^a\).}
   \label{fig:e4-lcl-switched}
 \end{figure}
 
@@ -1662,7 +1662,7 @@ conmutada. Esto deja al LCL listo como base para comparar control sobre
 \(\azul{\vect{y}_1}\) versus control sobre \(\azul{\vect{y}_2}\), y para
 analizar más adelante PLLs usando tensión PCC y corriente de red filtrada.
 
-\chapter{E5: Linealización paramétrica y estabilidad local}
+\chapter{Linealización paramétrica y estabilidad local}
 
 \section{Marco de linealización por equilibrio}
 
@@ -1847,7 +1847,8 @@ con
   \cyan{\mat{D}_{LCL}}=\mat{0}.
 \end{equation}
 
-Esta linealización extendida es la que conecta E5 con E4 y E7. En particular,
+Esta linealización extendida conecta el análisis local, el modelo LCL y el
+desacoplador integral. En particular,
 agrega la resonancia entre
 \(\rojo{\vect{i}_r}\), \(\verde{\vect{v}_{pcc}}\) y
 \(\rojo{\vect{i}_g}\), que no aparece en el núcleo reducido y que es la dinámica
@@ -1875,7 +1876,7 @@ la linealización no concluye por sí sola. Los mapas mínimos son
 \(\morado{\alpha}(\verde{v_{dc}})\) y
 \(\morado{\alpha}(\naranja{q_s},\cyan{R_s})\).
 
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E5.}]
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo de linealización local.}]
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/linearization_stability')
 analyze_npp_pv_linearization_stability
 \end{lstlisting}
@@ -1883,7 +1884,7 @@ analyze_npp_pv_linearization_stability
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{linearization_stability_e5.png}
-  \caption{Extensión E5: polos del modelo promedio y barridos de estabilidad
+  \caption{Polos del modelo promedio y barridos de estabilidad
   local. Se muestran puntos nominales balanceados capacitivos e inductivos,
   barrido de \(q_s\), sensibilidad a \(v_{dc}\) y sensibilidad a \(R_{dc}\).}
   \label{fig:e5-linearization-stability}
@@ -1893,11 +1894,11 @@ En la corrida seleccionada, los puntos
 \(q_s=\pm 5\,\mathrm{kVAr}\) y \(q_s=\pm 2\,\mathrm{kVAr}\) son Hurwitz. La
 abscisa espectral queda negativa en el barrido nominal de \(q_s\), con peor
 caso cercano a \(-1.03\,\mathrm{s}^{-1}\). Por tanto, la linealización promedio
-es una base consistente para el análisis multivariable de E6, siempre que se
-mantenga dentro de la región factible de E1 y sin interpretar esta prueba local
+es una base consistente para el análisis multivariable en frecuencia, siempre que se
+mantenga dentro de la región factible y sin interpretar esta prueba local
 como una garantía global del conmutado.
 
-\chapter{E6: Análisis MIMO en frecuencia}
+\chapter{Análisis MIMO en frecuencia}
 
 El análisis multivariable usa
 
@@ -1946,7 +1947,7 @@ El lugar característico se obtiene con
 Las comparaciones mínimas son planta base, planta con transformación de entrada
 y planta desacoplada \(\cyan{\mat{H}}(s)\naranja{\mat{K}_d}\).
 
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E6.}]
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del análisis MIMO.}]
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/frequency_mimo')
 analyze_npp_pv_mimo_frequency
 \end{lstlisting}
@@ -1954,7 +1955,7 @@ analyze_npp_pv_mimo_frequency
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{mimo_frequency_e6.png}
-  \caption{Extensión E6: AGR dinámico, valores singulares, condicionamiento y
+  \caption{AGR dinámico, valores singulares, condicionamiento y
   lugar característico del modelo promedio. Se comparan los puntos
   \(q_s=5\,\mathrm{kVAr}\) capacitivo e inductivo, en planta base y con
   desacoplador estático \(\naranja{\mat{K}_d}=\cyan{\mat{H}}(0)^{-1}\).}
@@ -1972,7 +1973,7 @@ el desacoplador es correcto como compensador estático.
 En baja frecuencia, la lectura de la Figura~\ref{fig:e6-mimo-frequency} es
 favorable: con \(\naranja{\mat{K}_d}\), \(\lambda_{off}<5\cdot10^{-4}\) y
 \(\kappa\simeq1.1\). Esto deja una planta casi diagonal en continua y justifica
-usar el integrador diagonal de E7. Sin embargo, esa conclusión no se puede
+usar el integrador diagonal del desacoplador. Sin embargo, esa conclusión no se puede
 extrapolar a toda la dinámica. Cerca de \(1\,\mathrm{Hz}\),
 \(\lambda_{off}\) con \(\naranja{\mat{K}_d}\) sube a aproximadamente
 \(9.24/9.77\) y \(\kappa\) vuelve a \(314/219\), de modo que subir
@@ -1980,16 +1981,16 @@ extrapolar a toda la dinámica. Cerca de \(1\,\mathrm{Hz}\),
 amplificar acoplamientos.
 
 A frecuencia de red la advertencia es todavía más clara: a \(50\,\mathrm{Hz}\),
-el condicionamiento con \(\naranja{\mat{K}_d}\) supera \(2000\). Por tanto, E6
+el condicionamiento con \(\naranja{\mat{K}_d}\) supera \(2000\). Por tanto, este análisis
 no dice que \(\naranja{\mat{K}_d}\) desacopla toda la dinámica; dice que corrige
 el acoplamiento estático del punto de operación. La mejora real debe exigirse
-después en E7, E9, la respuesta temporal, la norma de modulación, la estabilidad
+después en el desacoplador, la ganancia programada, la respuesta temporal, la norma de modulación, la estabilidad
 local y la comparación promedio--conmutada. Además, las trayectorias del lugar
 característico se alejan de la zona de baja frecuencia al cerrar con
 \(\naranja{\mat{K}_d}\), por lo que \(\cyan{\mat{H}}(0)^{-1}\) es solo el punto
 de partida del control, no una validación dinámica completa.
 
-\chapter{E7: Desacoplador estático e integral diagonal}
+\chapter{Desacoplador estático e integral diagonal}
 
 Este capítulo se separa en dos análisis. Primero se valida el compensador sobre
 el modelo base sin LCL, que corresponde al convertidor promedio reducido usado
@@ -2055,7 +2056,7 @@ Esta matriz aumentada es la que se usa para el barrido de
   \morado{\mat{P}}\succ0.
 \end{equation}
 
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución de E7 sin LCL.}]
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del desacoplador sin LCL.}]
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/decoupler_integral')
 analyze_npp_pv_decoupler_integral
 \end{lstlisting}
@@ -2063,7 +2064,7 @@ analyze_npp_pv_decoupler_integral
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{decoupler_integral_e7.png}
-  \caption{E7 sin LCL: desacoplador estático e integral diagonal sobre el
+  \caption{Desacoplador sin LCL: desacoplador estático e integral diagonal sobre el
   modelo promedio base. Se muestra el barrido de \(\naranja{k_c}\), polos de
   planta y lazo aumentado, seguimiento del canal \(i_s^q\) para el salto
   \(q_s=5\to2\,\mathrm{kVAr}\), y uso de modulación con y sin
@@ -2094,7 +2095,7 @@ no basta para estudiar PLLs porque no separa \(\rojo{\vect{i}_r}\),
 \section{Caso con LCL}
 
 Para el filtro LCL se usa exactamente la misma estructura, pero reemplazando la
-planta reducida por el modelo extendido de E5. En ese caso:
+planta reducida por el modelo extendido de linealización local. En ese caso:
 
 \begin{equation}
   \cyan{\mat{H}_{0,LCL}}
@@ -2151,7 +2152,7 @@ del filtro. Esa distinción es importante: el desacoplador actúa sobre las
 salidas de red, pero la estabilidad debe certificarse sobre los once estados
 del sistema aumentado.
 
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución de E7 con LCL.}]
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del desacoplador con LCL.}]
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/lcl_decoupler')
 analyze_npp_pv_lcl_decoupler
 analyze_npp_pv_lcl_decoupler_switched
@@ -2160,7 +2161,7 @@ analyze_npp_pv_lcl_decoupler_switched
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{lcl_decoupler_cap_ind_evidence.png}
-  \caption{E7 con LCL promedio: control normal con desacoplador sobre las
+  \caption{Desacoplador con LCL promedio: control normal con desacoplador sobre las
   salidas \(\rojo{i_g^d}\), \(\rojo{i_g^q}\) e \(\rojo{i_{PV}}\). Se comparan
   saltos capacitivos e inductivos con y sin \(\naranja{\mat{K}_{d,LCL}}\).}
   \label{fig:e7-lcl-decoupler-average}
@@ -2169,7 +2170,7 @@ analyze_npp_pv_lcl_decoupler_switched
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{lcl_decoupler_switched_cap_ind.png}
-  \caption{E7 con LCL conmutado: comparación directa del control normal con
+  \caption{Desacoplador con LCL conmutado: comparación directa del control normal con
   \(\naranja{\mat{K}_{d,LCL}}\) y sin desacoplador para los mismos saltos
   capacitivos e inductivos.}
   \label{fig:e7-lcl-decoupler-switched}
@@ -2387,7 +2388,8 @@ y la certificación cuadrática local usa
   \morado{\mat{P}}\succ0,\quad \morado{\mat{Q}}\succ0.
 \end{equation}
 
-La lectura operacional es simple: E7--E12 aún validan control continuo nominal
+La lectura operacional es simple: los capítulos de desacoplador, observadores,
+ganancia programada, Lyapunov, linealización exacta y PLL aún validan control continuo nominal
 con evidencias conmutadas y una primera interfaz de PLL. La discretización
 completa, el retardo, la saturación dinámica y el antiwindup son la siguiente
 compuerta obligatoria antes de declarar robustez frente a eventos, red débil o
@@ -2438,7 +2440,7 @@ discretización mide el efecto de \(\morado{T_s}\) y retardo; y el PLL solo
 entrega un marco angular útil. Ninguna de estas herramientas reemplaza por sí
 sola la compuerta de modulación ni la validación conmutada.
 
-\chapter{E8: Control de estados y observadores}
+\chapter{Control de estados y observadores}
 
 Esta extensión se separa en dos rutas para conservar la misma lógica usada en
 el resto del manual. La ruta sin LCL valida primero el modelo promedio base con
@@ -2547,7 +2549,7 @@ base. La simulación usa inicialización local consistente y un salto pequeño d
 referencia para no confundir la respuesta del controlador con un transitorio de
 arranque artificial.
 
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución E8 sin LCL.}]
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del control de estados sin LCL.}]
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/state_observer')
 analyze_npp_pv_state_observer
 \end{lstlisting}
@@ -2555,7 +2557,7 @@ analyze_npp_pv_state_observer
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{state_observer_e8.png}
-  \caption{Extensión E8: control de estados local con integrador y observador.
+  \caption{Control de estados local con integrador y observador.
   Se verifica controlabilidad/observabilidad del modelo promedio, se ubican los
   polos de estado+integrador y del observador, y se simula el salto local
   \(q_s=5\to4.5\,\mathrm{kVAr}\).}
@@ -2568,7 +2570,8 @@ estados integrales; con escalamiento, el rango coincide con el orden aumentado.
 La corrida seleccionada mantiene la norma de modulación bajo el límite de tercer
 armónico y muestra convergencia rápida del observador. Esta prueba es local
 alrededor del punto de \(5\,\mathrm{kVAr}\), por lo que no sustituye las
-validaciones promedio y conmutadas de E1--E4.
+validaciones promedio y conmutadas de los capítulos de factibilidad,
+enlace DC, modulación y LCL.
 
 \section{Ruta con LCL}
 
@@ -2593,7 +2596,7 @@ La salida regulada se mantiene como
   \end{bmatrix}^{T},
 \end{equation}
 
-porque es la misma compuerta usada por el desacoplador LCL de E7. Para el
+porque es la misma compuerta usada por el desacoplador LCL. Para el
 observador se habilita una medición más rica,
 
 \begin{equation}
@@ -2607,7 +2610,7 @@ observador se habilita una medición más rica,
 
 lo que permite estimar el estado LCL completo sin exigir que todas las señales
 se usen como salidas reguladas. El cierre aceptado en esta versión conserva el
-control normal de E7:
+control normal con desacoplador:
 
 \begin{equation}
   \dot{\morado{\vect{\eta}}}_{LCL}
@@ -2632,7 +2635,7 @@ y agrega el observador
   \right).
 \end{equation}
 
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución E8 con LCL.}]
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del control de estados con LCL.}]
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/state_observer')
 analyze_npp_pv_state_observer_lcl
 \end{lstlisting}
@@ -2640,7 +2643,7 @@ analyze_npp_pv_state_observer_lcl
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{state_observer_lcl_e8.png}
-  \caption{Extensión E8 con LCL: control aumentado de salidas con desacoplador
+  \caption{Control aumentado de salidas con LCL y desacoplador
   y observador LCL. Se comparan saltos locales capacitivos e inductivos, la
   convergencia de \(\hat{x}_{LCL}\) y el uso de modulación frente al límite con
   tercer armónico.}
@@ -2673,7 +2676,7 @@ LCL, el PLL puede comparar \(\verde{\vect{v}_s}\) y
 \(\rojo{\vect{i}_g}\), \(\rojo{\vect{i}_r}\), \(\verde{\vect{v}_{pcc}}\) y
 \(\verde{v_{dc}}\) como señales eléctricas distintas.
 
-\chapter{E9: Ganancia programada sobre la región de operación}
+\chapter{Ganancia programada sobre la región de operación}
 
 En vez de usar un único desacoplador calculado en \(5\ \mathrm{kVAr}\), se
 define un parámetro de operación
@@ -2732,7 +2735,7 @@ una misma función cuadrática
 \(\morado{V}=\Delta\azul{\vect{z}}^T\morado{\mat{P}}\Delta\azul{\vect{z}}\)
 decrece en toda la grilla aceptada.
 
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E9.}]
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo de ganancia programada.}]
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/gain_scheduling')
 analyze_npp_pv_gain_scheduling
 \end{lstlisting}
@@ -2740,7 +2743,7 @@ analyze_npp_pv_gain_scheduling
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{gain_scheduling_e9.png}
-  \caption{Extensión E9: grilla de ganancia programada para
+  \caption{Grilla de ganancia programada para
   \(\naranja{\mat{K}_d}(\naranja{q_s},\verde{v_{dc}})\). Se reportan la
   condición de \(\cyan{\mat{H}}_0\), la norma de \(\naranja{\mat{K}_d}\), el
   \(k_{cr}\) local y la compuerta de nodos aceptados.}
@@ -2759,7 +2762,7 @@ trayectorias entre nodos con la evidencia actual. Para cerrar esa garantía se
 debe rediseñar la interpolación, restringir la región o buscar un certificado
 LPV/político más estructurado.
 
-\chapter{E10: Lyapunov no lineal y energía incremental}
+\chapter{Lyapunov no lineal y energía incremental}
 
 Antes de linealización exacta, el modelo no lineal puede estudiarse con energía
 incremental alrededor de un punto de equilibrio promedio. Para el estado
@@ -2805,7 +2808,7 @@ conmutado ni demuestra estabilidad global del convertidor controlado; sirve
 como compuerta para decidir si tiene sentido avanzar hacia linealización exacta
 o control no lineal.
 
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E10.}]
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo de energía incremental.}]
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/incremental_energy')
 analyze_npp_pv_incremental_energy
 \end{lstlisting}
@@ -2813,7 +2816,7 @@ analyze_npp_pv_incremental_energy
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{incremental_energy_e10.png}
-  \caption{Extensión E10: energía incremental local del modelo promedio para
+  \caption{Energía incremental local del modelo promedio para
   \(q_s=5\,\mathrm{kVAr}\) capacitivo. Se muestran cortes de
   \(\dot{\morado{V}}\), monotonicidad local del panel FV y nube de
   perturbaciones alrededor del equilibrio.}
@@ -2826,7 +2829,7 @@ En la vecindad seleccionada, los cortes
 \(\dot{\morado{V}}\le0\). La nube local aleatoria también cumple la compuerta
 en todos los puntos muestreados, y el término del panel FV conserva signo no
 positivo. La lectura correcta es conservadora: el promedio nominal tiene una
-estructura local disipativa alrededor del equilibrio usado en E7--E9, pero una
+estructura local disipativa alrededor del equilibrio usado en desacoplador y ganancia programada, pero una
 prueba cerrada para control no lineal debe incluir saturación, dinámica del
 control y validación conmutada posterior.
 
@@ -2872,7 +2875,7 @@ o la estacionariedad de \(\rojo{\vect{i}_g}\), \(\rojo{\vect{i}_r}\),
 \(\verde{\vect{v}_{pcc}}\) y \(\verde{v_{dc}}\), la ruta debe volver a diseño
 antes de avanzar a casos no nominales.
 
-La conclusión de E10 es que la energía incremental sí entrega una lectura
+La conclusión de este capítulo es que la energía incremental sí entrega una lectura
 física útil, pero no reemplaza al cierre de control. En el modelo base y en el
 LCL aparecen términos disipativos claros en resistencias y enlace DC, y la rama
 FV conserva signo favorable dentro del dominio del panel. Lo que queda abierto
@@ -2880,7 +2883,7 @@ es \(\morado{\Phi}\): si el controlador, el PLL o la discretización inyectan
 acoplamientos grandes, la prueba local deja de ser suficiente y la validación
 debe volver a simulación promedio/conmutada dentro de \(\morado{\Omega_{ctrl}}\).
 
-\chapter{E11: Linealización exacta vía realimentación}
+\chapter{Linealización exacta vía realimentación}
 
 El NPP FV base puede escribirse como
 
@@ -3219,7 +3222,7 @@ prueba local del modelo promedio, usando
 \(\morado{\vect{v}}=-\naranja{\mat{K}_y}(\azul{\vect{y}}-\azul{\vect{y}_{ref}})\)
 y un salto pequeño \(q_s=5\to4.5\,\mathrm{kVAr}\) capacitivo.
 
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E11.}]
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo de linealización exacta.}]
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/exact_linearization')
 analyze_npp_pv_exact_linearization
 \end{lstlisting}
@@ -3227,7 +3230,7 @@ analyze_npp_pv_exact_linearization
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{exact_linearization_e11.png}
-  \caption{Extensión E11: linealización exacta entrada--salida del modelo
+  \caption{Linealización exacta entrada--salida del modelo
   promedio para un salto local \(q_s=5\to4.5\,\mathrm{kVAr}\). Se muestran
   salidas linealizadas, entradas promedio, margen de modulación compatible con
   inyección de tercer armónico, dinámica interna de \(\verde{v_{dc}}\) y
@@ -3253,7 +3256,7 @@ moverse por una porción más amplia de \(\morado{\Omega_{ctrl}}\).
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{exact_linearization_profile_e11.png}
-  \caption{Extensión E11: recorrido multipunto de la linealización
+  \caption{Recorrido multipunto de la linealización
   entrada--salida base. Se aplican cinco referencias de potencia reactiva con
   tramos de escalón y rampa, usando la salida
   \([\rojo{i_s^d}\ \rojo{i_s^q}\ \rojo{i_{PV}}]^T\). Se muestran potencia
@@ -3386,7 +3389,7 @@ como interfaz de referencia para estudios de compensación.
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{exact_linearization_output_choices_e11.png}
-  \caption{Extensión E11: auditoría de salidas candidatas. Se comparan salidas
+  \caption{Auditoría de salidas candidatas. Se comparan salidas
   en corrientes, potencia reactiva y LCL usando invertibilidad local,
   condicionamiento, compuerta de modulación e indicador de dinámica interna.}
   \label{fig:e11-output-choices}
@@ -3840,7 +3843,7 @@ exacto discreto completo; fija la condición para que una futura versión no
 confunda una cancelación continua ideal con una ley realizable por el NPP
 conmutado.
 
-\section{Conclusiones de E11}
+\section{Conclusiones}
 
 La primera conclusión es que la linealización exacta depende de
 \(\morado{\Omega_{ctrl}}\). Las matrices de desacoplo pueden ser invertibles y
@@ -3885,7 +3888,7 @@ validarse como dinámica interna/acoplada. Por eso el siguiente paso lógico es
 observador, saturación, discretización y validación conmutada antes de usar
 redes no ideales.
 
-\chapter{E12: PLL y marco síncrono estimado}
+\chapter{PLL y marco síncrono estimado}
 
 Esta extensión se plantea después del LCL y después del control lineal básico.
 En el primer paso solo se considera un caso nominal balanceado. Se introduce el
@@ -4068,7 +4071,7 @@ Cuando el filtro está habilitado, el PLL usa
 \(\verde{v}_{q,f}^{\hat{\theta}}\) en la ley PI. Cuando no está habilitado, usa
 directamente \(\verde{v_q^{\hat{\theta}}}\).
 
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E12.}]
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo SRF--PLL.}]
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/pll_srf')
 analyze_npp_pv_srf_pll
 \end{lstlisting}
@@ -4076,7 +4079,7 @@ analyze_npp_pv_srf_pll
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{srf_pll_e12.png}
-  \caption{Extensión E12: SRF--PLL nominal balanceado midiendo tensión de red,
+  \caption{SRF--PLL nominal balanceado midiendo tensión de red,
   red filtrada, tensión PCC promedio, tensión PCC con rizado y PCC con rizado
   filtrado. Se muestran error de fase respecto de la señal medida, error de
   frecuencia estimada, \(v_q^{\hat\theta}\) usado por el PLL y una ventana final
@@ -4232,7 +4235,7 @@ decisión práctica: \code{RPLL} es la fuente angular nominal lista para control
 cerrado LCL; \code{DSOGI-FLL} queda como bloque disponible para continuar el
 estudio de filtros, desbalances y eventos.
 
-\chapter{E13: Artefacto reservado fuera de la ruta actual}
+\chapter{Artefacto reservado fuera de la ruta actual}
 
 Esta nota queda como artefacto anclable al convertidor normal, pero no se
 trabaja en la ruta comparativa de esta versión. No se cierra un lazo predictivo;
@@ -4289,7 +4292,7 @@ muestra. La predicción usa retención de estado durante
 \(\morado{T_s}=1/\morado{f_{sw,r}}\), con portadora nominal
 \(\morado{f_{sw,r}}=72f_s=3.6\,\mathrm{kHz}\).
 
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E13.}]
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del artefacto reservado.}]
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/fcs_mpc')
 analyze_npp_pv_fcs_mpc_candidates
 \end{lstlisting}
@@ -4297,7 +4300,7 @@ analyze_npp_pv_fcs_mpc_candidates
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{fcs_mpc_e13.png}
-  \caption{Extensión E13: evaluador FCS--MPC de un paso para el NPP FV
+  \caption{Evaluador FCS--MPC de un paso para el NPP FV
   conmutado en \(q_s=5\,\mathrm{kVAr}\) capacitivo. Se muestra ranking de
   costo, corriente actual/referencia/predicción, compromiso seguimiento--
   conmutación y restricción del punto neutro.}
@@ -4311,7 +4314,7 @@ estado y predice corrientes cercanas a la referencia del siguiente paso. Esta
 figura no cierra aún el MPC final; solo fija la interfaz discreta, los pesos
 mínimos y las restricciones que luego deben usarse en un horizonte cerrado.
 
-La conclusión de E13 es deliberadamente restrictiva. El evaluador discreto se
+La conclusión de este capítulo es deliberadamente restrictiva. El evaluador discreto se
 conserva porque sirve como interfaz futura para estados de conmutación,
 restricciones y comparación con el PWM actual, pero no forma parte del cierre
 normal de este manual. La ruta activa sigue siendo convertidor promedio,
@@ -4513,14 +4516,14 @@ señales de rama DC y tensión PCC/corriente de red en régimen.
 El orden de avance queda:
 
 \begin{enumerate}
-  \item Cerrar E1--E7: región de operación, modelo NPP partido, modulación,
+  \item Cerrar la ruta base: región de operación, modelo NPP partido, modulación,
   LCL, linealización, análisis MIMO y desacoplador con integrador.
-  \item Continuar con E8--E10: observadores, ganancia programada y energía
+  \item Continuar con observadores, ganancia programada y energía
   incremental local sobre la región factible.
-  \item Cerrar E11 como prueba local promedio: linealización exacta
+  \item Cerrar la linealización exacta como prueba local promedio:
   entrada--salida, sin afirmar estabilidad global ni cerrar dinámica interna
   sin evidencia conmutada.
-  \item Cerrar E12 como gate nominal de PLL: comparar medición red/PCC, rizado
+  \item Cerrar el PLL como compuerta nominal: comparar medición red/PCC, rizado
   y filtro de medición; conectar \code{RPLL} al LCL cerrado y dejar
   desbalances, eventos y CIGRE para una etapa posterior.
   \item Ejecutar el cierre sin MPC del Capítulo 22: LCL promedio, control
@@ -4561,7 +4564,7 @@ Parámetro & Valor & Descripción \\
 \chapter{Notas para futuras extensiones}
 
 El LCL es la primera extensión física y ya quedó como base para separar señales
-de red y convertidor. Después del cierre nominal hasta E12, las siguientes
+de red y convertidor. Después del cierre nominal del PLL, las siguientes
 extensiones deben
 centrarse en:
 
