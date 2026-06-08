@@ -32,9 +32,9 @@ docs/
   auditoria_objetivo_txt.md     Checklist de cierre contra el objetivo .txt.
   convertidor_npp_fv.tex        Documento tecnico del modelo base.
   convertidor_npp_fv_base.tex   Documento standalone para renderizar PDF.
-  figuras_estandar.md           Contrato visual de figuras tipo tarea.
+  figuras_estandar.md           Contrato visual de figuras tipo benchmark.
   guia_uso_codigo.md            Guia corta para correr y defender el codigo.
-  trazabilidad_tarea_mathcad.md  Cruce con enunciado, respuesta y Mathcad.
+  trazabilidad_modelo.md  Convenciones tecnicas del modelo NPP FV.
 matlab/
   common/                       Contratos comunes: fuente angular PLL/control.
   converter/                    Nucleo NPP FV promedio/conmutado.
@@ -62,7 +62,7 @@ matlab/
   studies/
     unbalanced_currents/        Extension futura: caso de desbalance.
 references/
-  coursework/                   PDF de referencia usado para contrastar modelo.
+  external/                     PDF externo opcional para respaldo tecnico.
 results_selected/
   csv/                          Tablas livianas seleccionadas.
   figures/                      Figuras finales seleccionadas.
@@ -210,7 +210,7 @@ La validacion conmutada cerrada compara el mismo lazo PWM con LCL usando
 \(K_d\) y usando \(K_d=I\). Exporta
 `results_selected/csv/lcl_decoupler_switched_summary.csv` y
 `results_selected/figures/lcl_decoupler_switched_cap_ind.png`. Tambien exporta
-el detalle tipo tarea `results_selected/figures/lcl_decoupler_switched_task_detail.png`
+el detalle tipo benchmark `results_selected/figures/lcl_decoupler_switched_task_detail.png`
 para la ultima ventana en regimen. En la corrida nominal actual, ambos modos
 pasan `stationary_core`; con \(K_d\) el seguimiento es mas suave, mientras que
 sin \(K_d\) aparece mayor oscilacion transitoria y la norma de modulacion llega
@@ -350,7 +350,7 @@ el control normal.
 La matriz liviana `results_selected/csv/extension_validation_matrix.csv`
 resume el estado de E1--E13. La lectura corta es:
 
-- base NPP FV, LCL y figuras tipo tarea: validadas para caso nominal balanceado;
+- base NPP FV, LCL y figuras tipo benchmark: validadas para caso nominal balanceado;
 - control promedio, desacoplador, observador y ganancia programada: validados
   localmente;
 - SRF-PLL, interfaz PLL/control, dos PLLs acoplables y FCS-MPC: disponibles como
@@ -442,7 +442,7 @@ otros puntos de operacion deben conservar esos paneles y nombres de senales.
 
 Estas figuras muestran los puntos nominales del modelo promedio. Las
 moduladoras usan por defecto `third_harmonic`. Tambien queda habilitado el modo
-`minmax`, equivalente al desplazamiento `sup/inf/seq0` de la pauta Mathcad. Se
+`minmax`, equivalente al desplazamiento min--max de secuencia cero. Se
 comparan las senales de compensacion capacitiva e inductiva antes de pasar al
 conmutado.
 
@@ -460,9 +460,9 @@ rama FV-boost y potencias instantaneas. Es la compuerta visual para confirmar
 que el caso nominal esta en regimen y que las senales pulsantes tienen sentido
 fisico.
 
-![Detalle tipo tarea de rama DC y potencias](results_selected/figures/base_dc_pulse_detail_last20ms.png)
+![Detalle tipo benchmark de rama DC y potencias](results_selected/figures/base_dc_pulse_detail_last20ms.png)
 
-`base_dc_pulse_detail_last20ms.png` conserva la lectura tipo tarea:
+`base_dc_pulse_detail_last20ms.png` conserva la lectura tipo benchmark:
 `i_{dcp}`, `i_{dcn}`, corriente de diodo, potencia activa pulsante y potencia
 reactiva en el ultimo ciclo.
 
@@ -476,7 +476,7 @@ reactiva en el ultimo ciclo.
 
 ![LCL conmutado 5 kVAr capacitivo](results_selected/figures/lcl_switched_cap_5kvar.png)
 
-![Detalle tipo tarea del LCL conmutado 5 kVAr capacitivo](results_selected/figures/lcl_switched_cap_5kvar_task_detail.png)
+![Detalle tipo benchmark del LCL conmutado 5 kVAr capacitivo](results_selected/figures/lcl_switched_cap_5kvar_task_detail.png)
 
 El modulo LCL separa corriente de red, corriente del convertidor, corriente del
 capacitor y tension PCC. El conmutado usa la portadora sincronizada

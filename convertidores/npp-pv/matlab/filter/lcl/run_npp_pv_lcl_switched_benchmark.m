@@ -395,7 +395,7 @@ xlim([0 cfg.zoom_s]); ylabel('$|q_s|$ [VAR]', 'Interpreter','latex');
 xlabel('Tiempo relativo al ultimo ciclo [s]');
 ylim(local_limits(abs(tr.qs(idx)), 0.12));
 
-sgtitle("Detalle tipo tarea - " + op.label, 'FontWeight','bold');
+sgtitle("Detalle tipo benchmark - " + op.label, 'FontWeight','bold');
 local_export(fig, fullfile(fig_dir, op.file_slug + "_task_detail.png"));
 close(fig);
 end

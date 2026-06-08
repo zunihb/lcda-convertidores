@@ -8,7 +8,7 @@
 %    2) Linealiza en el punto 1.
 %    3) Calcula H0 = -C*A^(-1)*B + D y Kd = inv(H0).
 %    4) Determina k_cr buscando el cruce de polos del sistema aumentado.
-%    5) Simula el inciso D con k_c = 3/4*k_cr y con k_c = k_cr.
+%    5) Simula el modulo D con k_c = 3/4*k_cr y con k_c = k_cr.
 %    6) Compara respuesta con desacoplador y sin desacoplador.
 %
 %  Estados de planta:
@@ -68,7 +68,7 @@ H0 = -Cy*(A\B) + D;
 Kd = H0\eye(3);      % equivalente numerico a inv(H0), pero mas robusto
 
 fprintf('\n============================================================\n');
-fprintf('INCISO C: MATRICES DEL MODELO LINEAL EN EL PUNTO 1\n');
+fprintf('MODULO C: MATRICES DEL MODELO LINEAL EN EL PUNTO 1\n');
 fprintf('============================================================\n');
 fprintf('A = \n'); disp(A);
 fprintf('B = \n'); disp(B);
@@ -100,7 +100,7 @@ Acl_critico = closed_loop_matrix(A, B, Cy, D, Kd, kcr);
 [okLyap, minEigP] = lyapunov_hurwitz_check(Acl_estable);
 
 fprintf('\n============================================================\n');
-fprintf('INCISO C: RESULTADO DE k_cr\n');
+fprintf('MODULO C: RESULTADO DE k_cr\n');
 fprintf('============================================================\n');
 fprintf('k_cr = %.10g\n', kcr);
 fprintf('3/4*k_cr = %.10g\n', kc_estable);
@@ -111,7 +111,7 @@ fprintf('Chequeo Lyapunov con Q=I para 3/4*kcr: ok=%d, min(eig(P))=%.6e\n', okLy
 fprintf('\nPolos con k_c = 3/4*k_cr:\n'); disp(eig(Acl_estable));
 fprintf('Polos con k_c = k_cr:\n'); disp(eig(Acl_critico));
 
-plot_inciso_C(scan, A, B, Cy, D, Kd, kcr, kc_estable);
+plot_modulo_C(scan, A, B, Cy, D, Kd, kcr, kc_estable);
 
 %% =========================== 4) Simulaciones D ==========================
 % Simulacion desde 0 a 500 ms. Parte exactamente en S.S. en el punto 1.
@@ -136,10 +136,10 @@ sim_sin_075 = simulate_closed_loop('SIN desacoplador, k_c = 3/4 k_{cr}', ...
 
 %% ============================= 5) Graficos D ============================
 plot_case_full(sim_dec_075, op1, op2, tStep, ...
-    'Inciso D: CON desacoplador, k_c = 3/4 k_{cr}');
+    'Modulo D: CON desacoplador, k_c = 3/4 k_{cr}');
 
 plot_case_full(sim_dec_100, op1, op2, tStep, ...
-    'Inciso D: CON desacoplador, k_c = k_{cr}');
+    'Modulo D: CON desacoplador, k_c = k_{cr}');
 
 plot_comparison_dec_vs_no(sim_dec_075, sim_sin_075, op1, op2, tStep, ...
     'Comparacion: con desacoplador vs sin desacoplador, k_c = 3/4 k_{cr}');
@@ -149,9 +149,9 @@ export_open_figures(fig_dir);
 fprintf('\n============================================================\n');
 fprintf('SIMULACIONES FINALIZADAS\n');
 fprintf('Figuras generadas:\n');
-fprintf('  1) Inciso C: barrido de k_c y polos.\n');
-fprintf('  2) Inciso D: con desacoplador y k_c = 3/4*k_cr.\n');
-fprintf('  3) Inciso D: con desacoplador y k_c = k_cr.\n');
+fprintf('  1) Modulo C: barrido de k_c y polos.\n');
+fprintf('  2) Modulo D: con desacoplador y k_c = 3/4*k_cr.\n');
+fprintf('  3) Modulo D: con desacoplador y k_c = k_cr.\n');
 fprintf('  4) Comparacion con/sin desacoplador.\n');
 fprintf('Figuras exportadas en:\n  %s\n', fig_dir);
 fprintf('============================================================\n');
@@ -500,10 +500,10 @@ function p = pv_power(i, par)
 end
 
 
-function plot_inciso_C(scan, A, B, Cy, D, Kd, kcr, kc_estable)
+function plot_modulo_C(scan, A, B, Cy, D, Kd, kcr, kc_estable)
     c = cem_palette();
 
-    figure('Name','Inciso C: k_c critico y polos','Color','w','Position',[80 80 1250 760]);
+    figure('Name','Modulo C: k_c critico y polos','Color','w','Position',[80 80 1250 760]);
     tiledlayout(2,2,'Padding','compact','TileSpacing','compact');
 
     poles075 = eig(closed_loop_matrix(A,B,Cy,D,Kd,kc_estable));

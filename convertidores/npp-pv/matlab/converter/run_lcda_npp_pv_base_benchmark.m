@@ -60,7 +60,7 @@ cfg.Vpv_max = local_get(opts, 'Vpv_max', 360);
 cfg.Ipv_max = local_get(opts, 'Ipv_max', 8);
 cfg.k_pv = local_get(opts, 'k_pv', 50);
 % 72 es par y multiplo de 3: portadora sincronizada trifasica a 3.6 kHz
-% para fs = 50 Hz. Mantiene simetria de fases y reproduce la figura tipo tarea.
+% para fs = 50 Hz. Mantiene simetria de fases y reproduce la figura tipo benchmark.
 cfg.fn_r = local_get(opts, 'fn_r', 72);
 cfg.fn_b = local_get(opts, 'fn_b', 80);
 cfg.fsw_r = cfg.fn_r*cfg.fs;
