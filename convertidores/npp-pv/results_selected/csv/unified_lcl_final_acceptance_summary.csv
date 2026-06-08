@@ -1,8 +1,8 @@
-item,accepted_cases,total_cases,max_mnorm_fis,mnorm_limit,note
-desacoplador_dinamico,0,6,13862.3453506969,1.15470053837925,barrido omega_d ejecutado
-realimentacion_estados,1,6,1.11446814322459,1.15470053837925,LQR comparado contra desacoplador
-observador_gamma,6,6,1.11446814322459,1.15470053837925,gamma_o recalculado numericamente
-observador_control,1,2,1.11446814322459,1.15470053837925,control estimado comparado
-cascada_dc_boost,0,2,NaN,1.15470053837925,transitorio 650-660-650 simulado
-ganancia_programada,1,2,2.9276634815997,1.15470053837925,trayectoria operativa ejecutada
-discretizacion,2,8,NaN,1.15470053837925,Ts y retardo auditados
+item,decision,accepted_cases,total_cases,max_mnorm_fis,mnorm_limit,note
+desacoplador_dinamico,rejected_by_modulation,0,6,13862.3453506969,1.15470053837925,barrido omega_d ejecutado
+realimentacion_estados,local_only,1,6,1.11446814322459,1.15470053837925,LQR comparado contra desacoplador
+observador_gamma,accepted,6,6,1.11446814322459,1.15470053837925,gamma_o recalculado numericamente
+observador_control,local_only,1,2,1.11446814322459,1.15470053837925,control estimado comparado
+cascada_dc_boost,rejected_by_power,0,2,NaN,1.15470053837925,transitorio 650-660-650 simulado
+ganancia_programada,rejected_by_modulation,1,2,2.9276634815997,1.15470053837925,trayectoria operativa ejecutada
+discretizacion,accepted_20us_only,2,8,NaN,1.15470053837925,Ts y retardo auditados

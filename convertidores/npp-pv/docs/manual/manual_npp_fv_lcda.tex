@@ -332,7 +332,7 @@ Las señales que deben mantenerse en todas las figuras son:
 \section{Convención visual de ecuaciones}
 
 Las ecuaciones del manual siguen la misma convención de color usada en el
-desarrollo de el benchmark: \rojo{rojo} para corrientes, \verde{verde} para
+desarrollo del benchmark. \rojo{rojo} para corrientes, \verde{verde} para
 tensiones, \azul{azul} para moduladoras y estados de conmutación, \cyan{cyan}
 para parámetros eléctricos, \morado{morado} para portadoras o frecuencias de
 conmutación y \naranja{naranjo} para potencias. Los vectores se escriben con
@@ -606,7 +606,7 @@ se puede comparar directamente con el caso LCL y con el control normal.
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.86\textwidth]{base_dc_pulse_detail_last20ms.png}
-  \caption{Detalle benchmark del conmutado base en \(q_s=5\) kVAr capacitivo, con inyección de tercer armónico, \(f_{sw,r}=3.6\) kHz, \(f_{sw,b}=4.0\) kHz y último ciclo en régimen: \(i_{dcp}\), \(i_{dcn}\), \(i_D\), \(p_s\) y \(|q_s|\).}
+  \caption{Detalle benchmark del conmutado base en \(q_s=5\) kVAr capacitivo, con inyección de tercer armónico, \(f_{sw,r}=3.6\) kHz, \(f_{sw,b}=4.0\) kHz y último ciclo en régimen. Se muestran \(i_{dcp}\), \(i_{dcn}\), \(i_D\), \(p_s\) y \(|q_s|\).}
   \label{fig:base-task}
 \end{figure}
 
@@ -861,7 +861,7 @@ junto con integradores diagonales.
 
 \section{Control integral y estabilidad}
 
-El controlador normal usado en el modulo de el benchmark es integral y diagonal:
+El controlador normal usado en el módulo del benchmark es integral y diagonal.
 
 \begin{equation}
   \azul{C(s)}=\frac{\naranja{k_c}}{s}\gris{\mat{I}},
@@ -931,11 +931,11 @@ El cruce marginal entrega
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.92\textwidth]{decoupler_kcrit_poles.png}
-  \caption{Criterio visual para \(\naranja{k_{cr}}\): zoom del cruce de \(\morado{\alpha}(\naranja{k_c})\), barrido global y polos aumentados respecto del eje marginal \(\operatorname{Re}\{\lambda\}=0\).}
+  \caption{Criterio visual para \(\naranja{k_{cr}}\). Se muestra el zoom del cruce de \(\morado{\alpha}(\naranja{k_c})\), el barrido global y los polos aumentados respecto del eje marginal \(\operatorname{Re}\{\lambda\}=0\).}
   \label{fig:decoupler-kcrit}
 \end{figure}
 
-\section{Simulación del modulo}
+\section{Simulación del módulo}
 
 La simulación parte exactamente en estado estacionario en el punto de
 \(5\ \mathrm{kVAr}\). En \(t=20\ \mathrm{ms}\) las referencias cambian como
@@ -1109,7 +1109,7 @@ respuesta antes de pasar a retardos, PLL y redes no ideales.
 
 \section{Cómo ejecutar el módulo}
 
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución del modulo de desacoplador.}]
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo de desacoplador.}]
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/control/decoupler')
 run_npp_pv_decoupler_control
 
@@ -1120,7 +1120,7 @@ analyze_npp_pv_lcl_decoupler_switched
 
 Estos comandos calculan los puntos de operación, linealizan el modelo promedio,
 construyen \(\cyan{\mat{H}}_0\), calculan \(\naranja{\mat{K}_d}\), estiman
-\(\naranja{k_{cr}}\) y exportan las figuras del modulo base, del caso LCL
+\(\naranja{k_{cr}}\) y exportan las figuras del módulo base, del caso LCL
 promedio y de la validación LCL conmutada. El control debe quedar separado del
 benchmark conmutado base: primero se valida el convertidor abierto, luego se
 acopla el control normal.
@@ -4483,6 +4483,13 @@ puede escribirse como
   \end{bmatrix}^{T}.
 \end{equation}
 
+En el modelo promedio integrado se usa
+\(\verde{v_{dc}}=\verde{v_{dc1}}+\verde{v_{dc2}}\) como estado agregado del
+enlace DC. Las variables \(\verde{v_{dc1}}\), \(\verde{v_{dc2}}\) y
+\(\verde{\delta v_{dc}}\) quedan reservadas para la validación conmutada y
+para estudios posteriores de punto neutro. Esta convención evita duplicar
+dimensión en el modelo promedio sin perder la puerta hacia el NPP conmutado.
+
 La arquitectura se valida por capas mediante la cadena
 
 \begin{equation}
@@ -6027,8 +6034,11 @@ Los puntos de diseño del cierre integrado se guardan en los CSV livianos del
 repositorio. Cada punto debe reportar \(q_s\), tipo capacitivo o inductivo,
 \(\rojo{i_g^d}\), \(\rojo{i_g^q}\), \(\rojo{i_{PV}}\), \(\verde{v_{dc}}\),
 \(\azul{m_d}\), \(\azul{m_q}\), \(\azul{m_b}\),
-\(\|\azul{\vect{m}}\|_{fis}\), margen de modulación y rama FV. Las matrices
-asociadas son \(\cyan{\mat{A}}\), \(\cyan{\mat{B}}\),
+\(\|\azul{\vect{m}}\|_{fis}\), margen de modulación, rama FV y una columna
+\code{decision} con valores como \code{accepted}, \code{local\_only},
+\code{rejected\_by\_modulation}, \code{rejected\_by\_power} o
+\code{accepted\_20us\_only}. Las matrices asociadas son \(\cyan{\mat{A}}\),
+\(\cyan{\mat{B}}\),
 \(\cyan{\mat{C}_y}\), \(\cyan{\mat{C}_m}\), \(\cyan{\mat{H}_0}\),
 \(\naranja{\mat{K}_d}\), \(\cyan{\mat{A}_{aug}}\),
 \(\cyan{\mat{L}_o}\), \(\morado{\mat{A}_{PLL}}\) y
@@ -6105,17 +6115,19 @@ modulación, estacionariedad y retardo.
 
 La conclusión del capítulo es deliberadamente local. El convertidor queda
 habilitado como banco integrado NPP FV con LCL, desacoplador, observador
-auditable, SRF--PLL nominal y discretización aceptada a
-\(T_s=20\,\mu\mathrm{s}\) dentro de \(\Omega_{ctrl}\). No quedan cerrados la
-saturación activa con antiwindup, el rediseño para \(T_s\ge50\,\mu\mathrm{s}\),
-red débil, CIGRE, desbalance ni eventos. La siguiente versión debe tomar estas
-compuertas como contrato y no como decoración: si una nueva estrategia falla en
-modulación, estacionariedad, radio espectral discreto o validación conmutada,
-no queda aceptada aunque los polos continuos locales parezcan correctos.
+auditable, SRF--PLL nominal y auditoría discreta preliminar a
+\(T_s=20\,\mu\mathrm{s}\) dentro de \(\Omega_{ctrl}\). La discretización
+completa del controlador, los retardos y el rediseño para
+\(T_s\ge50\,\mu\mathrm{s}\) quedan como compuertas posteriores. Tampoco quedan
+cerrados la saturación activa con antiwindup, red débil, CIGRE, desbalance ni
+eventos. La siguiente versión debe tomar estas compuertas como contrato y no
+como decoración: si una nueva estrategia falla en modulación, estacionariedad,
+radio espectral discreto o validación conmutada, no queda aceptada aunque los
+polos continuos locales parezcan correctos.
 
 \chapter{Ruta de cierre y trabajo futuro}
 
-El orden de avance queda:
+El orden de avance queda dado por
 
 \begin{enumerate}
   \item Cerrar la ruta base: región de operación, modelo NPP partido, modulación,
@@ -6158,11 +6170,12 @@ estático; los observadores y la ganancia programada amplían la ruta local;
 Lyapunov y linealización exacta entregan herramientas no lineales; y el PLL
 agrega el marco angular para estudios posteriores.
 
-Con la evidencia actual, el cierre defendible es nominal: operación balanceada,
-puntos \(\pm5\,\mathrm{kVAr}\) y \(\pm2\,\mathrm{kVAr}\), LCL estacionario,
-desacoplador estático, observador como contrato, energía incremental local,
-linealización exacta como auditoría local y SRF--PLL nominal. No quedan
-cerrados todavía la saturación dura, el antiwindup, la discretización completa
+Con la evidencia actual, el cierre defendible de esta edición es nominal:
+operación balanceada, puntos \(\pm5\,\mathrm{kVAr}\) y
+\(\pm2\,\mathrm{kVAr}\), LCL estacionario, desacoplador estático, observador
+como contrato, energía incremental local, linealización exacta como auditoría
+local y SRF--PLL nominal. No quedan cerrados todavía la saturación dura, el
+antiwindup, la discretización completa
 del control, los retardos digitales, CIGRE, desbalance, eventos ni estrategias
 avanzadas de actuación.
 
