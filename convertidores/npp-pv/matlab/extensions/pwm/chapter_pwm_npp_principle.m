@@ -568,7 +568,9 @@ function local_log_spectrum(h, mag, color)
 idx = h >= 1 & h <= max(h) & mag > 0 & isfinite(mag);
 semilogy(h(idx), mag(idx), '.', 'Color', color, 'MarkerSize', 5);
 set(gca, 'XScale','log', 'YScale','log');
-xticks([1 2 3 5 10 20 50 100 180]);
+xticks([1 10 100]);
+xticklabels({'$10^0$','$10^1$','$10^2$'});
+set(gca, 'TickLabelInterpreter','latex');
 end
 
 function [h_order, mag_pct] = local_harmonic_spectrum(t, x, fs_grid, fs_spec, tail_s, norm_mode)
