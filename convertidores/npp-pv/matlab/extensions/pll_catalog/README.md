@@ -24,15 +24,15 @@ la validacion completa de Avance SIMU para eventos, desbalances o CIGRE.
 
 ## Cierre de esta entrega
 
-El catalogo queda cerrado, por ahora, con dos familias discretas y una compuerta
+El catalogo queda cerrado, por ahora, con dos familias discretas y un criterio
 de integracion:
 
 - `pll_catalog_coupling_summary.csv` verifica que `RPLL` y `DSOGI-FLL` exportan
   `pll_out` con la convencion `reference_minus_estimated`.
 - `lcl_pll_coupling_summary.csv` verifica el uso de esas fuentes angulares en
-  el LCL con control normal cerrado. En esa compuerta nominal, `oracle` y `RPLL`
+  el LCL con control normal cerrado. En esa validacion nominal, `oracle` y `RPLL`
   pasan como fuentes de control listas; `DSOGI-FLL` queda acoplable, pero no se
-  declara baseline cerrado porque no conserva la compuerta `stationary_core`.
+  declara baseline cerrado porque no conserva la condicion `stationary_core`.
 
 DDSRF, FFDSOGI, DSOGI+RC y Perez-RWF quedan inventariados para una etapa
 posterior. El control predictivo/MPC no se trabaja en este cierre.

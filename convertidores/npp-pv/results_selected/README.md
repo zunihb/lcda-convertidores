@@ -15,20 +15,20 @@ No reemplaza las campanas completas ni los archivos `.mat`.
 - `csv/operating_points_summary.csv`: resumen numerico de los puntos nominales
   capacitivos e inductivos.
 - `csv/lcl_operating_points_summary.csv`: resumen del LCL promedio.
-- `csv/lcl_switched_summary.csv`: resumen del LCL conmutado con compuertas de
+- `csv/lcl_switched_summary.csv`: resumen del LCL conmutado con banderas de
   estacionariedad en \(v_{dc}\), \(i_g^a\) e \(i_r^a\).
 - `csv/feasibility_region_summary.csv`: resumen del barrido E1 de factibilidad.
 - `csv/feasibility_nominal_points.csv`: verificación E1 de los puntos nominales.
 - `csv/dc_link_average_summary.csv`: resumen E2 del enlace DC partido en
   modelo promedio.
 - `csv/dc_link_switched_summary.csv`: resumen E2 del enlace DC partido en
-  modelo conmutado y compuertas de estacionariedad.
+  modelo conmutado y banderas de estacionariedad.
 - `csv/modulation_average_summary.csv`: resumen E3 de margen de modulación
   para tercer armónico y min--max.
-- `csv/modulation_switched_summary.csv`: resumen E3 conmutado y compuertas de
+- `csv/modulation_switched_summary.csv`: resumen E3 conmutado y banderas de
   estacionariedad por estrategia de secuencia cero.
 - `csv/linearization_nominal_summary.csv`: polos dominantes, abscisa espectral
-  y compuerta Hurwitz de E5 para los puntos nominales.
+  y criterio Hurwitz de E5 para los puntos nominales.
 - `csv/linearization_qs_scan.csv`: barrido E5 de estabilidad local en
   \(q_s\).
 - `csv/linearization_vdc_scan.csv`: barrido E5 de estabilidad local ante
@@ -44,11 +44,11 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   inductivos.
 - `csv/lcl_decoupler_switched_summary.csv`: resumen de la validación conmutada
   cerrada con LCL, comparando \(K_d\) contra \(K_d=I\), margen de modulación,
-  \(v_{dc}\), punto neutro y compuertas `stationary_*`.
+  \(v_{dc}\), punto neutro y banderas `stationary_*`.
 - `csv/state_observer_summary.csv`: resumen E8 de controlabilidad,
   observabilidad, polos de estado+integrador y observador.
 - `csv/gain_scheduling_summary.csv`: resumen E9 de nodos factibles,
-  condición de \(H_0\), \(k_{cr}\), compuerta local y búsqueda LMI de una
+  condición de \(H_0\), \(k_{cr}\), validación local y búsqueda LMI de una
   matriz de Lyapunov común.
 - `csv/gain_scheduling_grid.csv`: grilla E9 para \(K_d(q_s,v_{dc})\) y métricas
   por nodo.
@@ -63,7 +63,7 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   que `oracle` y una traza externa `pll_out` entregan fase/frecuencia acoplables.
 - `csv/pll_catalog_coupling_summary.csv`: acople nominal de `RPLL` y
   `DSOGI-FLL` discretos, con `Ts_pll = 20 us`, al contrato comun `pll_out`.
-- `csv/lcl_pll_coupling_summary.csv`: compuerta nominal LCL con control
+- `csv/lcl_pll_coupling_summary.csv`: validacion nominal LCL con control
   cerrado usando `angle_source`; `oracle` y `RPLL` pasan como fuentes de control
   listas, mientras `DSOGI-FLL` queda acoplable pero no aprobado como baseline
   cerrado en esta corrida.
@@ -73,7 +73,7 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   costos, restricciones y predicciones; no usar de momento como conclusión del
   manual.
 - `csv/extension_validation_matrix.csv`: matriz liviana de evidencia por
-  extensión, con artefacto seleccionado y compuerta pendiente.
+  extensión, con artefacto seleccionado y validación pendiente.
 - `figures/feasibility_qs_vdc_map.png`: mapa E1 de factibilidad en \(q_s\) y
   \(v_{dc}\).
 - `figures/dc_link_average_cap_ind_one_phase.png`: E2 promedio para puntos
@@ -104,7 +104,7 @@ No reemplaza las campanas completas ni los archivos `.mat`.
   monotonicidad del panel FV y nube de perturbaciones.
 - `figures/exact_linearization_e11.png`: E11, respuesta local con
   linealización exacta entrada--salida del modelo promedio.
-- `figures/srf_pll_e12.png`: E12, enganche de SRF-PLL balanceado, sensibilidad
+- `figures/srf_pll_e12.png`: enganche de SRF-PLL balanceado, sensibilidad
   a medición PCC con rizado y reducción con filtro de medición.
 - `figures/fcs_mpc_e13.png`: E13, ranking de candidatos FCS-MPC de un paso;
   artefacto futuro fuera de esta entrega.

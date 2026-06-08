@@ -4787,7 +4787,7 @@ la red debido al LCL y al punto de operación; por eso no es equivalente medir
 red o PCC si luego se comparan ángulos absolutos. Cuando se agrega rizado, el
 ángulo medio sigue enganchado, pero aparecen componentes en
 \(\morado{\hat{\omega}}\) y \(v_q^{\hat\theta}\). Esta figura deja preparada la
-discusión de filtros y señales limpias para PLL. En la tabla seleccionada, el
+discusión de filtros y señales limpias para PLL. En el resumen CSV seleccionado, el
 caso \emph{PCC con rizado} deja
 \(\mathrm{rms}(\hat f-f_0)=0.36\,\mathrm{Hz}\), mientras que
 \emph{PCC rizado filtrado} baja a \(0.049\,\mathrm{Hz}\) usando el filtro de
@@ -4923,17 +4923,12 @@ FFDSOGI, DSOGI+RC o Pérez--RWF.
 
 La validación final de esta entrega conecta ese contrato angular al LCL con
 control normal cerrado. La salida seleccionada queda en
-\path{lcl_pll_coupling_summary.csv}. En esa tabla:
-
-\begin{itemize}
-  \item \code{oracle} y \code{RPLL} pasan con
-  \code{control\_angle\_ready=true};
-  \item \code{RPLL} usa \(\morado{T_{s,PLL}}=20\,\mu\mathrm{s}\) y mantiene el
-  mismo régimen estacionario del caso ideal;
-  \item \code{DSOGI-FLL} queda acoplable y con fase/frecuencia válidas, pero no
-  se declara baseline cerrado porque en esta corrida no conserva
-  \code{stationary\_core=true}.
-\end{itemize}
+\path{lcl_pll_coupling_summary.csv}. En ese resumen, \code{oracle} y
+\code{RPLL} pasan con \code{control\_angle\_ready=true}; además,
+\code{RPLL} usa \(\morado{T_{s,PLL}}=20\,\mu\mathrm{s}\) y mantiene el mismo
+régimen estacionario del caso ideal. \code{DSOGI-FLL} queda acoplable y con
+fase/frecuencia válidas, pero no se declara baseline cerrado porque en esta
+corrida no conserva \code{stationary\_core=true}.
 
 Por lo tanto, el catálogo de PLLs queda cerrado para esta versión con una
 decisión práctica: \code{RPLL} es la fuente angular nominal lista para control
