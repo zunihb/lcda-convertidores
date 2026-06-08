@@ -1136,6 +1136,76 @@ convención de error \emph{referencia menos estimado}. El SRF--PLL solo se
 acepta dentro de \(\Omega_{op}\), con señales balanceadas y sin declarar todavía
 desempeño ante eventos, desbalance o CIGRE.
 
+\section{Recorrido operativo común}
+
+Las pruebas locales de teoría se mantienen como perturbaciones chicas alrededor
+de un nodo, por ejemplo \(5\to4.5\,\mathrm{kVAr}\). Esa prueba sirve para leer
+linealización, polos, desacoplador y Lyapunov local sin mezclar cambios grandes
+de referencia. En paralelo, las rutas temporales se someten a un recorrido
+operativo separado:
+\[
+  \naranja{q_s}: 5\to2\to1\to-1\to-2\,\mathrm{kVAr}.
+\]
+El recorrido combina tramos de asentamiento, escalón y rampa. La intención no
+es reemplazar los análisis MIMO, de valores singulares o de lugar
+característico, porque esos son mapas locales o de frecuencia. La intención es
+exigir a las rutas cerradas una misma secuencia de uso, dentro de
+\(\Omega_{op}\), y registrar si durante el movimiento se respeta
+\(\|m\|_{fis}\le2/\sqrt{3}\), \(0\le m_b\le1\), el dominio del panel y el
+régimen eléctrico.
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del recorrido operativo común.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/operating_profiles')
+analyze_npp_pv_operating_profiles
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{operating_profiles_comparison.png}
+  \caption{Recorrido operativo común para rutas temporales. Se comparan la
+  linealización exacta entrada--salida base, el desacoplador base y el
+  desacoplador LCL ante una secuencia \(5\to2\to1\to-1\to-2\,\mathrm{kVAr}\)
+  con escalones y rampas.}
+  \label{fig:operating-profiles-comparison}
+\end{figure}
+
+La Figura~\ref{fig:operating-profiles-comparison} separa la lectura local de la
+lectura operativa. La linealización exacta entrada--salida base sigue la
+referencia con el menor rizado de cola en el último tramo
+\((0.056\,\mathrm{kVAr})\), lo que confirma que, para la salida
+\([\rojo{i_s^d},\rojo{i_s^q},\rojo{i_{PV}}]\), la matriz de desacoplo es
+directa y bien condicionada mientras \(\verde{v_{dc}}>0\). Sin embargo, esta
+ruta sigue siendo una ruta sin LCL: no entrega separación física entre
+\(\rojo{i_r}\), \(\rojo{i_g}\) y \(\verde{v_{pcc}}\), por lo que no debe usarse
+como cierre final para estudiar señales PCC o PLLs conectados al filtro.
+
+El desacoplador base tiene una respuesta más oscilatoria ante los saltos
+grandes, pero queda certificado en la compuerta operativa. Su máximo uso de
+modulación es \(1.114<2/\sqrt{3}\), la rama boost permanece en el intervalo
+admisible \([0.435,0.477]\) y el error de cola queda cerca de
+\(0.067\,\mathrm{kVAr}\). Esto refuerza la lectura de los capítulos del
+desacoplador: \(\naranja{\mat{K}_d}\) corrige el acoplamiento estático del
+punto de operación, pero no debe venderse como un compensador dinámico
+universal. Cuando la referencia se mueve por varios nodos, el control sigue
+siendo admisible, aunque aparece la dinámica propia del aumentado.
+
+El desacoplador LCL también queda certificado, pero su cola de reactiva es la
+mayor \((0.159\,\mathrm{kVAr})\). Esa diferencia es esperable: la referencia
+actúa sobre \(\rojo{i_g}\), mientras la entrada promedio modifica primero
+\(\rojo{i_r}\), luego \(\verde{v_{pcc}}\) y recién después la corriente de red.
+La ventaja de esta ruta no es ser la más rápida en esta prueba, sino ser la que
+conserva las señales físicas necesarias para el siguiente nivel del manual. Por
+eso, si el objetivo posterior es SRF--PLL, red no ideal o eventos en PCC, el LCL
+certificado es la base más honesta, siempre verificando de nuevo modulación,
+boost, panel y estacionariedad.
+
+Esta compuerta deja una regla de uso: las pruebas chicas como
+\(5\to4.5\,\mathrm{kVAr}\) se conservan para validar teoría local, mientras el
+recorrido \(5,2,1,-1,-2\,\mathrm{kVAr}\) se usa para comparar operación entre
+rutas temporales. Si una ruta pasa los polos pero falla este recorrido por
+saturación o por pérdida de régimen, la ruta no queda habilitada para PLLs ni
+para red no ideal.
+
 \part{Ruta de validación operativa}
 
 La segunda parte del manual no se lee como un catálogo independiente de
