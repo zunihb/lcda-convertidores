@@ -1,6 +1,7 @@
 controller,status,max_mnorm_fis,alpha_metric,acceptance_note
 desacoplador estatico,"aceptado como linea base",1.11446814322459,-0.0212595169971098,Lyapunov local y conmutado LCL
 observador LCL,"habilitado como capa de estimacion",1.11446814322459,-650,error decreciente sin cerrar reemplazo
-ganancia programada,"aceptada local por nodo",NaN,-0.0212716622175287,sin P comun en la evidencia actual
-desacoplador dinamico,"pendiente de ajuste dinamico",NaN,NaN,debe mejorar AGR sin subir modulacion
-realimentacion de estados,"candidata, no seleccionada por defecto",NaN,NaN,debe superar al desacoplador en error o margen
+ganancia programada,"la grilla local sirve, la interpolacion ingenua no",2.9276634815997,-0.0212716622175287,sin P comun y sin aceptar interpolacion agresiva
+desacoplador dinamico,"rechazado en el barrido dinamico",13862.3453506969,0,el filtro dinamico genera exceso de modulacion
+realimentacion de estados,"comparada, no supera al desacoplador",1.11446814322459,1,el LQR no queda estacionario en la prueba local
+discretizacion,"solo Ts=20 us queda aceptado con retardo",NaN,2,auditar retardo antes de subir Ts
