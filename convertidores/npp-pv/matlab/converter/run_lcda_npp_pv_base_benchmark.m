@@ -353,42 +353,83 @@ c = local_palette();
 idx = tr.t >= tr.t(end) - cfg.zoom_s;
 t_rel = tr.t(idx) - tr.t(find(idx, 1, 'first'));
 fig = figure('Name','Task-like compact panel', 'Color','w', ...
-    'Position',[90 60 1150 760]);
-tiledlayout(3, 2, 'TileSpacing','compact', 'Padding','compact');
+    'Position',[70 40 1220 980]);
+tiledlayout(4, 2, 'TileSpacing','compact', 'Padding','compact');
 
 nexttile; hold on; grid on; box on;
 plot(t_rel, tr.ma(idx), 'Color', c.modulation, 'LineWidth', 1.0);
 plot(t_rel, tr.mb_mod(idx), 'Color', c.modulation_light, 'LineWidth', 1.0);
 plot(t_rel, tr.mc(idx), 'Color', c.modulation_dark, 'LineWidth', 1.0);
 xlim([0 cfg.zoom_s]); ylim([-1.1 1.1]); title('Moduladoras');
+legend({'$m_a$','$m_b$','$m_c$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',3);
 
 nexttile; hold on; grid on; box on;
 stairs(t_rel, tr.s_a(idx), 'Color', c.reference, 'LineWidth', 0.85);
 stairs(t_rel, tr.s_b(idx), 'Color', c.aux, 'LineWidth', 0.85);
 stairs(t_rel, tr.s_c(idx), 'Color', c.modulation, 'LineWidth', 0.85);
 xlim([0 cfg.zoom_s]); ylim([-1.2 1.2]); title('Estados NPP');
+legend({'$s_a$','$s_b$','$s_c$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',3);
+
+nexttile; hold on; grid on; box on;
+yyaxis left;
+plot(t_rel, tr.vsa(idx), 'Color', c.voltage_dark, 'LineWidth', 0.95);
+ylabel('$v_s^a$ [V]', 'Interpreter','latex');
+yyaxis right;
+plot(t_rel, tr.ia(idx), 'Color', c.current, 'LineWidth', 0.95);
+ylabel('$i_s^a$ [A]', 'Interpreter','latex');
+xlim([0 cfg.zoom_s]); title('Fase a: tension y corriente');
+ax = gca;
+ax.YAxis(1).Color = c.voltage_dark;
+ax.YAxis(2).Color = c.current;
+legend({'$v_s^a$','$i_s^a$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',2);
 
 nexttile; hold on; grid on; box on;
 plot(t_rel, tr.ia(idx), 'Color', c.current, 'LineWidth', 0.9);
 plot(t_rel, tr.ib(idx), 'Color', c.current_dark, 'LineWidth', 0.9);
 plot(t_rel, tr.ic(idx), 'Color', c.current_light, 'LineWidth', 0.9);
 xlim([0 cfg.zoom_s]); ylabel('[A]'); title('Corrientes AC');
+legend({'$i_s^a$','$i_s^b$','$i_s^c$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',3);
 
 nexttile; hold on; grid on; box on;
 plot(t_rel, tr.idcp(idx), 'Color', c.current, 'LineWidth', 0.9);
 plot(t_rel, tr.idcn(idx), 'Color', c.modulation, 'LineWidth', 0.9);
 xlim([0 cfg.zoom_s]); ylabel('[A]'); title('Corrientes DC inverter');
+legend({'$i_{dcp}$','$i_{dcn}$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',2);
 
 nexttile; hold on; grid on; box on;
 plot(t_rel, tr.vsb(idx), 'Color', c.voltage_dark, 'LineWidth', 0.9);
 plot(t_rel, tr.vpv(idx), 'Color', c.voltage, 'LineWidth', 1.0);
 xlim([0 cfg.zoom_s]); ylabel('[V]'); title('Rama FV-boost');
+legend({'$v_{Sb}$','$v_{PV}$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',2);
 
 nexttile; hold on; grid on; box on;
-plot(t_rel, tr.p_pv(idx), 'Color', c.power_secondary, 'LineWidth', 0.9);
+yyaxis left;
 plot(t_rel, tr.ps(idx), 'Color', c.power, 'LineWidth', 0.9);
-xlim([0 cfg.zoom_s]); ylabel('[W]'); title('Potencias');
+plot(t_rel, tr.p_pv(idx), 'Color', c.power_secondary, 'LineWidth', 0.9);
+ylabel('[W]');
+yyaxis right;
+plot(t_rel, tr.qs(idx)/1000, 'Color', c.modulation, 'LineWidth', 0.9);
+ylabel('$q_s$ [kVAr]', 'Interpreter','latex');
+xlim([0 cfg.zoom_s]); title('Potencias');
+ax = gca;
+ax.YAxis(1).Color = c.power;
+ax.YAxis(2).Color = c.modulation;
+legend({'$p_s$','$p_{PV}$','$q_s$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',3);
+
+nexttile; hold on; grid on; box on;
+plot(t_rel, tr.vdc(idx), 'Color', c.voltage_dark, 'LineWidth', 0.95);
+plot(t_rel, tr.vnp(idx), 'Color', c.voltage, 'LineWidth', 0.85);
+xlim([0 cfg.zoom_s]); ylabel('[V]'); title('Enlace DC');
 xlabel('Tiempo relativo al ultimo ciclo [s]');
+legend({'$v_{dc}$','$\delta v_{dc}$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',2);
 
 local_export(fig, fullfile(fig_dir, 'base_compact_last20ms.png'));
 close(fig);
