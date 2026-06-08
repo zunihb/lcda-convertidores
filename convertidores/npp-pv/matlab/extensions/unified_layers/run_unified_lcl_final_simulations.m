@@ -1286,6 +1286,14 @@ item = [
     "cascada_dc_boost";
     "ganancia_programada";
     "discretizacion"];
+decision = [
+    "rejected_by_modulation";
+    "local_only";
+    "accepted";
+    "local_only";
+    "rejected_by_power";
+    "rejected_by_modulation";
+    "accepted_20us_only"];
 accepted_cases = [
     sum(dynamic.accepted);
     sum(statefb.accepted);
@@ -1318,10 +1326,10 @@ note = [
     "transitorio 650-660-650 simulado";
     "trayectoria operativa ejecutada";
     "Ts y retardo auditados"];
-acceptance = table(item, accepted_cases, total_cases, max_mnorm, ...
+acceptance = table(item, decision, accepted_cases, total_cases, max_mnorm, ...
     repmat(cfg.m_fis_max, numel(item), 1), note, ...
-    'VariableNames', {'item','accepted_cases','total_cases','max_mnorm_fis', ...
-    'mnorm_limit','note'});
+    'VariableNames', {'item','decision','accepted_cases','total_cases', ...
+    'max_mnorm_fis','mnorm_limit','note'});
 end
 
 function [ipv, vpv] = local_panel_point_from_power(p_req, cfg)
