@@ -26,14 +26,31 @@ op1 = local_operating_point_from_qs(5e3, cfg);
 op2 = local_operating_point_from_qs(4.5e3, cfg);
 sim = local_simulate_exact_io(op1, op2, cfg);
 summary = local_summary_table(op1, op2, sim, cfg);
+choice_audit = local_output_choice_audit(op1, op2, sim, cfg);
+profile = local_simulate_multi_point_profile(cfg);
+profile_summary = local_profile_summary_table(profile, cfg);
 
 writetable(summary, fullfile(out_dir, 'exact_linearization_summary.csv'));
 writetable(summary, fullfile(selected_csv_dir, ...
     'exact_linearization_summary.csv'));
+writetable(choice_audit, fullfile(out_dir, ...
+    'exact_linearization_output_choices.csv'));
+writetable(choice_audit, fullfile(selected_csv_dir, ...
+    'exact_linearization_output_choices.csv'));
+writetable(profile_summary, fullfile(out_dir, ...
+    'exact_linearization_profile_summary.csv'));
+writetable(profile_summary, fullfile(selected_csv_dir, ...
+    'exact_linearization_profile_summary.csv'));
 
 fig = local_plot_e11(op1, op2, sim, summary, cfg);
 local_save_selected(fig, fig_dir, selected_fig_dir, ...
     'exact_linearization_e11.png');
+fig_choices = local_plot_output_choices(choice_audit, cfg);
+local_save_selected(fig_choices, fig_dir, selected_fig_dir, ...
+    'exact_linearization_output_choices_e11.png');
+fig_profile = local_plot_multi_point_profile(profile, profile_summary, cfg);
+local_save_selected(fig_profile, fig_dir, selected_fig_dir, ...
+    'exact_linearization_profile_e11.png');
 
 fprintf('Extension E11 generada en:\n  %s\n', fig_dir);
 disp(summary);
@@ -41,6 +58,11 @@ disp(summary);
 function cfg = local_default_config()
 cfg.Ls = 15e-3;
 cfg.Rs = 0.5;
+cfg.Rf = 0.25;
+cfg.Lf = 7.5e-3;
+cfg.Rg = 0.25;
+cfg.Lg = 7.5e-3;
+cfg.Cf = 2.2e-6;
 cfg.Cdc = 47e-3;
 cfg.Ldc = 50e-3;
 cfg.Rdc = 2000;
@@ -58,7 +80,11 @@ cfg.m_fis_max = 2/sqrt(3);
 cfg.t_end = 0.30;
 cfg.t_step = 0.020;
 cfg.tail_s = 0.050;
+cfg.profile_t_end = 0.82;
+cfg.profile_tail_s = 0.040;
 cfg.ky = diag([90, 90, 80]);
+cfg.ky_vdc = diag([90, 90, 10]);
+cfg.ky_pq = diag([90, 90, 80]);
 cfg.max_step = 1e-4;
 cfg.rel_tol = 1e-8;
 cfg.abs_tol = 1e-9;
@@ -102,6 +128,124 @@ rhs = @(t, x) local_exact_io_rhs(t, x, op1, op2, cfg);
 sim.t = t;
 sim.x = x;
 sim = local_postprocess_sim(sim, op1, op2, cfg);
+sim.simulation_ok = true;
+end
+
+function profile = local_simulate_multi_point_profile(cfg)
+qs_nodes = [5e3, 2e3, 1e3, -1e3, -2e3];
+ops = arrayfun(@(q) local_operating_point_from_qs(q, cfg), qs_nodes);
+schedule = local_profile_schedule(ops);
+opts = odeset('RelTol', cfg.rel_tol, 'AbsTol', cfg.abs_tol, ...
+    'MaxStep', cfg.max_step);
+rhs = @(t, x) local_exact_io_profile_rhs(t, x, schedule, cfg);
+[t, x] = ode15s(rhs, [0 cfg.profile_t_end], ops(1).x, opts);
+profile.t = t;
+profile.x = x;
+profile.ops = ops;
+profile.schedule = schedule;
+profile = local_postprocess_profile(profile, cfg);
+profile.simulation_ok = t(end) >= 0.999*cfg.profile_t_end;
+end
+
+function schedule = local_profile_schedule(ops)
+schedule(1) = local_segment(0.00, 0.12, ops(1), ops(1), "hold");
+schedule(2) = local_segment(0.12, 0.28, ops(2), ops(2), "hold");
+schedule(3) = local_segment(0.28, 0.46, ops(2), ops(3), "ramp");
+schedule(4) = local_segment(0.46, 0.62, ops(4), ops(4), "hold");
+schedule(5) = local_segment(0.62, 0.82, ops(4), ops(5), "ramp");
+end
+
+function seg = local_segment(t0, t1, op_start, op_end, mode)
+seg.t0 = t0;
+seg.t1 = t1;
+seg.op_start = op_start;
+seg.op_end = op_end;
+seg.mode = string(mode);
+end
+
+function dx = local_exact_io_profile_rhs(t, x, schedule, cfg)
+[yref, ~] = local_profile_reference(t, schedule);
+y = [x(1); x(2); x(4)];
+[Ay, b] = local_decoupling_terms(x, cfg);
+v = -cfg.ky*(y - yref);
+u = Ay\(v - b);
+dx = local_plant_rhs(x, u, cfg);
+end
+
+function [yref, qref] = local_profile_reference(t, schedule)
+idx = find(t >= [schedule.t0] & t <= [schedule.t1], 1, 'last');
+if isempty(idx)
+    if t < schedule(1).t0
+        idx = 1;
+    else
+        idx = numel(schedule);
+    end
+end
+seg = schedule(idx);
+if seg.mode == "ramp" && seg.t1 > seg.t0
+    a = min(max((t - seg.t0)/(seg.t1 - seg.t0), 0), 1);
+else
+    a = 1;
+end
+yref = (1-a)*seg.op_start.y + a*seg.op_end.y;
+qref = (1-a)*seg.op_start.Qs + a*seg.op_end.Qs;
+end
+
+function profile = local_postprocess_profile(profile, cfg)
+t = profile.t;
+x = profile.x;
+n = numel(t);
+y = [x(:, 1), x(:, 2), x(:, 4)];
+yref = zeros(n, 3);
+qref = zeros(n, 1);
+u = zeros(n, 3);
+qs = zeros(n, 1);
+mnorm = zeros(n, 1);
+cond_ay = zeros(n, 1);
+for k = 1:n
+    [yk_ref, qk_ref] = local_profile_reference(t(k), profile.schedule);
+    yref(k, :) = yk_ref.';
+    qref(k) = qk_ref;
+    [Ay, b] = local_decoupling_terms(x(k, :).', cfg);
+    vk = -cfg.ky*(y(k, :).' - yref(k, :).');
+    uk = Ay\(vk - b);
+    u(k, :) = uk.';
+    qs(k) = cfg.Vsq*x(k, 1) - cfg.Vsd*x(k, 2);
+    mnorm(k) = sqrt(2/3)*hypot(uk(1), uk(2));
+    cond_ay(k) = cond(Ay);
+end
+profile.y = y;
+profile.yref = yref;
+profile.qref = qref;
+profile.u = u;
+profile.qs = qs;
+profile.mnorm = mnorm;
+profile.cond_ay = cond_ay;
+profile.err = y - yref;
+end
+
+function summary = local_profile_summary_table(profile, cfg)
+tail_idx = profile.t >= (cfg.profile_t_end - cfg.profile_tail_s);
+summary = table();
+summary.qs_path_kvar = "5 -> 2 -> 1 -> -1 -> -2";
+summary.profile_modes = "hold, step, ramp, step, ramp";
+summary.simulation_ok = profile.simulation_ok;
+summary.max_mnorm_fis = max(profile.mnorm);
+summary.mnorm_limit_third_harmonic = cfg.m_fis_max;
+summary.within_modulation = max(profile.mnorm) <= cfg.m_fis_max;
+summary.min_mb = min(profile.u(:, 3));
+summary.max_mb = max(profile.u(:, 3));
+summary.within_boost = summary.min_mb >= 0 && summary.max_mb <= 1;
+summary.max_cond_ay = max(profile.cond_ay);
+summary.max_abs_qs_error_kvar = max(abs(profile.qs - profile.qref))/1e3;
+summary.tail_abs_qs_error_kvar = max(abs(profile.qs(tail_idx) - ...
+    profile.qref(tail_idx)))/1e3;
+summary.tail_vdc_pp_v = max(profile.x(tail_idx, 3)) - ...
+    min(profile.x(tail_idx, 3));
+summary.tail_ipv_pp_a = max(profile.x(tail_idx, 4)) - ...
+    min(profile.x(tail_idx, 4));
+summary.certified_profile = summary.simulation_ok && ...
+    summary.within_modulation && summary.within_boost;
 end
 
 function dx = local_exact_io_rhs(t, x, op1, op2, cfg)
@@ -216,6 +360,282 @@ summary.max_vdc_v = max(sim.x(:, 3));
 summary.tail_qs_mean_kvar = mean(sim.qs(tail_idx))/1e3;
 end
 
+function audit = local_output_choice_audit(op1, op2, sim_current, cfg)
+choices = ["base_current_ipv"; "base_current_vdc"; "base_power_ipv"];
+descriptions = ["[i_s^d,i_s^q,i_{PV}]"; ...
+    "[i_s^d,i_s^q,v_{dc}]"; "[p_s,q_s,i_{PV}]"];
+internal = ["v_dc"; "i_PV"; "v_dc"];
+recommended = [true; false; true];
+sim_cells = {sim_current; local_simulate_exact_io_choice(op1, op2, cfg, choices(2)); ...
+    local_simulate_exact_io_choice(op1, op2, cfg, choices(3))};
+
+audit = table();
+for k = 1:numel(choices)
+    s = sim_cells{k};
+    tail_idx = local_nonempty_idx(s.t >= (cfg.t_end - cfg.tail_s), s.t);
+    after_idx = local_nonempty_idx(s.t >= cfg.t_step, s.t);
+    row = table();
+    row.route = "sin_lcl";
+    row.output_choice = choices(k);
+    row.output_description = descriptions(k);
+    row.relative_degree = "[1,1,1]";
+    row.internal_state = internal(k);
+    row.recommended_first_validation = recommended(k);
+    row.min_det_decoupling = min(s.det_ay);
+    row.max_cond_decoupling = max(s.cond_ay);
+    row.max_mnorm_fis = max(s.mnorm);
+    row.within_modulation = max(s.mnorm) <= cfg.m_fis_max;
+    row.min_mb = min(s.u(:, 3));
+    row.max_mb = max(s.u(:, 3));
+    row.within_boost = row.min_mb >= 0 && row.max_mb <= 1;
+    row.simulation_ok = local_simulation_ok(s, cfg) && ...
+        row.within_modulation && row.within_boost;
+    row.tail_qs_mean_kvar = mean(s.qs(tail_idx))/1e3;
+    row.tail_output_error_inf = max(vecnorm(s.err(tail_idx, :).', inf, 1));
+    row.max_output_error_inf_after_step = max(vecnorm(s.err(after_idx, :).', inf, 1));
+    row.vdc_tail_pp_v = max(s.x(tail_idx, 3)) - min(s.x(tail_idx, 3));
+    row.ipv_tail_pp_a = max(s.x(tail_idx, 4)) - min(s.x(tail_idx, 4));
+    if choices(k) == "base_current_vdc"
+        pprime = local_pv_power_derivative(mean(s.x(tail_idx, 4)), cfg);
+        row.internal_derivative_indicator = pprime;
+        row.internal_reading = local_string_if(pprime > 0, ...
+            "panel_internal_nonminimum_phase_risk", ...
+            "panel_internal_dissipative");
+    else
+        row.internal_derivative_indicator = -1/cfg.Rdc;
+        row.internal_reading = "dc_link_internal_locally_damped";
+    end
+    audit = [audit; row]; %#ok<AGROW>
+end
+
+lcl = local_lcl_static_audit(cfg);
+audit = [audit; lcl];
+end
+
+function sim = local_simulate_exact_io_choice(op1, op2, cfg, choice)
+opts = odeset('RelTol', cfg.rel_tol, 'AbsTol', cfg.abs_tol, ...
+    'MaxStep', cfg.max_step);
+rhs = @(t, x) local_exact_io_rhs_choice(t, x, op1, op2, cfg, choice);
+try
+    [t, x] = ode15s(rhs, [0 cfg.t_end], op1.x, opts);
+    sim.t = t;
+    sim.x = x;
+    sim = local_postprocess_sim_choice(sim, op1, op2, cfg, choice);
+    sim.simulation_ok = t(end) >= 0.999*cfg.t_end;
+catch ME
+    warning('LCDA:E11:OutputChoiceNotCertified', ...
+        'La salida %s no completo la simulacion local: %s', ...
+        string(choice), ME.message);
+    sim = local_failed_choice_sim(op1, op2, cfg, choice, ME);
+end
+end
+
+function sim = local_failed_choice_sim(op1, op2, cfg, choice, ME)
+sim.t = [0; cfg.t_step];
+sim.x = [op1.x.'; op1.x.'];
+sim = local_postprocess_sim_choice(sim, op1, op2, cfg, choice);
+sim.simulation_ok = false;
+sim.failure_message = string(ME.message);
+end
+
+function dx = local_exact_io_rhs_choice(t, x, op1, op2, cfg, choice)
+if t < cfg.t_step
+    op_ref = op1;
+else
+    op_ref = op2;
+end
+[y, yref, Ay, b, K] = local_output_terms(choice, x, op_ref, cfg);
+v = -K*(y - yref);
+u = Ay\(v - b);
+dx = local_plant_rhs(x, u, cfg);
+end
+
+function idx = local_nonempty_idx(idx, t)
+if ~any(idx)
+    idx = false(size(t));
+    idx(end) = true;
+end
+end
+
+function ok = local_simulation_ok(sim, cfg)
+ok = true;
+if isfield(sim, 'simulation_ok')
+    ok = sim.simulation_ok;
+end
+ok = ok && sim.t(end) >= 0.999*cfg.t_end;
+end
+
+function sim = local_postprocess_sim_choice(sim, op1, op2, cfg, choice)
+t = sim.t;
+x = sim.x;
+n = numel(t);
+[y0, ~, ~, ~, ~] = local_output_terms(choice, x(1, :).', op1, cfg);
+ny = numel(y0);
+y = zeros(n, ny);
+yref = zeros(n, ny);
+u = zeros(n, 3);
+v = zeros(n, ny);
+cond_ay = zeros(n, 1);
+det_ay = zeros(n, 1);
+qs = zeros(n, 1);
+mnorm = zeros(n, 1);
+for k = 1:n
+    if t(k) < cfg.t_step
+        op_ref = op1;
+    else
+        op_ref = op2;
+    end
+    [yk, yrk, Ay, b, K] = local_output_terms(choice, x(k, :).', op_ref, cfg);
+    vk = -K*(yk - yrk);
+    uk = Ay\(vk - b);
+    y(k, :) = yk.';
+    yref(k, :) = yrk.';
+    v(k, :) = vk.';
+    u(k, :) = uk.';
+    cond_ay(k) = cond(Ay);
+    det_ay(k) = det(Ay);
+    qs(k) = cfg.Vsq*x(k, 1) - cfg.Vsd*x(k, 2);
+    mnorm(k) = sqrt(2/3)*hypot(uk(1), uk(2));
+end
+sim.y = y;
+sim.yref = yref;
+sim.u = u;
+sim.v = v;
+sim.cond_ay = cond_ay;
+sim.det_ay = det_ay;
+sim.qs = qs;
+sim.mnorm = mnorm;
+sim.err = y - yref;
+end
+
+function [y, yref, Ay, b, K] = local_output_terms(choice, x, op_ref, cfg)
+isd = x(1);
+isq = x(2);
+vdc = x(3);
+ipv = x(4);
+[Ay_i, b_i] = local_decoupling_terms(x, cfg);
+switch string(choice)
+    case "base_current_ipv"
+        y = [isd; isq; ipv];
+        yref = op_ref.y;
+        Ay = Ay_i;
+        b = b_i;
+        K = cfg.ky;
+    case "base_current_vdc"
+        y = [isd; isq; vdc];
+        yref = [op_ref.x(1); op_ref.x(2); op_ref.x(3)];
+        Ay = [Ay_i(1:2, :);
+            -isd/(2*cfg.Cdc), -isq/(2*cfg.Cdc), -ipv/cfg.Cdc];
+        b = [b_i(1:2);
+            ipv/cfg.Cdc - vdc/(cfg.Rdc*cfg.Cdc)];
+        K = cfg.ky_vdc;
+    case "base_power_ipv"
+        M = [cfg.Vsd, cfg.Vsq; cfg.Vsq, -cfg.Vsd]/1e3;
+        y = [M*[isd; isq]; ipv];
+        yref = [M*op_ref.x(1:2); op_ref.x(4)];
+        Ay = [M*Ay_i(1:2, :); 0, 0, vdc/cfg.Ldc];
+        b = [M*b_i(1:2); b_i(3)];
+        K = cfg.ky_pq;
+    otherwise
+        error('Salida exacta no reconocida: %s', choice);
+end
+end
+
+function val = local_pv_power_derivative(ipv, cfg)
+vpv = local_pv_voltage(ipv, cfg);
+vpv_prime = -cfg.k_pv/(cfg.Ipv_max - ipv);
+val = vpv + ipv*vpv_prime;
+end
+
+function s = local_string_if(cond, true_text, false_text)
+if cond
+    s = string(true_text);
+else
+    s = string(false_text);
+end
+end
+
+function audit = local_lcl_static_audit(cfg)
+cases = ["capacitivo"; "inductivo"];
+qs_values = [5e3; -5e3];
+audit = table();
+for k = 1:numel(cases)
+    op = local_lcl_operating_point_e11(qs_values(k), cfg);
+    k_lcl = op.x(7)/(2*cfg.Lf*cfg.Cf*cfg.Lg);
+    det_current_ipv = k_lcl^2*op.x(7)/cfg.Ldc;
+    det_current_vdc = -k_lcl^2*op.x(8)/cfg.Cdc;
+
+    row = table();
+    row.route = "con_lcl";
+    row.output_choice = "lcl_current_ipv_" + cases(k);
+    row.output_description = "[i_g^d,i_g^q,i_{PV}]";
+    row.relative_degree = "[3,3,1]";
+    row.internal_state = "v_dc";
+    row.recommended_first_validation = true;
+    row.min_det_decoupling = det_current_ipv;
+    row.max_cond_decoupling = max(abs([k_lcl, op.x(7)/cfg.Ldc])) / ...
+        min(abs([k_lcl, op.x(7)/cfg.Ldc]));
+    row.max_mnorm_fis = op.mnorm;
+    row.within_modulation = op.mnorm <= cfg.m_fis_max;
+    row.min_mb = op.m(3);
+    row.max_mb = op.m(3);
+    row.within_boost = op.m(3) >= 0 && op.m(3) <= 1;
+    row.simulation_ok = true;
+    row.tail_qs_mean_kvar = op.Qs/1e3;
+    row.tail_output_error_inf = 0;
+    row.max_output_error_inf_after_step = 0;
+    row.vdc_tail_pp_v = 0;
+    row.ipv_tail_pp_a = 0;
+    row.internal_derivative_indicator = -1/cfg.Rdc;
+    row.internal_reading = "dc_link_internal_locally_damped";
+    audit = [audit; row]; %#ok<AGROW>
+
+    row.output_choice = "lcl_current_vdc_" + cases(k);
+    row.output_description = "[i_g^d,i_g^q,v_{dc}]";
+    row.internal_state = "i_PV";
+    row.recommended_first_validation = false;
+    row.min_det_decoupling = det_current_vdc;
+    row.max_cond_decoupling = max(abs([k_lcl, op.x(8)/cfg.Cdc])) / ...
+        min(abs([k_lcl, op.x(8)/cfg.Cdc]));
+    row.internal_derivative_indicator = local_pv_power_derivative(op.x(8), cfg);
+    row.internal_reading = local_string_if(row.internal_derivative_indicator > 0, ...
+        "panel_internal_nonminimum_phase_risk", ...
+        "panel_internal_dissipative");
+    audit = [audit; row]; %#ok<AGROW>
+end
+end
+
+function op = local_lcl_operating_point_e11(Qs, cfg)
+A_pq = [cfg.Vsd, cfg.Vsq;
+        cfg.Vsq, -cfg.Vsd];
+i_grid = A_pq \ [cfg.Ps_ref; Qs];
+igd = i_grid(1);
+igq = i_grid(2);
+
+vpccd = cfg.Vsd + cfg.Rg*igd - cfg.ws*cfg.Lg*igq;
+vpccq = cfg.Vsq + cfg.Rg*igq + cfg.ws*cfg.Lg*igd;
+i_cap_d = cfg.ws*cfg.Cf*vpccq;
+i_cap_q = -cfg.ws*cfg.Cf*vpccd;
+ird = igd + i_cap_d;
+irq = igq + i_cap_q;
+vinvd = vpccd + cfg.Rf*ird - cfg.ws*cfg.Lf*irq;
+vinvq = vpccq + cfg.Rf*irq + cfg.ws*cfg.Lf*ird;
+md = 2*vinvd/cfg.Vdc_ref;
+mq = 2*vinvq/cfg.Vdc_ref;
+p_pv_req = vinvd*ird + vinvq*irq + cfg.Vdc_ref^2/cfg.Rdc;
+[ipv, ok] = local_low_current_pv_solution(p_pv_req, cfg);
+if ~ok
+    error('No se encontro punto LCL FV para q_s = %.4g VAR.', Qs);
+end
+vpv = local_pv_voltage(ipv, cfg);
+mb = 1 - vpv/cfg.Vdc_ref;
+
+op.Qs = Qs;
+op.x = [ird; irq; vpccd; vpccq; igd; igq; cfg.Vdc_ref; ipv];
+op.m = [md; mq; mb];
+op.mnorm = sqrt(2/3)*hypot(md, mq);
+end
+
 function fig = local_plot_e11(op1, op2, sim, summary, cfg)
 c = local_palette();
 fig = figure('Name','E11 linealizacion exacta', 'Color','w', ...
@@ -298,6 +718,191 @@ local_style_axes();
 sgtitle(sprintf(['Extension E11 - Linealizacion exacta local, ', ...
     '$q_s$ %.1f $\\rightarrow$ %.1f kVAr'], op1.Qs/1e3, op2.Qs/1e3), ...
     'FontWeight','bold', 'Interpreter','latex');
+end
+
+function fig = local_plot_output_choices(audit, cfg)
+c = local_palette();
+fig = figure('Name','E11 auditoria de salidas', 'Color','w', ...
+    'Position',[80 80 1320 760]);
+tiledlayout(2, 2, 'Padding','compact', 'TileSpacing','compact');
+
+labels = local_pretty_choice_labels(audit.output_choice);
+x = 1:height(audit);
+
+nexttile; hold on; box on;
+b = bar(x, audit.max_mnorm_fis, 'FaceColor','flat');
+for k = 1:height(audit)
+    if audit.within_modulation(k)
+        b.CData(k, :) = c.blue;
+    else
+        b.CData(k, :) = c.red;
+    end
+end
+yline(cfg.m_fis_max, '--', 'Color', c.gray, 'LineWidth', 1.0);
+grid on;
+set(gca, 'XTick', x, 'XTickLabel', labels, 'XTickLabelRotation', 25);
+ylabel('$\max \sqrt{2/3}\Vert m_r^{dq}\Vert$', 'Interpreter','latex');
+title('Compuerta de modulacion', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+plot(x, log10(max(abs(audit.min_det_decoupling), realmin)), 'o-', ...
+    'Color', c.orange, 'LineWidth', 1.1, 'MarkerFaceColor', c.orange);
+grid on;
+set(gca, 'XTick', x, 'XTickLabel', labels, 'XTickLabelRotation', 25);
+ylabel('$\log_{10}|\det(A_y)|$', 'Interpreter','latex');
+title('Invertibilidad local', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+plot(x, log10(max(audit.max_cond_decoupling, 1)), 's-', ...
+    'Color', c.green, 'LineWidth', 1.1, 'MarkerFaceColor', c.green);
+grid on;
+set(gca, 'XTick', x, 'XTickLabel', labels, 'XTickLabelRotation', 25);
+ylabel('$\log_{10}\kappa(A_y)$ [-]', 'Interpreter','latex');
+title('Condicionamiento', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+indicator = -ones(height(audit), 1);
+indicator(audit.internal_derivative_indicator > 0) = 1;
+b2 = bar(x, indicator, 'FaceColor','flat');
+for k = 1:height(audit)
+    if indicator(k) > 0
+        b2.CData(k, :) = c.red;
+    else
+        b2.CData(k, :) = c.blue;
+    end
+end
+yline(0, ':', 'Color', c.gray, 'LineWidth', 1.0);
+grid on;
+set(gca, 'XTick', x, 'XTickLabel', labels, 'XTickLabelRotation', 25);
+ylabel('lectura interna', 'Interpreter','latex');
+title('Lectura de la dinamica interna', 'Interpreter','latex');
+ylim([-1.4 1.4]);
+yticks([-1 1]);
+yticklabels({'vdc amort.','panel riesgo'});
+local_style_axes();
+
+sgtitle('Extension E11 - auditoria de salidas exactas en la region nominal', ...
+    'FontWeight','bold', 'Interpreter','latex');
+end
+
+function fig = local_plot_multi_point_profile(profile, summary, cfg)
+c = local_palette();
+fig = figure('Name','E11 perfil multipunto', 'Color','w', ...
+    'Position',[80 80 1320 900]);
+tiledlayout(3, 2, 'Padding','compact', 'TileSpacing','compact');
+t_ms = 1e3*profile.t;
+
+nexttile; hold on; box on;
+plot(t_ms, profile.qs/1e3, 'Color', c.orange, 'LineWidth', 1.2);
+plot(t_ms, profile.qref/1e3, '--', 'Color', c.gray, 'LineWidth', 1.0);
+local_draw_profile_breaks(profile.schedule);
+grid on;
+xlabel('$t$ [ms]', 'Interpreter','latex');
+ylabel('$q_s$ [kVAr]', 'Interpreter','latex');
+title('Recorrido de potencia reactiva', 'Interpreter','latex');
+legend({'medida','ref.'}, 'Interpreter','latex', 'Location','best');
+local_style_axes();
+
+nexttile; hold on; box on;
+plot(t_ms, profile.y(:, 1), 'Color', c.blue, 'LineWidth', 1.1);
+plot(t_ms, profile.yref(:, 1), '--', 'Color', c.gray, 'LineWidth', 0.9);
+plot(t_ms, profile.y(:, 2), 'Color', c.orange, 'LineWidth', 1.1);
+plot(t_ms, profile.yref(:, 2), '--', 'Color', c.gray, 'LineWidth', 0.9);
+local_draw_profile_breaks(profile.schedule);
+grid on;
+xlabel('$t$ [ms]', 'Interpreter','latex');
+ylabel('$i_s^{dq}$ [A]', 'Interpreter','latex');
+title('Corrientes de salida linealizadas', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+plot(t_ms, profile.y(:, 3), 'Color', c.green, 'LineWidth', 1.2);
+plot(t_ms, profile.yref(:, 3), '--', 'Color', c.gray, 'LineWidth', 0.9);
+local_draw_profile_breaks(profile.schedule);
+grid on;
+xlabel('$t$ [ms]', 'Interpreter','latex');
+ylabel('$i_{PV}$ [A]', 'Interpreter','latex');
+title('Rama FV durante el recorrido', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+plot(t_ms, profile.u(:, 1), 'Color', c.blue, 'LineWidth', 1.0);
+plot(t_ms, profile.u(:, 2), 'Color', c.orange, 'LineWidth', 1.0);
+plot(t_ms, profile.u(:, 3), 'Color', c.green, 'LineWidth', 1.0);
+local_draw_profile_breaks(profile.schedule);
+grid on;
+xlabel('$t$ [ms]', 'Interpreter','latex');
+ylabel('$u$', 'Interpreter','latex');
+title('Entradas promedio', 'Interpreter','latex');
+legend({'$m_r^d$','$m_r^q$','$m_b$'}, ...
+    'Interpreter','latex', 'Location','best');
+local_style_axes();
+
+nexttile; hold on; box on;
+plot(t_ms, profile.mnorm, 'Color', c.red, 'LineWidth', 1.2);
+yline(cfg.m_fis_max, '--', 'Color', c.gray, 'LineWidth', 1.0);
+local_draw_profile_breaks(profile.schedule);
+grid on;
+xlabel('$t$ [ms]', 'Interpreter','latex');
+ylabel('$\sqrt{2/3}\Vert m_r^{dq}\Vert$', 'Interpreter','latex');
+title('Uso de modulacion', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+yyaxis left;
+plot(t_ms, profile.x(:, 3), 'Color', c.green, 'LineWidth', 1.1);
+ylabel('$v_{dc}$ [V]', 'Interpreter','latex');
+yyaxis right;
+plot(t_ms, profile.cond_ay, 'Color', c.blue, 'LineWidth', 1.1);
+ylabel('$\kappa(A_y)$ [-]', 'Interpreter','latex');
+local_draw_profile_breaks(profile.schedule);
+grid on;
+xlabel('$t$ [ms]', 'Interpreter','latex');
+title('Dinamica interna y condicionamiento', 'Interpreter','latex');
+text(0.03, 0.90, sprintf('cert. = %d, max $|m|$ = %.3f', ...
+    summary.certified_profile, summary.max_mnorm_fis), ...
+    'Units','normalized', 'Interpreter','latex', 'FontSize',9);
+local_style_axes();
+
+sgtitle(['Extension E11 - recorrido multipunto con salida ', ...
+    '$[i_s^d,i_s^q,i_{PV}]^T$'], ...
+    'FontWeight','bold', 'Interpreter','latex');
+end
+
+function local_draw_profile_breaks(schedule)
+yl = ylim;
+for k = 2:numel(schedule)
+    plot(1e3*[schedule(k).t0, schedule(k).t0], yl, ':', ...
+        'Color', [0.35 0.35 0.35], 'LineWidth', 0.8);
+end
+ylim(yl);
+end
+
+function labels = local_pretty_choice_labels(choices)
+labels = strings(size(choices));
+for k = 1:numel(choices)
+    switch string(choices(k))
+        case "base_current_ipv"
+            labels(k) = "base: i,iPV";
+        case "base_current_vdc"
+            labels(k) = "base: i,vdc";
+        case "base_power_ipv"
+            labels(k) = "base: p,q,iPV";
+        case "lcl_current_ipv_capacitivo"
+            labels(k) = "LCL cap: i_g,iPV";
+        case "lcl_current_vdc_capacitivo"
+            labels(k) = "LCL cap: i_g,vdc";
+        case "lcl_current_ipv_inductivo"
+            labels(k) = "LCL ind: i_g,iPV";
+        case "lcl_current_vdc_inductivo"
+            labels(k) = "LCL ind: i_g,vdc";
+        otherwise
+            labels(k) = string(choices(k));
+    end
+end
 end
 
 function v = local_pv_voltage(ipv, cfg)
