@@ -26,9 +26,13 @@ op = local_lcl_operating_point(5e3, cfg);
 cases = local_measurement_cases(op, cfg);
 sims = arrayfun(@(c) local_simulate_pll(c, cfg), cases);
 summary = local_summary_table(sims, cases, op, cfg);
+route_summary = local_route_summary_table(summary, cfg);
 
 writetable(summary, fullfile(out_dir, 'srf_pll_summary.csv'));
 writetable(summary, fullfile(selected_csv_dir, 'srf_pll_summary.csv'));
+writetable(route_summary, fullfile(out_dir, 'srf_pll_route_summary.csv'));
+writetable(route_summary, fullfile(selected_csv_dir, ...
+    'srf_pll_route_summary.csv'));
 
 fig = local_plot_e12(sims, cases, op, cfg);
 local_save_selected(fig, fig_dir, selected_fig_dir, 'srf_pll_e12.png');
@@ -65,6 +69,8 @@ cfg.abs_tol = 1e-9;
 cfg.ripple_hz = 72*cfg.fs;
 cfg.ripple_vq_v = 4.0;
 cfg.measurement_filter_hz = 500;
+cfg.phase_gate_deg = 0.05;
+cfg.frequency_gate_hz = 0.10;
 end
 
 function op = local_lcl_operating_point(Qs, cfg)
@@ -203,6 +209,9 @@ end
 function summary = local_summary_table(sims, cases, op, cfg)
 n = numel(sims);
 case_name = strings(n, 1);
+route_name = strings(n, 1);
+measurement_point = strings(n, 1);
+error_sign = strings(n, 1);
 measured_phase_deg = zeros(n, 1);
 ripple_vq_v = zeros(n, 1);
 filter_hz = zeros(n, 1);
@@ -220,6 +229,9 @@ for k = 1:n
     c = cases(k);
     tail_idx = sim.t >= (cfg.t_end - cfg.tail_s);
     case_name(k) = c.name;
+    route_name(k) = local_route_name(c.name);
+    measurement_point(k) = local_measurement_point(c.name);
+    error_sign(k) = "reference_minus_estimated";
     measured_phase_deg(k) = c.phase_deg;
     ripple_vq_v(k) = c.ripple_vq;
     filter_hz(k) = c.filter_hz;
@@ -240,10 +252,61 @@ vpcc_phase_deg = repmat(atan2(op.Vpccq, op.Vpccd)*180/pi, n, 1);
 mnorm_fis = repmat(op.mnorm, n, 1);
 pll_bw_hz = repmat(cfg.pll_bw_hz, n, 1);
 summary = table(case_name, qs_kvar, measured_phase_deg, vpcc_phase_deg, ...
-    mnorm_fis, pll_bw_hz, ripple_vq_v, filter_hz, kp, ki, ...
+    route_name, measurement_point, error_sign, mnorm_fis, pll_bw_hz, ...
+    ripple_vq_v, filter_hz, kp, ki, ...
     tail_phase_error_mean_deg, tail_phase_error_pp_deg, ...
     tail_frequency_error_rms_hz, tail_vq_rms_v, tail_vq_raw_rms_v, ...
     settling_time_ms);
+end
+
+function route_summary = local_route_summary_table(summary, cfg)
+route_name = ["sin_lcl"; "con_lcl"; "con_lcl"];
+measurement_point = ["red_base"; "pcc_promedio"; "pcc_rizado_filtrado"];
+source_case = ["red"; "PCC promedio"; "PCC rizado filtrado"];
+tail_phase_error_mean_deg = zeros(3, 1);
+tail_phase_error_pp_deg = zeros(3, 1);
+tail_frequency_error_rms_hz = zeros(3, 1);
+tail_vq_rms_v = zeros(3, 1);
+settling_time_ms = zeros(3, 1);
+passes_nominal_gate = false(3, 1);
+for k = 1:3
+    idx = summary.case_name == source_case(k);
+    tail_phase_error_mean_deg(k) = summary.tail_phase_error_mean_deg(idx);
+    tail_phase_error_pp_deg(k) = summary.tail_phase_error_pp_deg(idx);
+    tail_frequency_error_rms_hz(k) = summary.tail_frequency_error_rms_hz(idx);
+    tail_vq_rms_v(k) = summary.tail_vq_rms_v(idx);
+    settling_time_ms(k) = summary.settling_time_ms(idx);
+    passes_nominal_gate(k) = ...
+        abs(tail_phase_error_mean_deg(k)) < cfg.phase_gate_deg && ...
+        tail_frequency_error_rms_hz(k) < cfg.frequency_gate_hz;
+end
+error_sign = repmat("reference_minus_estimated", 3, 1);
+pll_type = repmat("continuous_srf_pll", 3, 1);
+Ts_pll_us = nan(3, 1);
+route_summary = table(route_name, measurement_point, source_case, pll_type, ...
+    error_sign, Ts_pll_us, tail_phase_error_mean_deg, ...
+    tail_phase_error_pp_deg, tail_frequency_error_rms_hz, tail_vq_rms_v, ...
+    settling_time_ms, passes_nominal_gate);
+end
+
+function route_name = local_route_name(case_name)
+if startsWith(case_name, "red")
+    route_name = "sin_lcl";
+else
+    route_name = "con_lcl";
+end
+end
+
+function point = local_measurement_point(case_name)
+if case_name == "red" || case_name == "red filtrada"
+    point = "red_base";
+elseif case_name == "PCC promedio"
+    point = "pcc_promedio";
+elseif case_name == "PCC con rizado"
+    point = "pcc_rizado";
+else
+    point = "pcc_rizado_filtrado";
+end
 end
 
 function value = local_rms(x)

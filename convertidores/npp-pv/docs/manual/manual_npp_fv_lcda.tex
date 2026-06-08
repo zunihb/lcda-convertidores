@@ -2730,6 +2730,16 @@ rizado respecto de \(\verde{\vect{v}_s}\). En todos los casos el error se
 reporta como referencia menos estimado, y la prueba sigue siendo nominal
 balanceada: no incluye armónicos impuestos por la red, desbalance ni CIGRE.
 
+El script exporta además \path{srf_pll_route_summary.csv}, que condensa la
+decisión por ruta sin usar una tabla dentro del manual. La ruta sin LCL pasa la
+compuerta nominal midiendo \(\verde{\vect{v}_s}\). La ruta con LCL pasa cuando
+el PLL mide el PCC promedio y también cuando mide PCC con rizado filtrado; en
+cambio, PCC con rizado sin filtro no pasa la compuerta de frecuencia seleccionada
+para este cierre nominal. Por eso el siguiente paso no debe ser todavía un
+evento grande, sino conectar el catálogo discreto al mismo contrato y repetir
+la compuerta usando \(T_{s,PLL}=20\,\mu\mathrm{s}\), señal medida declarada y
+la misma convención referencia menos estimado.
+
 \section{Puerto común y catálogo inicial de PLLs}
 
 Para que el convertidor no quede amarrado a un único sincronizador, se fija un
