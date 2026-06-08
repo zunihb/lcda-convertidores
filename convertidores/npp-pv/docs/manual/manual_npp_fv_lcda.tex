@@ -3820,6 +3820,75 @@ auditoría matemática; no la transforma todavía en una ley conmutada aceptada,
 porque las derivadas de tercer orden de \(\rojo{\vect{i}_g}\) son sensibles a
 rizado, observador, discretización y saturación.
 
+\subsection*{Validación discreta y conmutada de la candidata LCL}
+
+Para cerrar la pregunta anterior no basta con decir que la linealización exacta
+LCL es delicada. Se implementó una compuerta específica con las condiciones
+mínimas de realización: la ley se calcula sobre señales \(dq\) filtradas, no
+sobre derivadas crudas; el controlador se ejecuta a
+\(T_s=20\,\mu\mathrm{s}\); se agrega retención de orden cero y retardo
+computacional de una muestra; y antes de entrar al modulador se aplica
+saturación explícita,
+
+\begin{equation}
+  \|\azul{\vect{m}}\|_{fis}\le\frac{2}{\sqrt{3}},
+  \qquad
+  0\le\azul{m_b}\le1.
+\end{equation}
+
+El mismo script corre dos rutas. La primera usa el modelo promedio LCL con el
+control discreto y filtrado. La segunda usa el NPP LCL conmutado con inyección
+de tercer armónico, \(f_{sw,r}=3.6\,\mathrm{kHz}\), \(f_{sw,b}=4.0\,\mathrm{kHz}\)
+y las mismas compuertas de saturación.
+
+\begin{lstlisting}[style=matlabstyle,caption={Validación discreta/conmutada de la linealización exacta de estados LCL.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/exact_linearization')
+validate_lcl_exact_state_switched
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{exact_lcl_switched_validation_e11.png}
+  \caption{Validación de la candidata exacta LCL con señales filtradas,
+  \(T_s=20\,\mu\mathrm{s}\), retardo de una muestra y saturación. Se compara
+  el modelo promedio discreto con el NPP LCL conmutado.}
+  \label{fig:e11-exact-lcl-switched-validation}
+\end{figure}
+
+La Figura~\ref{fig:e11-exact-lcl-switched-validation} separa claramente las dos
+lecturas. En el promedio discreto, el salto \(5\to4.5\,\mathrm{kVAr}\) queda
+aceptado: la cola entrega \(q_s=4.526\,\mathrm{kVAr}\), el error queda en
+\(0.027\,\mathrm{kVAr}\), \(\|\azul{\vect{m}}\|_{fis,\max}=1.114<1.155\), el
+boost opera entre \(0.449\) y \(0.466\), y no hay actividad de saturación. En
+el conmutado, la misma ley no queda aceptada: el saturador actúa durante
+aproximadamente \(8.7\%\) de la simulación, la norma de modulación toca el
+límite \(2/\sqrt{3}\), la cola de \(q_s\) queda lejos de la referencia y la
+corriente LCL muestra crecimiento de rizado. Por lo tanto, la candidata no se
+rechaza por teoría promedio; se rechaza porque al cruzar al NPP conmutado
+discreto aparece una interacción entre cancelación exacta, rizado LCL y
+saturación.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{exact_lcl_switched_last_cycle_e11.png}
+  \caption{Último ciclo de la validación conmutada de la candidata exacta LCL.
+  Se muestran corrientes de red/convertidor, tensión PCC, moduladora,
+  potencia reactiva, enlace DC y rama FV.}
+  \label{fig:e11-exact-lcl-switched-last-cycle}
+\end{figure}
+
+La Figura~\ref{fig:e11-exact-lcl-switched-last-cycle} confirma por qué no se
+declara cierre conmutado. En el último ciclo, las corrientes de red y del
+convertidor ya no tienen una envolvente compatible con régimen nominal, la
+tensión PCC queda excitada por el filtro y la moduladora pasa largos tramos
+pegada al borde. Esta no es una falla del saturador: el saturador está haciendo
+su trabajo al impedir una orden imposible. La conclusión es que la
+linealización exacta de estados LCL queda aceptada como herramienta promedio
+discreta, pero la versión conmutada requiere una etapa adicional antes de
+defenderla: observador/filtrado diseñado para derivadas de orden alto,
+antiwindup explícito y una ley suavizada o de menor ancho de banda que no
+excite la resonancia del LCL.
+
 \section{Extensión entrada--salida con LCL}
 
 En el LCL, la salida natural para control de red es
