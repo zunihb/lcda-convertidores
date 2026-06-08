@@ -8,10 +8,12 @@ npp_dir = fullfile(root_dir, '..', '..', '..');
 selected_csv_dir = fullfile(npp_dir, 'results_selected', 'csv');
 local_mkdir(selected_csv_dir);
 
-run(fullfile(npp_dir, 'matlab', 'extensions', 'lcl_decoupler', ...
-    'analyze_npp_pv_lcl_decoupler_switched.m'));
-
 src = fullfile(selected_csv_dir, 'lcl_decoupler_switched_summary.csv');
+force_rerun = false;
+if force_rerun || ~isfile(src)
+    run(fullfile(npp_dir, 'matlab', 'extensions', 'lcl_decoupler', ...
+        'analyze_npp_pv_lcl_decoupler_switched.m'));
+end
 if ~isfile(src)
     error('No se encontro %s despues de ejecutar la validacion conmutada.', src);
 end
@@ -21,6 +23,8 @@ validation = sw;
 validation.best_controller = repmat("desacoplador estatico LCL", height(sw), 1);
 validation.unified_gate = validation.stationary_core & ...
     validation.within_modulation;
+validation.validation_source = repmat("lcl_decoupler_switched_summary", ...
+    height(sw), 1);
 
 writetable(validation, fullfile(selected_csv_dir, ...
     'unified_lcl_switched_validation_summary.csv'));

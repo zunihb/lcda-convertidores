@@ -1,0 +1,3 @@
+case_name,qs_initial_kvar,qs_target_kvar,gamma_o_nominal,alpha_observer,L_inf_norm,tail_observer_error,max_mnorm_fis,within_modulation,observer_certified
+capacitivo,5,4.5,4,-650,459902.79207158,1.69765152667698e-09,1.11446814322459,1,1
+inductivo,-5,-4.5,4,-650,459828.988270405,1.25677474564795e-09,0.819057991440947,1,1
