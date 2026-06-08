@@ -8,15 +8,15 @@ global, extensiones y apendices.
 
 ## Estado global
 
-- [ ] Reordenar el `.tex` para seguir este indice.
-- [ ] Mantener toda la informacion tecnica existente, moviendola a su bloque
+- [x] Reordenar el `.tex` para seguir este indice.
+- [x] Mantener toda la informacion tecnica existente, moviendola a su bloque
   correcto.
-- [ ] Separar capitulos mixtos actuales en secciones nominales y secciones LCL.
+- [x] Separar capitulos mixtos actuales en secciones nominales y secciones LCL.
 - [ ] Convertir conclusiones principales a parrafos, no tablas.
-- [ ] Verificar que no reaparezcan etiquetas visibles tipo `E11:`,
+- [x] Verificar que no reaparezcan etiquetas visibles tipo `E11:`,
   `Extension E`, `compuerta`, `Mathcad` ni `tarea`.
-- [ ] Compilar PDF y revisar visualmente indice, figuras y captions.
-- [ ] Ejecutar `git diff --check`.
+- [x] Compilar PDF y revisar visualmente indice, figuras y captions.
+- [x] Ejecutar `git diff --check`.
 - [ ] Commit y push a `main`.
 
 ## Parte I. Fundamentos comunes
@@ -475,13 +475,13 @@ global, extensiones y apendices.
 ## Orden de ejecucion recomendado
 
 1. [ ] Crear copia de trabajo del `.tex` antes de mover capitulos.
-2. [ ] Reordenar solo titulos y bloques grandes, sin editar matematicas.
-3. [ ] Compilar y revisar que no se rompan referencias.
-4. [ ] Migrar contenido nominal a capitulos 3--14.
-5. [ ] Compilar y revisar indice.
-6. [ ] Migrar contenido LCL a capitulos 15--27.
-7. [ ] Compilar y revisar indice.
-8. [ ] Mover codigo, validacion global, futuro y apendices.
+2. [x] Reordenar solo titulos y bloques grandes, sin editar matematicas.
+3. [x] Compilar y revisar que no se rompan referencias.
+4. [x] Migrar contenido nominal a capitulos 3--14.
+5. [x] Compilar y revisar indice.
+6. [x] Migrar contenido LCL a capitulos 15--27.
+7. [x] Compilar y revisar indice.
+8. [x] Mover codigo, validacion global, futuro y apendices.
 9. [ ] Agregar conclusiones en parrafo al final de cada capitulo tecnico.
 10. [ ] Revisar figuras/captions contra CSV reales.
 11. [ ] Ejecutar simulaciones faltantes solo cuando el capitulo que las usa ya
