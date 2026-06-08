@@ -6,10 +6,10 @@ corresponda, respaldado por una simulacion o una figura regenerada.
 
 ## 1. Arquitectura editorial
 
-- [ ] Reordenar el manual para que se lea por rutas de planta:
-  - [ ] Ruta 1: NPP FV sin LCL.
-  - [ ] Ruta 2: NPP FV con LCL.
-  - [ ] Ruta 3: SRF-PLL acoplado a cada ruta.
+- [x] Reordenar el manual para que se lea por rutas de planta:
+  - [x] Ruta 1: NPP FV sin LCL.
+  - [x] Ruta 2: NPP FV con LCL.
+  - [x] Ruta 3: SRF-PLL acoplado a cada ruta.
 - [ ] Evitar que el indice mezcle modelo base, LCL, MIMO, desacoplador,
   Lyapunov, observador y PLL como capitulos independientes sin hilo comun.
 - [ ] Dejar el convertidor puro completamente cerrado antes de introducir LCL.
@@ -20,19 +20,19 @@ corresponda, respaldado por una simulacion o una figura regenerada.
 
 ## 2. Limpieza de lenguaje y estilo
 
-- [ ] Eliminar las etiquetas visibles tipo `E1`, `E2`, `E11` de titulos,
+- [x] Eliminar las etiquetas visibles tipo `E1`, `E2`, `E11` de titulos,
   captions y texto narrativo del PDF.
-- [ ] Reemplazar `Extension E...` en figuras por titulos fisicos:
+- [x] Reemplazar `Extension E...` en figuras por titulos fisicos:
   `NPP FV sin LCL`, `NPP FV con LCL`, `SRF-PLL`, `Desacoplador`, etc.
-- [ ] Reemplazar la palabra `compuerta` por:
+- [x] Reemplazar la palabra `compuerta` por:
   `criterio de aceptacion`, `condicion de validez`, `validacion` o
   `dominio admisible`.
-- [ ] Reducir secciones repetidas llamadas `Cierre operativo`; dejar cierres
+- [x] Reducir secciones repetidas llamadas `Cierre operativo`; dejar cierres
   grandes como parrafos de conclusion al final de cada bloque.
 - [ ] Convertir conclusiones que hoy estan en tablas a parrafos tecnicos.
 - [ ] Corregir tildes y notacion textual: trifasico, estatico, dinamica,
   operacion, tension, parametros, sincrono.
-- [ ] Evitar referencias internas a `Mathcad`, `tarea` o lenguaje de trabajo
+- [x] Evitar referencias internas a `Mathcad`, `tarea` o lenguaje de trabajo
   informal en el cuerpo final del manual.
 - [ ] Mantener el estilo visual actual de ecuaciones: matrices en negrita,
   variables coloreadas y texto tecnico sobrio.
@@ -82,21 +82,21 @@ corresponda, respaldado por una simulacion o una figura regenerada.
 
 ## 6. Ruta sin LCL - conmutado y figura estandar
 
-- [ ] Revisar que las figuras nominales correspondan realmente a `q_s=5 kVAr`,
+- [x] Revisar que las figuras nominales correspondan realmente a `q_s=5 kVAr`,
   tercer armonico, `f_sw,r=3.6 kHz` y `f_sw,b=4.0 kHz`.
 - [ ] Si una figura viene de maxima modulacion u otro caso, regenerarla o
   corregir el caption.
-- [ ] Crear una figura estandar para ultimo ciclo estacionario con:
-  - [ ] moduladoras.
-  - [ ] estados NPP.
-  - [ ] fase A de tension y corriente en la misma grafica, con escala doble o
+- [x] Crear una figura estandar para ultimo ciclo estacionario con:
+  - [x] moduladoras.
+  - [x] estados NPP.
+  - [x] fase A de tension y corriente en la misma grafica, con escala doble o
     corriente escalada si ayuda a leer el desfase.
-  - [ ] corrientes AC, inicialmente tres fases para mostrar balance.
-  - [ ] corrientes DC pulsantes del inversor.
-  - [ ] rama FV-boost.
-  - [ ] potencia activa instantanea.
-  - [ ] potencia reactiva instantanea.
-  - [ ] potencia del panel.
+  - [x] corrientes AC, inicialmente tres fases para mostrar balance.
+  - [x] corrientes DC pulsantes del inversor.
+  - [x] rama FV-boost.
+  - [x] potencia activa instantanea.
+  - [x] potencia reactiva instantanea.
+  - [x] potencia del panel.
 - [ ] Para capitulos posteriores, usar version compacta de una fase cuando el
   balance ya este establecido.
 - [ ] Agregar conclusion en parrafo basada en la figura.
@@ -149,26 +149,26 @@ corresponda, respaldado por una simulacion o una figura regenerada.
 
 - [ ] Introducir LCL como segundo paso natural, no como nuevo manual desde cero.
 - [ ] Definir estados `i_r`, `v_pcc`, `i_g`, `v_dc`, `i_PV`.
-- [ ] Corregir y unificar signos dq con la misma convencion `J` del modelo base.
+- [x] Corregir y unificar signos dq con la misma convencion `J` del modelo base.
 - [ ] Verificar que la ecuacion DC use corriente del lado convertidor `i_r`,
   no corriente de red `i_g`.
-- [ ] Separar claramente corriente del convertidor, corriente de red y tension
+- [x] Separar claramente corriente del convertidor, corriente de red y tension
   PCC.
 - [ ] Agregar conclusion en parrafo sobre que habilita el LCL.
 
 ## 12. Ruta con LCL - promedio, conmutado y figura estandar
 
 - [ ] Validar LCL promedio en `+/-5 kVAr` y `+/-2 kVAr`.
-- [ ] Validar LCL conmutado en los mismos puntos.
+- [x] Validar LCL conmutado en los mismos puntos.
 - [ ] Agregar recorrido multipunto `5 -> 2 -> 1 -> -1 -> -2 kVAr` con tramos
   de asentamiento, escalon y rampa.
-- [ ] Crear figura estandar LCL con:
-  - [ ] fase A de tension PCC y corriente de red en la misma grafica.
-  - [ ] `i_r^a`, `i_g^a` y `v_pcc^a`.
-  - [ ] moduladoras.
-  - [ ] estados NPP.
-  - [ ] `v_dc`.
-  - [ ] potencia activa, reactiva y potencia del panel.
+- [x] Crear figura estandar LCL con:
+  - [x] fase A de tension PCC y corriente de red en la misma grafica.
+  - [x] `i_r^a`, `i_g^a` y `v_pcc^a`.
+  - [x] moduladoras.
+  - [x] estados NPP.
+  - [x] `v_dc`.
+  - [x] potencia activa, reactiva y potencia del panel.
 - [ ] Agregar conclusion en parrafo para promedio, conmutado y recorrido.
 
 ## 13. Ruta con LCL - salidas, resonancia, MIMO y desacoplador
@@ -204,10 +204,10 @@ corresponda, respaldado por una simulacion o una figura regenerada.
 
 ## 16. Simulaciones nuevas o por verificar
 
-- [ ] Re-ejecutar benchmark base conmutado nominal.
+- [x] Re-ejecutar benchmark base conmutado nominal.
 - [ ] Re-ejecutar figura de tensiones AC aplicadas por el convertidor.
 - [ ] Re-ejecutar PWM y espectros armonicos.
-- [ ] Re-ejecutar LCL promedio/conmutado `+/-5` y `+/-2 kVAr`.
+- [x] Re-ejecutar LCL conmutado `+/-5` y `+/-2 kVAr`.
 - [ ] Re-ejecutar recorrido operativo `5 -> 2 -> 1 -> -1 -> -2 kVAr`.
 - [ ] Re-ejecutar o verificar desacoplador base y LCL.
 - [ ] Re-ejecutar o verificar dinamico, LQR, observador, cascada DC,
@@ -217,12 +217,12 @@ corresponda, respaldado por una simulacion o una figura regenerada.
 
 ## 17. Verificacion final
 
-- [ ] Compilar con `latexmk`.
+- [x] Compilar con `latexmk`.
 - [ ] Revisar visualmente PDF final.
-- [ ] Revisar que no queden `E11:`, `Extension E`, `compuerta`, `Mathcad` ni
+- [x] Revisar que no queden `E11:`, `Extension E`, `compuerta`, `Mathcad` ni
   `tarea` en texto final visible.
 - [ ] Revisar que no queden conclusiones principales en tablas.
 - [ ] Revisar que captions coincidan con simulaciones reales.
-- [ ] Ejecutar `git diff --check`.
+- [x] Ejecutar `git diff --check`.
 - [ ] Hacer commit por bloque logico.
 - [ ] Push a `main`.
