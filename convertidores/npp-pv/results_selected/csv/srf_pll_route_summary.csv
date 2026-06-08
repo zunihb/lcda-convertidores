@@ -1,0 +1,4 @@
+route_name,measurement_point,source_case,pll_type,error_sign,Ts_pll_us,tail_phase_error_mean_deg,tail_phase_error_pp_deg,tail_frequency_error_rms_hz,tail_vq_rms_v,settling_time_ms,passes_nominal_gate
+sin_lcl,red_base,red,continuous_srf_pll,reference_minus_estimated,NaN,-9.80658068354057e-11,3.83401888809922e-09,6.30177251910826e-10,4.63233019142218e-09,23.1449999999994,1
+con_lcl,pcc_promedio,PCC promedio,continuous_srf_pll,reference_minus_estimated,NaN,-9.80657341673897e-11,3.83401912166762e-09,6.30177329934446e-10,4.73261742318428e-09,23.1449999999994,1
+con_lcl,pcc_rizado_filtrado,PCC rizado filtrado,continuous_srf_pll,reference_minus_estimated,NaN,1.72990445739954e-08,0.00223087915075741,0.048725765853319,0.383484021421358,21.7437098177125,1
