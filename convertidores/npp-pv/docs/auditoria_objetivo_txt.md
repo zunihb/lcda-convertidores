@@ -49,7 +49,7 @@ En la tabla, los nombres de scripts se refieren a los archivos dentro de
 | E6 | Analisis MIMO: AGR, valores singulares y lugar caracteristico. | `analyze_npp_pv_mimo_frequency.m`, `mimo_frequency_summary.csv`, `mimo_frequency_e6.png`. | Cubierto. |
 | E7 | Desacoplador estatico e integral diagonal. | `analyze_npp_pv_decoupler_integral.m`, `decoupler_integral_summary.csv`, `decoupler_integral_e7.png`. | Cubierto sin saturacion. |
 | E8 | Control de estados y observador. | `analyze_npp_pv_state_observer.m`, `state_observer_summary.csv`, `state_observer_e8.png`. | Cubierto localmente. |
-| E9 | Ganancia programada sobre region de operacion. | `analyze_npp_pv_gain_scheduling.m`, `gain_scheduling_grid.csv`, `gain_scheduling_e9.png`. | Cubierto como grilla local. |
+| E9 | Ganancia programada sobre region de operacion. | `analyze_npp_pv_gain_scheduling.m`, `gain_scheduling_grid.csv`, `gain_scheduling_summary.csv`, `gain_scheduling_e9.png`. | Cubierto como grilla local; se agrego busqueda LMI de Lyapunov comun y no se encontro certificado para los 1349 nodos aceptados. |
 | E10 | Energia incremental y Lyapunov no lineal. | `analyze_npp_pv_incremental_energy.m`, `incremental_energy_summary.csv`, `incremental_energy_e10.png`. | Cubierto como prueba local; no global. |
 | E11 | Linealizacion exacta entrada-salida. | `analyze_npp_pv_exact_linearization.m`, `exact_linearization_summary.csv`, `exact_linearization_e11.png`. | Cubierto localmente; falta conmutado/saturacion. |
 | E12 | PLL nominal con marco sincronico estimado. | `analyze_npp_pv_srf_pll.m`, `srf_pll_summary.csv`, `srf_pll_e12.png`. | Cubierto como gate nominal con medicion red/PCC, rizado y filtro; faltan eventos/CIGRE. |

@@ -48,7 +48,8 @@ No reemplaza las campanas completas ni los archivos `.mat`.
 - `csv/state_observer_summary.csv`: resumen E8 de controlabilidad,
   observabilidad, polos de estado+integrador y observador.
 - `csv/gain_scheduling_summary.csv`: resumen E9 de nodos factibles,
-  condición de \(H_0\), \(k_{cr}\) y compuerta local.
+  condición de \(H_0\), \(k_{cr}\), compuerta local y búsqueda LMI de una
+  matriz de Lyapunov común.
 - `csv/gain_scheduling_grid.csv`: grilla E9 para \(K_d(q_s,v_{dc})\) y métricas
   por nodo.
 - `csv/incremental_energy_summary.csv`: resumen E10 de \(\dot V\),

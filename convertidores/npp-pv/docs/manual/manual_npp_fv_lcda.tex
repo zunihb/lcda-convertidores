@@ -1970,7 +1970,20 @@ La validación local en los nodos usa
 \end{equation}
 
 Una garantía más fuerte requiere una matriz \(\morado{\mat{P}}\) común para
-todos los nodos.
+todos los nodos aceptados. En el script se agrega la compuerta LMI
+
+\begin{equation}
+  \morado{\mat{P}}=\morado{\mat{P}}^T\succ0,\qquad
+  \cyan{\mat{A}_{cl}}(\morado{\vect{\rho}_i})^T\morado{\mat{P}}
+  +\morado{\mat{P}}\cyan{\mat{A}_{cl}}(\morado{\vect{\rho}_i})
+  +\epsilon\gris{\mat{I}}\prec0,
+  \quad \forall i\in\mathcal{N}_{ok}.
+\end{equation}
+
+Esta prueba no cambia las ganancias programadas; solo intenta certificar que
+una misma función cuadrática
+\(\morado{V}=\Delta\azul{\vect{z}}^T\morado{\mat{P}}\Delta\azul{\vect{z}}\)
+decrece en toda la grilla aceptada.
 
 \begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E9.}]
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/gain_scheduling')
@@ -1991,9 +2004,13 @@ En la grilla nominal seleccionada, casi todos los nodos son factibles y todos
 los nodos factibles cumplen la compuerta local
 \(\morado{\alpha}(\cyan{\mat{A}_{cl}})<0\) para
 \(k_c=3k_{cr}/4\), con \(\kappa(\cyan{\mat{H}}_0)<10^3\). Esto permite usar la
-tabla como base de interpolación de \(\naranja{\mat{K}_d}\). Aun así, la
-validación es local por nodo; una garantía sobre trayectorias entre nodos
-requiere análisis adicional o una matriz de Lyapunov común.
+tabla como base de interpolación de \(\naranja{\mat{K}_d}\). La compuerta
+adicional revisó \(1349\) nodos aceptados y no encontró una
+\(\morado{\mat{P}}\) común con \(\epsilon=10^{-6}\). Esta salida es útil: no
+invalida la estabilidad local por nodo, pero impide afirmar estabilidad para
+trayectorias entre nodos con la evidencia actual. Para cerrar esa garantía se
+debe rediseñar la interpolación, restringir la región o buscar un certificado
+LPV/político más estructurado.
 
 \chapter{E10: Lyapunov no lineal y energía incremental}
 
