@@ -1698,37 +1698,37 @@ estudios posteriores de saturación, retardo o control.
 
 \section{Portadoras del inversor NPP}
 
-La portadora triangular normalizada \(c(t)\in[-1,1]\) genera dos bandas:
+La portadora triangular normalizada \(\cyan{c(t)}\in[-1,1]\) genera dos bandas:
 
 \begin{equation}
-  c_p(t)=\frac{1+c(t)}{2},
+  \cyan{c_p(t)}=\frac{1+\cyan{c(t)}}{2},
   \qquad
-  c_n(t)=\frac{c(t)-1}{2}.
+  \cyan{c_n(t)}=\frac{\cyan{c(t)}-1}{2}.
 \end{equation}
 
-Así \(c_p(t)\in[0,1]\) y \(c_n(t)\in[-1,0]\). Para cada fase
+Así \(\cyan{c_p(t)}\in[0,1]\) y \(\cyan{c_n(t)}\in[-1,0]\). Para cada fase
 \(x\in\{a,b,c\}\),
 
 \begin{equation}
-  s_{rp,x}(t)=
+  \morado{s_{rp,x}(t)}=
   \begin{cases}
-    1, & m_x(t)\ge c_p(t),\\
-    0, & m_x(t)<c_p(t),
+    1, & \azul{m_x(t)}\ge \cyan{c_p(t)},\\
+    0, & \azul{m_x(t)}<\cyan{c_p(t)},
   \end{cases}
   \qquad
-  s_{rn,x}(t)=
+  \morado{s_{rn,x}(t)}=
   \begin{cases}
-    1, & m_x(t)\le c_n(t),\\
-    0, & m_x(t)>c_n(t).
+    1, & \azul{m_x(t)}\le \cyan{c_n(t)},\\
+    0, & \azul{m_x(t)}>\cyan{c_n(t)}.
   \end{cases}
 \end{equation}
 
 El estado de fase se resume como
 
 \begin{equation}
-  s_x=s_{rp,x}-s_{rn,x},
+  \morado{s_x}=\morado{s_{rp,x}}-\morado{s_{rn,x}},
   \qquad
-  s_x\in\{-1,0,1\}.
+  \morado{s_x}\in\{-1,0,1\}.
 \end{equation}
 
 \begin{table}[H]
@@ -1736,16 +1736,16 @@ El estado de fase se resume como
   \caption{Estados admisibles por fase del inversor NPP.}
   \begin{tabular}{ccccc}
     \toprule
-    Estado & \(s_{rp,x}\) & \(s_{rn,x}\) & \(s_x\) & Polo ideal \\
+    Estado & \(\morado{s_{rp,x}}\) & \(\morado{s_{rn,x}}\) & \(\morado{s_x}\) & Polo ideal \\
     \midrule
-    Positivo & 1 & 0 & 1 & \(+v_{dc}/2\)\\
+    Positivo & 1 & 0 & 1 & \(+\verde{v_{dc}}/2\)\\
     Cero & 0 & 0 & 0 & \(0\)\\
-    Negativo & 0 & 1 & -1 & \(-v_{dc}/2\)\\
+    Negativo & 0 & 1 & -1 & \(-\verde{v_{dc}}/2\)\\
     \bottomrule
   \end{tabular}
 \end{table}
 
-El estado \(s_{rp,x}=1\), \(s_{rn,x}=1\) no debe habilitarse en una misma fase.
+El estado \(\morado{s_{rp,x}}=1\), \(\morado{s_{rn,x}}=1\) no debe habilitarse en una misma fase.
 La implementación debe conservar protección o prioridad de comparación para
 evitar estados no admisibles en transiciones numéricas.
 
@@ -1757,9 +1757,9 @@ evitar estados no admisibles en transiciones numéricas.
 \end{figure}
 
 La Figura~\ref{fig:pwm-carriers} muestra la síntesis de tres niveles desde una
-sola fase. Cuando \(m_a\) supera \(c_p\), se activa el interruptor superior; si
+sola fase. Cuando \(\azul{m_a}\) supera \(\cyan{c_p}\), se activa el interruptor superior; si
 queda entre ambas portadoras, el polo queda en el estado cero; y cuando cae bajo
-\(c_n\), se habilita el estado negativo. En la ventana mostrada la fase está
+\(\cyan{c_n}\), se habilita el estado negativo. En la ventana mostrada la fase está
 principalmente en semiciclo positivo, por lo que la tabla anterior completa la
 lectura de los tres estados.
 
@@ -1768,7 +1768,7 @@ El voltaje de polo se calcula como
 \begin{equation}
   \verde{\vect{v}_p}
   =
-  s_{rp}\verde{v_{dc1}}-s_{rn}\verde{v_{dc2}},
+  \morado{s_{rp}}\verde{v_{dc1}}-\morado{s_{rn}}\verde{v_{dc2}},
   \qquad
   \verde{\vect{v}_r}=\cyan{\mat{T}_{ln}}\verde{\vect{v}_p},
 \end{equation}
@@ -1786,15 +1786,15 @@ con
   \end{bmatrix}.
 \end{equation}
 
-Si \(v_{dc1}=v_{dc2}=v_{dc}/2\), entonces
-\(v_{p,x}=v_{dc}s_x/2\). Si el enlace se desbalancea,
+Si \(\verde{v_{dc1}}=\verde{v_{dc2}}=\verde{v_{dc}}/2\), entonces
+\(\verde{v_{p,x}}=\verde{v_{dc}}\morado{s_x}/2\). Si el enlace se desbalancea,
 
 \begin{equation}
-  v_{p,x}
+  \verde{v_{p,x}}
   =
-  \frac{\verde{v_{dc}}}{2}(s_{rp,x}-s_{rn,x})
+  \frac{\verde{v_{dc}}}{2}(\morado{s_{rp,x}}-\morado{s_{rn,x}})
   +
-  \frac{\verde{\delta v_{dc}}}{2}(s_{rp,x}+s_{rn,x}).
+  \frac{\verde{\delta v_{dc}}}{2}(\morado{s_{rp,x}}+\morado{s_{rn,x}}).
 \end{equation}
 
 Esta ecuación explica por qué la secuencia cero y los estados redundantes son
@@ -1809,29 +1809,29 @@ relevantes para el punto neutro.
 
 \section{PWM de la rama boost}
 
-La rama boost usa una portadora \(c_b(t)\in[0,1]\):
+La rama boost usa una portadora \(\cyan{c_b(t)}\in[0,1]\):
 
 \begin{equation}
-  s_b(t)=
+  \morado{s_b(t)}=
   \begin{cases}
-    1, & m_b(t)\ge c_b(t),\\
-    0, & m_b(t)<c_b(t).
+    1, & \azul{m_b(t)}\ge \cyan{c_b(t)},\\
+    0, & \azul{m_b(t)}<\cyan{c_b(t)}.
   \end{cases}
 \end{equation}
 
 El modelo conmutado usa
 
 \begin{equation}
-  \rojo{i_D}=(1-s_b)\rojo{i_{PV}},
+  \rojo{i_D}=(1-\morado{s_b})\rojo{i_{PV}},
   \qquad
-  \verde{v_{Sb}}=(1-s_b)\verde{v_{dc}},
+  \verde{v_{Sb}}=(1-\morado{s_b})\verde{v_{dc}},
 \end{equation}
 
-por lo que \(s_b=1\) representa el interruptor boost encendido y \(s_b=0\) el
+por lo que \(\morado{s_b}=1\) representa el interruptor boost encendido y \(\morado{s_b}=0\) el
 intervalo en que el diodo conduce hacia el enlace DC. En promedio,
 
 \begin{equation}
-  \overline{s_b}=\azul{m_b},
+  \overline{\morado{s_b}}=\azul{m_b},
   \qquad
   \overline{\rojo{i_D}}=(1-\azul{m_b})\rojo{i_{PV}},
   \qquad
@@ -1844,14 +1844,14 @@ si el boost satura, el punto no queda certificado.
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.98\textwidth]{pwm_boost_branch.png}
-  \caption{PWM de la rama boost en puntos capacitivo e inductivo. Se muestran \(m_b\), portadora, estado \(s_b\), corriente de diodo, corriente FV y tensión aplicada.}
+  \caption{PWM de la rama boost en puntos capacitivo e inductivo. Se muestran \(\azul{m_b}\), portadora, estado \(\morado{s_b}\), corriente de diodo, corriente FV y tensión aplicada.}
   \label{fig:pwm-boost}
 \end{figure}
 
 La Figura~\ref{fig:pwm-boost} confirma que ambos puntos usan el mismo duty
 nominal de la rama FV en esta condición tipo STATCOM. La diferencia capacitiva
 e inductiva aparece principalmente en la rama AC; el boost conserva el enlace
-DC y entrega la textura pulsante de \(i_D\) y \(v_{Sb}\).
+DC y entrega la textura pulsante de \(\rojo{i_D}\) y \(\verde{v_{Sb}}\).
 
 \section{Frecuencia de conmutación y métricas}
 
