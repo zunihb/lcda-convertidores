@@ -2971,6 +2971,57 @@ La dinámica en las coordenadas \(\azul{\vect{z}_b}\) queda
   \dot{\morado{H}}_b=\morado{\phi_b}.
 \end{equation}
 
+En forma explícita, el vector de deriva y la matriz que multiplica a la entrada
+son
+
+\begin{equation}
+  \morado{\vect{b}_{z,b}}=
+  \begin{bmatrix}
+    L_{\vect{f}}\rojo{i_s^d}\\
+    L_{\vect{f}}\rojo{i_s^q}\\
+    L_{\vect{f}}^2\morado{H_b}
+  \end{bmatrix},
+  \qquad
+  \morado{\mat{E}_{z,b}}=
+  \begin{bmatrix}
+    \frac{\verde{v_{dc}}}{2\cyan{L_s}} & 0 & 0\\[2mm]
+    0 & \frac{\verde{v_{dc}}}{2\cyan{L_s}} & 0\\[2mm]
+    \morado{a_d} & \morado{a_q} & \morado{a_b}
+  \end{bmatrix}.
+\end{equation}
+
+La tercera fila concentra la parte energética:
+
+\begin{align}
+  \morado{a_d}
+  &=
+  -\frac{\verde{v_{dc}}(\verde{v_s^d}+2\cyan{R_s}\rojo{i_s^d})}
+  {2\cyan{L_s}}
+  +\frac{\verde{v_{dc}}\rojo{i_s^d}}{\cyan{C_{dc}}\cyan{R_{dc}}},\\
+  \morado{a_q}
+  &=
+  -\frac{\verde{v_{dc}}(\verde{v_s^q}+2\cyan{R_s}\rojo{i_s^q})}
+  {2\cyan{L_s}}
+  +\frac{\verde{v_{dc}}\rojo{i_s^q}}{\cyan{C_{dc}}\cyan{R_{dc}}},\\
+  \morado{a_b}
+  &=
+  \verde{v_{dc}}
+  \left[
+    \frac{2\rojo{i_{PV}}}{\cyan{C_{dc}}\cyan{R_{dc}}}
+    +\frac{P'_{PV}(\rojo{i_{PV}})}{\cyan{L_{dc}}}
+  \right].
+\end{align}
+
+La derivada \(L_{\vect{f}}^2\morado{H_b}\) se deja como derivada de Lie en el
+cuerpo principal, pero puede evaluarse como
+
+\begin{equation}
+  L_{\vect{f}}^2\morado{H_b}
+  =
+  \nabla \morado{\phi_b}(\azul{\vect{x}},\verde{\vect{p}})^T
+  \vect{f}(\azul{\vect{x}},\verde{\vect{p}}).
+\end{equation}
+
 La ley
 
 \begin{equation}
@@ -2984,7 +3035,51 @@ La ley
 
 produce dos integradores de primer orden para
 \(\rojo{i_s^d}\), \(\rojo{i_s^q}\) y una cadena de segundo orden para
-\(\morado{H_b}\). La condición local no se reduce a
+\(\morado{H_b}\). Equivalentemente,
+
+\begin{equation}
+  \azul{\vect{u}}=
+  \morado{\alpha_b}(\azul{\vect{x}},\verde{\vect{p}})
+  +\morado{\beta_b}(\azul{\vect{x}},\verde{\vect{p}})
+  \morado{\vect{\nu}_b},
+  \qquad
+  \morado{\alpha_b}=-
+  \morado{\mat{E}_{z,b}}^{-1}\morado{\vect{b}_{z,b}},
+  \qquad
+  \morado{\beta_b}=\morado{\mat{E}_{z,b}}^{-1}.
+\end{equation}
+
+El cierre lineal se puede escoger como
+
+\begin{align}
+  \morado{\nu_d}
+  &=
+  \dot{\rojo{i}}_{d,ref}
+  -\naranja{k_d}
+  (\rojo{i_s^d}-\rojo{i_{d,ref}}),\\
+  \morado{\nu_q}
+  &=
+  \dot{\rojo{i}}_{q,ref}
+  -\naranja{k_q}
+  (\rojo{i_s^q}-\rojo{i_{q,ref}}),\\
+  \morado{\nu_H}
+  &=
+  \ddot{\morado{H}}_{ref}
+  -\naranja{k_{H,1}}
+  (\morado{\phi_b}-\dot{\morado{H}}_{ref})
+  -\naranja{k_{H,0}}
+  (\morado{H_b}-\morado{H}_{ref}).
+\end{align}
+
+Así quedan
+
+\begin{equation}
+  \dot{e}_d+\naranja{k_d}e_d=0,\qquad
+  \dot{e}_q+\naranja{k_q}e_q=0,\qquad
+  \ddot{e}_H+\naranja{k_{H,1}}\dot{e}_H+\naranja{k_{H,0}}e_H=0,
+\end{equation}
+
+si los coeficientes son positivos. La condición local no se reduce a
 \(\verde{v_{dc}}>0\): también se debe evitar que la fila energética pierda
 rango. En particular, el término
 
@@ -2998,9 +3093,27 @@ rango. En particular, el término
 
 debe permanecer lejos de cero en la región usada. Esta forma es potente porque
 no deja dinámica interna, pero su salida natural es energía almacenada, no
-directamente \(\verde{v_{dc}}\) ni potencia reactiva. Por eso queda como marco
-de diseño y auditoría, mientras la primera simulación cerrada se hace con
-linealización entrada--salida sobre variables eléctricas medibles.
+directamente \(\verde{v_{dc}}\) ni potencia reactiva.
+
+Para que el cambio \(\azul{\vect{z}_b}=\mat{T}_b(\azul{\vect{x}})\) sea un
+difeomorfismo local, su Jacobiano también debe ser no singular. En esta
+formulación aparece la misma condición física:
+
+\begin{equation}
+  \det\left(
+    \frac{\partial \mat{T}_b}{\partial \azul{\vect{x}}}
+  \right)
+  \propto
+  \verde{v_{dc}}
+  \left[
+    \cyan{C_{dc}}P'_{PV}(\rojo{i_{PV}})
+    +\frac{2\cyan{L_{dc}}\rojo{i_{PV}}}{\cyan{R_{dc}}}
+  \right].
+\end{equation}
+
+Por eso esta linealización exacta de estados queda como marco de diseño y
+auditoría, mientras la primera simulación cerrada se hace con linealización
+entrada--salida sobre variables eléctricas medibles.
 
 \section{Linealización exacta entrada--salida}
 
@@ -3221,7 +3334,49 @@ También se puede usar una salida más cercana al lenguaje del compensador:
 \end{equation}
 
 En el caso nominal balanceado esta salida es, esencialmente, una rotación y
-escala de las corrientes \(dq\); por eso no cambia la física interna del
+escala de las corrientes \(dq\). Si \(\verde{\vect{v}_s}\) es constante en el
+marco síncrono,
+
+\begin{equation}
+  \begin{bmatrix}
+    \dot{\rojo{p}}_s\\
+    \dot{\rojo{q}}_s
+  \end{bmatrix}
+  =
+  \verde{\mat{M}_{pq}}\dot{\rojo{\vect{i}}}_s,
+  \qquad
+  \verde{\mat{M}_{pq}}=
+  \begin{bmatrix}
+    \verde{v_s^d} & \verde{v_s^q}\\
+    \verde{v_s^q} & -\verde{v_s^d}
+  \end{bmatrix}.
+\end{equation}
+
+La matriz desacopladora queda
+
+\begin{equation}
+  \morado{\mat{A}_{pq}}=
+  \begin{bmatrix}
+    \frac{\verde{v_{dc}}}{2\cyan{L_s}}\verde{\mat{M}_{pq}} &
+    \gris{\mat{0}_{2\times1}}\\[2mm]
+    \gris{\mat{0}_{1\times2}} &
+    \frac{\verde{v_{dc}}}{\cyan{L_{dc}}}
+  \end{bmatrix},
+\end{equation}
+
+con
+
+\begin{equation}
+  \det(\morado{\mat{A}_{pq}})
+  =
+  -\frac{\verde{v_{dc}}^3}{4\cyan{L_s}^2\cyan{L_{dc}}}
+  \left[
+    (\verde{v_s^d})^2+(\verde{v_s^q})^2
+  \right].
+\end{equation}
+
+Por lo tanto, es invertible si \(\verde{v_{dc}}>0\) y
+\(\|\verde{\vect{v}_s}\|\neq0\). Esta salida no cambia la física interna del
 problema, pero sí mejora la lectura operacional cuando se comparan puntos
 capacitivos e inductivos. La auditoría del script conserva
 \(\verde{v_{dc}}\) como dinámica interna y mantiene la modulación máxima en el
@@ -3245,6 +3400,130 @@ la rama FV usada aquí, el indicador \(P'_{PV}(\rojo{i_{PV}})\) es positivo y la
 simulación pide un \(\azul{m_b}\) no realizable. Por eso esa salida no se
 declara como primera candidata de control, aunque su matriz de desacoplo sea
 formalmente invertible.
+
+\section{Linealización exacta de estados con LCL}
+
+Con LCL, la energía almacenada debe incluir el lado del convertidor, el
+capacitor de filtro, la red, el enlace DC y la rama FV:
+
+\begin{equation}
+  \morado{H_{LCL}}=
+  \frac{1}{2}\cyan{L_f}\|\rojo{\vect{i}_r}\|^2
+  +\frac{1}{2}\cyan{C_f}\|\verde{\vect{v}_{pcc}}\|^2
+  +\frac{1}{2}\cyan{L_g}\|\rojo{\vect{i}_g}\|^2
+  +\frac{1}{2}\cyan{C_{dc}}\verde{v_{dc}}^2
+  +\frac{1}{2}\cyan{L_{dc}}\rojo{i_{PV}}^2 .
+\end{equation}
+
+La derivada sin entrada directa es
+
+\begin{equation}
+  \morado{\phi_{LCL}}=
+  L_{\vect{f}_{LCL}}\morado{H_{LCL}}
+  =
+  P_{PV}(\rojo{i_{PV}})
+  -\verde{\vect{v}_s}^{T}\rojo{\vect{i}_g}
+  -\cyan{R_f}\|\rojo{\vect{i}_r}\|^2
+  -\cyan{R_g}\|\rojo{\vect{i}_g}\|^2
+  -\frac{\verde{v_{dc}}^2}{\cyan{R_{dc}}}.
+\end{equation}
+
+Una linealización exacta completa del subsistema LCL se obtiene escogiendo
+\(h_1=\rojo{i_g^d}\), \(h_2=\rojo{i_g^q}\) y \(h_3=\morado{H_{LCL}}\). Los
+grados relativos son
+
+\begin{equation}
+  r_1=3,\qquad r_2=3,\qquad r_3=2,\qquad
+  r_T=8=n_{LCL}.
+\end{equation}
+
+Por lo tanto, no queda dinámica interna. El estado linealizante puede escribirse
+como
+
+\begin{equation}
+  \azul{\vect{z}_{LCL}}=
+  \begin{bmatrix}
+    \rojo{i_g^d} &
+    L_{\vect{f}}\rojo{i_g^d} &
+    L_{\vect{f}}^2\rojo{i_g^d} &
+    \rojo{i_g^q} &
+    L_{\vect{f}}\rojo{i_g^q} &
+    L_{\vect{f}}^2\rojo{i_g^q} &
+    \morado{H_{LCL}} &
+    \morado{\phi_{LCL}}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+En esas coordenadas se tienen dos cadenas de tercer orden para
+\(\rojo{i_g^d}\), \(\rojo{i_g^q}\), y una cadena de segundo orden para
+\(\morado{H_{LCL}}\). La matriz desacopladora principal es
+
+\begin{equation}
+  \morado{\mat{E}_{z,LCL}}=
+  \begin{bmatrix}
+    \morado{k_{LCL}} & 0 & 0\\
+    0 & \morado{k_{LCL}} & 0\\
+    \morado{a_{r,d}} & \morado{a_{r,q}} & \morado{a_b}
+  \end{bmatrix},
+  \qquad
+  \morado{k_{LCL}}=
+  \frac{\verde{v_{dc}}}{2\cyan{L_f}\cyan{C_f}\cyan{L_g}},
+\end{equation}
+
+donde
+
+\begin{align}
+  \morado{a_{r,d}}
+  &=
+  \verde{v_{dc}}\rojo{i_r^d}
+  \left(
+    \frac{1}{\cyan{C_{dc}}\cyan{R_{dc}}}
+    -\frac{\cyan{R_f}}{\cyan{L_f}}
+  \right),\\
+  \morado{a_{r,q}}
+  &=
+  \verde{v_{dc}}\rojo{i_r^q}
+  \left(
+    \frac{1}{\cyan{C_{dc}}\cyan{R_{dc}}}
+    -\frac{\cyan{R_f}}{\cyan{L_f}}
+  \right),\\
+  \morado{a_b}
+  &=
+  \verde{v_{dc}}
+  \left[
+    \frac{2\rojo{i_{PV}}}{\cyan{C_{dc}}\cyan{R_{dc}}}
+    +\frac{P'_{PV}(\rojo{i_{PV}})}{\cyan{L_{dc}}}
+  \right].
+\end{align}
+
+La ley compacta es
+
+\begin{equation}
+  \azul{\vect{u}}=
+  \morado{\mat{E}_{z,LCL}}^{-1}
+  \left[
+    \morado{\vect{\nu}_{LCL}}
+    -\morado{\vect{b}_{z,LCL}}
+  \right],
+  \qquad
+  \morado{\vect{b}_{z,LCL}}=
+  \begin{bmatrix}
+    L_{\vect{f}_{LCL}}^3\rojo{i_g^d}\\
+    L_{\vect{f}_{LCL}}^3\rojo{i_g^q}\\
+    L_{\vect{f}_{LCL}}^2\morado{H_{LCL}}
+  \end{bmatrix}.
+\end{equation}
+
+En el cuerpo principal se conserva esta forma por derivadas de Lie: expandir
+completamente \(L_{\vect{f}_{LCL}}^3\rojo{i_g^d}\),
+\(L_{\vect{f}_{LCL}}^3\rojo{i_g^q}\) y
+\(L_{\vect{f}_{LCL}}^2\morado{H_{LCL}}\) hace que la lectura sea menos útil y
+debe quedar trazado en scripts simbólicos si se implementa. La ventaja de esta
+formulación es matemática: linealiza todo el subsistema LCL. Su costo práctico
+es alto, porque exige derivadas o estimaciones de \(\dot{\rojo{i}}_g\),
+\(\ddot{\rojo{i}}_g\), una estimación consistente de energía y una cancelación
+precisa de términos del filtro; por eso no reemplaza todavía al desacoplador
+LCL certificado.
 
 \section{Extensión entrada--salida con LCL}
 
@@ -3335,6 +3614,62 @@ rutas, la linealización entrada--salida no debe confundirse con una prueba de
 estabilidad completa: si la dinámica interna, el PLL o la saturación empujan al
 convertidor fuera de \(\morado{\Omega_{ctrl}}\), la ley no queda certificada.
 
+Para comparar directamente servicios de red se puede usar
+
+\begin{equation}
+  \azul{\vect{y}_{LCL,pq}}=
+  \begin{bmatrix}
+    \rojo{p_g} & \rojo{q_g} & \rojo{i_{PV}}
+  \end{bmatrix}^{T},
+  \qquad
+  \begin{bmatrix}
+    \rojo{p_g}\\
+    \rojo{q_g}
+  \end{bmatrix}
+  =
+  \verde{\mat{M}_{pq}}
+  \begin{bmatrix}
+    \rojo{i_g^d}\\
+    \rojo{i_g^q}
+  \end{bmatrix}.
+\end{equation}
+
+Los grados relativos siguen siendo \((3,3,1)\) y la matriz desacopladora queda
+
+\begin{equation}
+  \morado{\mat{A}_{y,LCL,pq}}=
+  \begin{bmatrix}
+    \verde{\mat{M}_{pq}}
+    \begin{bmatrix}
+      \morado{k_{LCL}} & 0\\
+      0 & \morado{k_{LCL}}
+    \end{bmatrix}
+    &
+    \gris{\mat{0}_{2\times1}}\\[2mm]
+    \gris{\mat{0}_{1\times2}} &
+    \frac{\verde{v_{dc}}}{\cyan{L_{dc}}}
+  \end{bmatrix}.
+\end{equation}
+
+Su determinante es
+
+\begin{equation}
+  \det(\morado{\mat{A}_{y,LCL,pq}})
+  =
+  -\morado{k_{LCL}}^2
+  \frac{\verde{v_{dc}}}{\cyan{L_{dc}}}
+  \left[
+    (\verde{v_s^d})^2+(\verde{v_s^q})^2
+  \right].
+\end{equation}
+
+Esta salida es la más cercana al uso como compensador, pero no debe ser la
+primera implementación no lineal si todavía se están cerrando PLL, sensores y
+red no ideal. Para una primera validación, la salida
+\([\rojo{i_g^d}\ \rojo{i_g^q}\ \rojo{i_{PV}}]^T\) mantiene separada la física
+del filtro y evita mezclar la cancelación exacta con cambios de tensión o error
+angular.
+
 \section{Entrada--salida cuando se agrega PLL}
 
 Al agregar un PLL, la estructura de linealización entrada--salida sigue siendo
@@ -3389,6 +3724,55 @@ La dimensión interna también queda en tres estados, asociados a
 la advertencia central: con PLL no basta con ver convergencia de
 \(\rojo{\vect{i}_g}\) o \(\rojo{i_{PV}}\); también se deben revisar error
 angular, frecuencia estimada, enlace DC, modulación y estacionariedad.
+
+\section{Implementación con observador}
+
+La ley exacta usa estados y funciones no lineales del estado. Por eso, cuando no
+se miden todas las variables, el observador deja de ser un accesorio y pasa a
+ser parte de la validez del controlador. Para el modelo base, una forma nominal
+es
+
+\begin{equation}
+  \dot{\hat{\azul{\vect{x}}}}_b=
+  \vect{f}_b(\hat{\azul{\vect{x}}}_b,\verde{\vect{p}})
+  +\mat{G}_b(\hat{\azul{\vect{x}}}_b)\azul{\vect{u}}
+  +\mat{L}_b
+  \left[
+    \rojo{\vect{y}_m}
+    -h_{m,b}(\hat{\azul{\vect{x}}}_b)
+  \right].
+\end{equation}
+
+La ley linealizante se aplica con estados estimados,
+
+\begin{equation}
+  \azul{\vect{u}}=
+  \morado{\alpha_b}(\hat{\azul{\vect{x}}}_b,\verde{\vect{p}})
+  +\morado{\beta_b}(\hat{\azul{\vect{x}}}_b,\verde{\vect{p}})
+  \morado{\vect{\nu}}.
+\end{equation}
+
+Para LCL se usa la misma idea, pero con medición rica
+\(\rojo{\vect{y}_{m,LCL}}=[\verde{v_{pcc}^d}\ \verde{v_{pcc}^q}\
+\rojo{i_g^d}\ \rojo{i_g^q}\ \verde{v_{dc}}\ \rojo{i_{PV}}]^T\):
+
+\begin{equation}
+  \dot{\hat{\azul{\vect{x}}}}_{LCL}=
+  \vect{f}_{LCL}(\hat{\azul{\vect{x}}}_{LCL},\verde{\vect{p}})
+  +\mat{G}_{LCL}(\hat{\azul{\vect{x}}}_{LCL})\azul{\vect{u}}
+  +\mat{L}_{LCL}
+  \left[
+    \rojo{\vect{y}_{m,LCL}}
+    -h_{m,LCL}(\hat{\azul{\vect{x}}}_{LCL})
+  \right].
+\end{equation}
+
+Esta sección no declara un control total de estados con LCL como resultado
+certificado. Declara el contrato mínimo: primero control exacto con estados
+completos, luego con observador, después con saturación y discretización, y
+recién ahí con PLL y señales PCC. Si el observador amplifica ruido o entrega
+derivadas inconsistentes, la cancelación exacta puede transformarse en una
+fuente de error aunque las ecuaciones ideales estén bien planteadas.
 
 \section{Compatibilidad con saturación y discretización}
 
