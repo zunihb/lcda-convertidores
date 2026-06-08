@@ -209,6 +209,42 @@ La región de diseño de control se toma como subconjunto de
 borde de modulación se usa solo para declarar hasta dónde el convertidor puede
 operar sin pedir una moduladora físicamente imposible.
 
+La regla rectora del manual es más estricta que la estabilidad local. Una
+simulación con polos cerrados en el semiplano izquierdo, error de seguimiento
+convergente o un PLL enganchado no se considera certificada si durante el
+transitorio exige una modulación fuera de la región física, si satura la rama
+boost o si el modelo conmutado pierde régimen. En la práctica, cada capítulo de
+control debe leerse como una compuerta:
+
+\begin{equation}
+  \begin{aligned}
+  \morado{\Omega_{op}}
+  &\longrightarrow
+  \morado{\Omega_{ctrl}}
+  \longrightarrow
+  \text{modelo continuo}
+  \longrightarrow
+  \text{linealización local}
+  \longrightarrow
+  \text{control continuo}\\
+  &\longrightarrow
+  \text{discretización y retardo}
+  \longrightarrow
+  \text{validación conmutada}
+  \longrightarrow
+  \text{PLL}
+  \longrightarrow
+  \text{red no ideal}.
+  \end{aligned}
+\end{equation}
+
+Por eso, \(\morado{\Omega_{ctrl}}\) no es solo una notación: es el subconjunto
+donde se permite interpretar MIMO, desacopladores, control de estados,
+observadores, Lyapunov, linealización exacta y PLL. Si una herramienta solo
+demuestra una propiedad local, el texto debe decirlo explícitamente y debe
+mantener separadas la conclusión matemática, la factibilidad de modulación y la
+evidencia conmutada.
+
 \begin{table}[H]
 \centering
 \small
@@ -2108,6 +2144,230 @@ debe partir verificando nuevamente \(\|\vect{m}\|_{fis}\le2/\sqrt{3}\) y la
 estacionariedad de \(\rojo{\vect{i}_g}\), \(\rojo{\vect{i}_r}\),
 \(\verde{v_{pcc}}\) y \(\verde{v_{dc}}\).
 
+\chapter{Marco común continuo--digital}
+
+Antes de pasar a observadores, PLLs discretos o redes no ideales, se fija el
+contrato híbrido que une la planta continua, el controlador digital, el retardo
+y el modulador. La planta promedio se interpreta como
+
+\begin{equation}
+  \dot{\azul{\vect{x}}}(t)=
+  \vect{f}\bigl(\azul{\vect{x}}(t),\azul{\vect{u}}(t),\verde{\vect{p}}(t)\bigr),
+  \qquad
+  \azul{\vect{y}}(t)=
+  \vect{h}\bigl(\azul{\vect{x}}(t),\azul{\vect{u}}(t),\verde{\vect{p}}(t)\bigr).
+\end{equation}
+
+El controlador opera sobre muestras. Si \(\morado{T_s}\) es el periodo de
+control, la señal medida se lee como
+\(\azul{\vect{y}_s}[k]=\azul{\vect{y}}(k\morado{T_s})\), el error se define
+siempre como referencia menos medición,
+
+\begin{equation}
+  \morado{\vect{e}}[k]=
+  \rojo{\vect{r}}[k]-\azul{\vect{y}_s}[k],
+\end{equation}
+
+y el algoritmo digital se resume por
+
+\begin{equation}
+  \morado{\vect{z}_c}[k+1]=
+  \vect{f}_c\left(\morado{\vect{z}_c}[k],\morado{\vect{e}}[k]\right),
+  \qquad
+  \azul{\vect{v}}[k]=
+  \vect{h}_c\left(\morado{\vect{z}_c}[k],\morado{\vect{e}}[k]\right).
+\end{equation}
+
+El retentor de orden cero entrega una entrada constante entre dos muestras:
+
+\begin{equation}
+  \azul{\vect{v}}(t)=\azul{\vect{v}}[k],
+  \qquad
+  t\in[k\morado{T_s},(k+1)\morado{T_s}).
+\end{equation}
+
+Luego el actuador y el modulador convierten la señal de control en moduladoras
+físicas:
+
+\begin{equation}
+  \azul{\vect{v}}[k]
+  \longrightarrow
+  \azul{\vect{u}}[k]
+  \longrightarrow
+  \azul{\vect{m}^{dq}}[k]
+  \longrightarrow
+  \azul{\vect{m}^{abc}}(t)
+  \longrightarrow
+  \azul{\vect{s}}(t).
+\end{equation}
+
+Este último paso es donde aparece la compuerta física. El comando promedio
+\(\azul{\vect{m}_{cmd}}\) debe proyectarse, si es necesario, sobre la región de
+modulación admisible:
+
+\begin{equation}
+  \azul{\vect{m}_{sat}}=
+  \operatorname{sat}_{\morado{\Omega_m}}
+  \left(\azul{\vect{m}_{cmd}}\right),
+  \qquad
+  \sqrt{\frac{2}{3}}
+  \sqrt{\azul{m_d}^2+\azul{m_q}^2}
+  \le\frac{2}{\sqrt{3}},
+  \qquad
+  0\le\azul{m_b}\le1.
+\end{equation}
+
+Cuando el controlador contiene integradores, la saturación no basta como
+recorte algebraico. La forma mínima de antiwindup que debe incorporarse antes
+de eventos grandes es
+
+\begin{equation}
+  \dot{\morado{\vect{\eta}}}=
+  \rojo{\vect{r}}-\azul{\vect{y}}
+  +\naranja{\mat{K}_{aw}}
+  \left(\azul{\vect{m}_{sat}}-\azul{\vect{m}_{cmd}}\right),
+\end{equation}
+
+o, en discreto,
+
+\begin{equation}
+  \morado{\vect{\eta}}[k+1]=
+  \morado{\vect{\eta}}[k]
+  +\morado{T_s}\left(\rojo{\vect{r}}[k]-\azul{\vect{y}}[k]\right)
+  +\morado{T_s}\naranja{\mat{K}_{aw}}
+  \left(\azul{\vect{m}_{sat}}[k]-\azul{\vect{m}_{cmd}}[k]\right).
+\end{equation}
+
+Para una linealización continua
+
+\begin{equation}
+  \Delta\dot{\azul{\vect{x}}}=
+  \cyan{\mat{A}_c}\Delta\azul{\vect{x}}
+  +\cyan{\mat{B}_c}\Delta\azul{\vect{u}}
+  +\cyan{\mat{E}_c}\Delta\verde{\vect{p}},
+\end{equation}
+
+la discretización con retención de orden cero queda
+
+\begin{equation}
+  \Delta\azul{\vect{x}}[k+1]=
+  \cyan{\mat{A}_d}\Delta\azul{\vect{x}}[k]
+  +\cyan{\mat{B}_d}\Delta\azul{\vect{u}}[k]
+  +\cyan{\mat{E}_d}\Delta\verde{\vect{p}}[k],
+\end{equation}
+
+\begin{equation}
+  \cyan{\mat{A}_d}=e^{\cyan{\mat{A}_c}\morado{T_s}},
+  \qquad
+  \cyan{\mat{B}_d}=
+  \int_{0}^{\morado{T_s}}
+  e^{\cyan{\mat{A}_c}\tau}\cyan{\mat{B}_c}\,d\tau,
+  \qquad
+  \cyan{\mat{E}_d}=
+  \int_{0}^{\morado{T_s}}
+  e^{\cyan{\mat{A}_c}\tau}\cyan{\mat{E}_c}\,d\tau.
+\end{equation}
+
+Si existe un retardo computacional de una muestra, el modelo discreto se
+escribe como
+
+\begin{equation}
+  \Delta\azul{\vect{x}}[k+1]=
+  \cyan{\mat{A}_d}\Delta\azul{\vect{x}}[k]
+  +\cyan{\mat{B}_d}\Delta\azul{\vect{u}}[k-1],
+\end{equation}
+
+y se aumenta el estado con la entrada retenida:
+
+\begin{equation}
+  \azul{\vect{x}_a}[k]=
+  \begin{bmatrix}
+    \Delta\azul{\vect{x}}[k]\\
+    \Delta\azul{\vect{u}}[k-1]
+  \end{bmatrix},
+  \qquad
+  \azul{\vect{x}_a}[k+1]=
+  \begin{bmatrix}
+    \cyan{\mat{A}_d} & \cyan{\mat{B}_d}\\
+    \gris{\mat{0}} & \gris{\mat{0}}
+  \end{bmatrix}
+  \azul{\vect{x}_a}[k]
+  +
+  \begin{bmatrix}
+    \gris{\mat{0}}\\
+    \mat{I}
+  \end{bmatrix}
+  \Delta\azul{\vect{u}}[k].
+\end{equation}
+
+El criterio de estabilidad discreta se declara con el radio espectral,
+
+\begin{equation}
+  \rho\left(\cyan{\mat{A}_{cl,d}}\right)<1,
+\end{equation}
+
+y la certificación cuadrática local usa
+
+\begin{equation}
+  \cyan{\mat{A}_{cl,d}}^T\morado{\mat{P}}\cyan{\mat{A}_{cl,d}}
+  -\morado{\mat{P}}
+  =
+  -\morado{\mat{Q}},
+  \qquad
+  \morado{\mat{P}}\succ0,\quad \morado{\mat{Q}}\succ0.
+\end{equation}
+
+La lectura operacional es simple: E7--E12 aún validan control continuo nominal
+con evidencias conmutadas y una primera interfaz de PLL. La discretización
+completa, el retardo, la saturación dinámica y el antiwindup son la siguiente
+compuerta obligatoria antes de declarar robustez frente a eventos, red débil o
+CIGRE.
+
+\section{Mapa de rutas y herramientas}
+
+Para no perder trazabilidad cuando el repositorio crezca, se separan cuatro
+plantas de referencia. La ruta base usa
+\(\azul{\vect{x}_b}\) y sirve para control inicial. La ruta base con PLL agrega
+\(\morado{\delta}\) y \(\morado{\xi}\) para estudiar el marco angular sin
+separación PCC. La ruta LCL usa \(\azul{\vect{x}_{LCL}}\) y es la primera ruta
+física para distinguir \(\rojo{\vect{i}_r}\), \(\rojo{\vect{i}_g}\) y
+\(\verde{\vect{v}_{pcc}}\). La ruta LCL con PLL agrega el sincronizador sobre
+\(\verde{\vect{v}_s}\), \(\verde{\vect{v}_{pcc}}\) o una señal filtrada, y es
+la ruta natural para los estudios posteriores de sincronización.
+
+\begin{equation}
+\begin{array}{c|c|c|c}
+\text{Ruta} & \text{Estado} & \text{Salida regulada} & \text{Uso}\\
+\hline
+\text{Base} &
+\azul{\vect{x}_b} &
+[\rojo{i_s^d}\ \rojo{i_s^q}\ \rojo{i_{PV}}]^T &
+\text{control inicial}\\
+\text{Base+PLL} &
+[\azul{\vect{x}_b}^T\ \morado{\delta}\ \morado{\xi}]^T &
+[\rojo{i_s^d}\ \rojo{i_s^q}\ \rojo{i_{PV}}]^T &
+\text{sincronización nominal}\\
+\text{LCL} &
+\azul{\vect{x}_{LCL}} &
+[\rojo{i_g^d}\ \rojo{i_g^q}\ \rojo{i_{PV}}]^T &
+\text{red física}\\
+\text{LCL+PLL} &
+[\azul{\vect{x}_{LCL}}^T\ \morado{\delta}\ \morado{\xi}]^T &
+[\rojo{i_g^d}\ \rojo{i_g^q}\ \rojo{i_{PV}}]^T &
+\text{banco PLL/control}
+\end{array}
+\end{equation}
+
+Las herramientas del manual no demuestran lo mismo. Los polos y mapas
+\(\morado{\alpha}\) hablan de estabilidad local; AGR, valores singulares y
+condicionamiento hablan de acoplamiento MIMO; Lyapunov incremental revela una
+estructura disipativa local; el control de estados ubica polos alrededor de un
+equilibrio; el observador estima estados bajo un conjunto de mediciones; la
+linealización entrada--salida linealiza salidas, pero deja dinámica interna; la
+discretización mide el efecto de \(\morado{T_s}\) y retardo; y el PLL solo
+entrega un marco angular útil. Ninguna de estas herramientas reemplaza por sí
+sola la compuerta de modulación ni la validación conmutada.
+
 \chapter{E8: Control de estados y observadores}
 
 Esta extensión se separa en dos rutas para conservar la misma lógica usada en
@@ -2500,6 +2760,48 @@ estructura local disipativa alrededor del equilibrio usado en E7--E9, pero una
 prueba cerrada para control no lineal debe incluir saturación, dinámica del
 control y validación conmutada posterior.
 
+\section{Energía incremental con LCL}
+
+La misma lectura se extiende al filtro LCL, pero ahora la energía debe incluir
+la rama del convertidor, el capacitor de PCC y la rama de red. Para el estado
+\(\azul{\vect{x}_{LCL}}\), se define
+
+\begin{equation}
+  \morado{V}_{LCL}
+  =
+  \frac{1}{2}\cyan{L_f}\|\rojo{\vect{i}_r}-\rojo{\vect{i}_{r,o}}\|^2
+  +\frac{1}{2}\cyan{C_f}\|\verde{\vect{v}_{pcc}}-\verde{\vect{v}_{pcc,o}}\|^2
+  +\frac{1}{2}\cyan{L_g}\|\rojo{\vect{i}_g}-\rojo{\vect{i}_{g,o}}\|^2
+  +\frac{1}{2}\cyan{C_{dc}}(\verde{v_{dc}}-\verde{v_{dc,o}})^2
+  +\frac{1}{2}\cyan{L_{dc}}(\rojo{i_{PV}}-\rojo{i_{PV,o}})^2.
+\end{equation}
+
+Al evaluar la derivada sobre el modelo promedio LCL alrededor de un equilibrio
+nominal, la parte disipativa esperada queda
+
+\begin{equation}
+  \dot{\morado{V}}_{LCL}
+  =
+  -\cyan{R_f}\|\rojo{\tilde{\vect{i}}_r}\|^2
+  -\cyan{R_g}\|\rojo{\tilde{\vect{i}}_g}\|^2
+  -\frac{1}{\cyan{R_{dc}}}\verde{\tilde v_{dc}}^2
+  +\rojo{\tilde i_{PV}}
+  \left[
+    \verde{v_{PV}}(\rojo{i_{PV}})
+    -\verde{v_{PV}}(\rojo{i_{PV,o}})
+  \right]
+  +\morado{\Phi}_{LCL}.
+\end{equation}
+
+El término \(\morado{\Phi}_{LCL}\) agrupa acoplamientos entre control, red y
+enlace DC. La parte FV conserva el signo no positivo mientras
+\(\rojo{i_{PV}}\) permanezca dentro del dominio físico del panel. Por eso esta
+expresión no se usa como prueba global, sino como diagnóstico: si el controlador
+o el PLL excitan \(\morado{\Phi}_{LCL}\) hasta romper la compuerta de modulación
+o la estacionariedad de \(\rojo{\vect{i}_g}\), \(\rojo{\vect{i}_r}\),
+\(\verde{\vect{v}_{pcc}}\) y \(\verde{v_{dc}}\), la ruta debe volver a diseño
+antes de avanzar a casos no nominales.
+
 \chapter{E11: Linealización exacta entrada--salida}
 
 El NPP FV base puede escribirse como
@@ -2517,7 +2819,62 @@ El NPP FV base puede escribirse como
 
 Como hay cuatro estados y tres entradas, una linealización completa de estados
 no es directa sin extensión dinámica. Sí se puede estudiar linealización
-entrada--salida. Si se escoge
+entrada--salida. La distinción es importante: la linealización exacta de
+estados busca un difeomorfismo y una ley \(\azul{\vect{u}}=\alpha(x)+\beta(x)v\)
+que transformen toda la dinámica en una forma lineal; la linealización
+entrada--salida solo fuerza una dinámica lineal para las salidas elegidas y
+deja una dinámica interna que debe auditarse.
+
+Para un sistema MIMO
+
+\begin{equation}
+  \dot{\azul{\vect{x}}}=
+  \vect{f}(\azul{\vect{x}})
+  +\sum_{j=1}^{m}\vect{g}_j(\azul{\vect{x}})\azul{u_j},
+  \qquad
+  \azul{y_i}=h_i(\azul{\vect{x}}),
+\end{equation}
+
+el grado relativo \(r_i\) de la salida \(h_i\) es el menor entero tal que
+\(L_{\vect{g}_j}L_{\vect{f}}^{r_i-1}h_i\neq0\) para alguna entrada. La matriz de
+desacoplo y el vector de deriva son
+
+\begin{equation}
+  \morado{\mat{A}_y}(\azul{\vect{x}})=
+  \begin{bmatrix}
+    L_{\vect{g}_1}L_{\vect{f}}^{r_1-1}h_1 & \cdots &
+    L_{\vect{g}_m}L_{\vect{f}}^{r_1-1}h_1\\
+    \vdots & \ddots & \vdots\\
+    L_{\vect{g}_1}L_{\vect{f}}^{r_m-1}h_m & \cdots &
+    L_{\vect{g}_m}L_{\vect{f}}^{r_m-1}h_m
+  \end{bmatrix},
+  \qquad
+  \morado{\vect{b}_y}(\azul{\vect{x}})=
+  \begin{bmatrix}
+    L_{\vect{f}}^{r_1}h_1\\
+    \vdots\\
+    L_{\vect{f}}^{r_m}h_m
+  \end{bmatrix}.
+\end{equation}
+
+Si \(\det\morado{\mat{A}_y}(\azul{\vect{x}})\neq0\) en una región
+\(\morado{\Omega_y}\), la ley
+
+\begin{equation}
+  \azul{\vect{u}}=
+  \morado{\mat{A}_y}(\azul{\vect{x}})^{-1}
+  \left[
+    \morado{\vect{v}}-\morado{\vect{b}_y}(\azul{\vect{x}})
+  \right]
+\end{equation}
+
+permite asignar la dinámica de salida. Esta herramienta solo queda aceptada si
+la dinámica interna, la modulación y el conmutado permanecen dentro de la
+compuerta física.
+
+\section{Caso base sin LCL}
+
+Si se escoge
 
 \begin{equation}
   \azul{\vect{y}}=
@@ -2526,7 +2883,21 @@ entrada--salida. Si se escoge
   \end{bmatrix}^{T},
 \end{equation}
 
-la matriz de desacoplo es
+el grado relativo es \(\morado{\vect{r}}=[1\ 1\ 1]^T\). El vector de deriva es
+
+\begin{equation}
+  \morado{\vect{b}_{1}}(\azul{\vect{x}},\verde{\vect{p}})
+  =
+  \begin{bmatrix}
+    \frac{-\verde{v_s^d}-\cyan{R_s}\rojo{i_s^d}
+    +\morado{\omega_s}\cyan{L_s}\rojo{i_s^q}}{\cyan{L_s}}\\[2mm]
+    \frac{-\verde{v_s^q}-\cyan{R_s}\rojo{i_s^q}
+    -\morado{\omega_s}\cyan{L_s}\rojo{i_s^d}}{\cyan{L_s}}\\[2mm]
+    \frac{\verde{v_{PV}}(\rojo{i_{PV}})-\verde{v_{dc}}}{\cyan{L_{dc}}}
+  \end{bmatrix},
+\end{equation}
+
+y la matriz de desacoplo es
 
 \begin{equation}
   \morado{\mat{A}_y}(\azul{\vect{x}})
@@ -2546,7 +2917,7 @@ linealizante queda planteada como
   =
   \morado{\mat{A}_y}(\azul{\vect{x}})^{-1}
   \left[
-    \morado{\vect{v}}-\morado{\vect{b}}(\azul{\vect{x}},\verde{\vect{p}})
+    \morado{\vect{v}}-\morado{\vect{b}_{1}}(\azul{\vect{x}},\verde{\vect{p}})
   \right].
 \end{equation}
 
@@ -2613,6 +2984,154 @@ En ese caso,
 Por lo tanto, esta alternativa es invertible si \(\verde{v_{dc}}\neq0\) e
 \(\rojo{i_{PV}}\neq0\). La dinámica interna queda asociada al panel, por lo que
 puede ser más natural si el objetivo principal es regular \(\verde{v_{dc}}\).
+La salida con \(\rojo{i_{PV}}\) deja como dinámica interna principal a
+\(\verde{v_{dc}}\); la salida con \(\verde{v_{dc}}\) deja como dinámica interna
+principal al panel. Esa elección no es estética: decide qué variable se linealiza
+y qué variable se debe vigilar como estado interno.
+
+\section{Extensión entrada--salida con LCL}
+
+En el LCL, la salida natural para control de red es
+
+\begin{equation}
+  \azul{\vect{y}_{LCL,1}}=
+  \begin{bmatrix}
+    \rojo{i_g^d} & \rojo{i_g^q} & \rojo{i_{PV}}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+Los grados relativos son
+
+\begin{equation}
+  \morado{\vect{r}_{LCL}}=
+  \begin{bmatrix}
+    3 & 3 & 1
+  \end{bmatrix}^{T}.
+\end{equation}
+
+La razón física es directa: \(\morado{m_d}\) y \(\morado{m_q}\) afectan primero
+a \(\rojo{\vect{i}_r}\), luego a \(\verde{\vect{v}_{pcc}}\), y recién después a
+\(\rojo{\vect{i}_g}\). En cambio, \(\morado{m_b}\) aparece directamente en la
+ecuación de \(\rojo{i_{PV}}\). La parte principal de la matriz de desacoplo es
+
+\begin{equation}
+  \morado{\mat{A}_{y,LCL,1}}(\azul{\vect{x}})=
+  \begin{bmatrix}
+    \morado{k_{LCL}} & 0 & 0\\
+    0 & \morado{k_{LCL}} & 0\\
+    0 & 0 & \frac{\verde{v_{dc}}}{\cyan{L_{dc}}}
+  \end{bmatrix},
+  \qquad
+  \morado{k_{LCL}}=
+  \frac{\verde{v_{dc}}}
+  {2\cyan{L_f}\cyan{C_f}\cyan{L_g}}.
+\end{equation}
+
+Por lo tanto,
+
+\begin{equation}
+  \det\left(\morado{\mat{A}_{y,LCL,1}}\right)=
+  \frac{\verde{v_{dc}}^3}
+  {4\cyan{L_f}^2\cyan{C_f}^2\cyan{L_g}^2\cyan{L_{dc}}},
+\end{equation}
+
+y la matriz es invertible si \(\verde{v_{dc}}>0\). El vector de deriva se
+mantiene en forma de derivadas de Lie para no llenar el cuerpo principal con una
+expansión poco legible:
+
+\begin{equation}
+  \morado{\vect{b}_{LCL,1}}(\azul{\vect{x}},\verde{\vect{p}})
+  =
+  \begin{bmatrix}
+    L_{\vect{f}_{LCL}}^3 h_{g,d}\\
+    L_{\vect{f}_{LCL}}^3 h_{g,q}\\
+    L_{\vect{f}_{LCL}} h_{PV}
+  \end{bmatrix}.
+\end{equation}
+
+Como \(n=8\) y \(\sum r_i=7\), queda una dinámica interna de dimensión uno,
+naturalmente asociada a \(\verde{v_{dc}}\). Si en cambio se escoge
+\([\rojo{i_g^d}\ \rojo{i_g^q}\ \verde{v_{dc}}]^T\), la matriz de desacoplo
+cambia a
+
+\begin{equation}
+  \morado{\mat{A}_{y,LCL,2}}(\azul{\vect{x}})=
+  \begin{bmatrix}
+    \morado{k_{LCL}} & 0 & 0\\
+    0 & \morado{k_{LCL}} & 0\\
+    -\frac{\rojo{i_r^d}}{2\cyan{C_{dc}}} &
+    -\frac{\rojo{i_r^q}}{2\cyan{C_{dc}}} &
+    -\frac{\rojo{i_{PV}}}{\cyan{C_{dc}}}
+  \end{bmatrix},
+\end{equation}
+
+con
+
+\begin{equation}
+  \det\left(\morado{\mat{A}_{y,LCL,2}}\right)=
+  -\morado{k_{LCL}}^2\frac{\rojo{i_{PV}}}{\cyan{C_{dc}}}.
+\end{equation}
+
+Esta segunda salida requiere \(\verde{v_{dc}}\neq0\) e
+\(\rojo{i_{PV}}\neq0\), y deja la dinámica interna asociada al panel. En ambas
+rutas, la linealización entrada--salida no debe confundirse con una prueba de
+estabilidad completa: si la dinámica interna, el PLL o la saturación empujan al
+convertidor fuera de \(\morado{\Omega_{ctrl}}\), la ley no queda certificada.
+
+\section{Entrada--salida cuando se agrega PLL}
+
+Al agregar un PLL, la estructura de linealización entrada--salida sigue siendo
+válida, pero cambia el campo de deriva. En la ruta base,
+\(\azul{\vect{x}_{b,PLL}}\in\mathbb{R}^6\) y para
+\(\azul{\vect{y}}=[\rojo{i_s^d}\ \rojo{i_s^q}\ \rojo{i_{PV}}]^T\) los grados
+relativos siguen siendo \([1\ 1\ 1]^T\). La matriz de desacoplo conserva su
+forma principal,
+
+\begin{equation}
+  \morado{\mat{A}_{y,b,PLL}}(\azul{\vect{x}})=
+  \begin{bmatrix}
+    \frac{\verde{v_{dc}}}{2\cyan{L_s}} & 0 & 0\\
+    0 & \frac{\verde{v_{dc}}}{2\cyan{L_s}} & 0\\
+    0 & 0 & \frac{\verde{v_{dc}}}{\cyan{L_{dc}}}
+  \end{bmatrix},
+\end{equation}
+
+pero el vector de deriva reemplaza \(\morado{\omega_s}\) por
+\(\morado{\hat{\omega}}\) y \(\verde{\vect{v}_s}\) por
+\(\verde{\vect{v}_s^{\hat{\theta}}}\):
+
+\begin{equation}
+  \morado{\vect{b}_{b,PLL}}=
+  \begin{bmatrix}
+    \frac{-\verde{v_s^{d,\hat{\theta}}}-\cyan{R_s}\rojo{i_s^d}
+    +\morado{\hat{\omega}}\cyan{L_s}\rojo{i_s^q}}{\cyan{L_s}}\\[2mm]
+    \frac{-\verde{v_s^{q,\hat{\theta}}}-\cyan{R_s}\rojo{i_s^q}
+    -\morado{\hat{\omega}}\cyan{L_s}\rojo{i_s^d}}{\cyan{L_s}}\\[2mm]
+    \frac{\verde{v_{PV}}(\rojo{i_{PV}})-\verde{v_{dc}}}{\cyan{L_{dc}}}
+  \end{bmatrix}.
+\end{equation}
+
+La dinámica interna aumenta a tres estados naturales:
+\(\verde{v_{dc}}\), \(\morado{\delta}\) y \(\morado{\xi}\). En LCL con PLL, el
+estado tiene diez dimensiones y para
+\([\rojo{i_g^d}\ \rojo{i_g^q}\ \rojo{i_{PV}}]^T\) los grados relativos se
+mantienen como \([3\ 3\ 1]^T\). La matriz principal sigue siendo
+\(\morado{\mat{A}_{y,LCL,1}}\), pero el vector de deriva pasa a
+
+\begin{equation}
+  \morado{\vect{b}_{LCL,PLL}}=
+  \begin{bmatrix}
+    L_{\vect{f}_{LCL,PLL}}^3 h_{g,d}\\
+    L_{\vect{f}_{LCL,PLL}}^3 h_{g,q}\\
+    L_{\vect{f}_{LCL,PLL}} h_{PV}
+  \end{bmatrix}.
+\end{equation}
+
+La dimensión interna también queda en tres estados, asociados a
+\(\verde{v_{dc}}\), \(\morado{\delta}\) y \(\morado{\xi}\). Esta observación es
+la advertencia central: con PLL no basta con ver convergencia de
+\(\rojo{\vect{i}_g}\) o \(\rojo{i_{PV}}\); también se deben revisar error
+angular, frecuencia estimada, enlace DC, modulación y estacionariedad.
 
 \chapter{E12: PLL y marco síncrono estimado}
 
@@ -2645,12 +3164,138 @@ El modelo extendido propuesto es
 \end{equation}
 
 Como el marco \(dq\) gira con \(\morado{\hat{\omega}}\), los términos de
-acoplamiento pasan de \(\morado{\omega_s}\) a \(\morado{\hat{\omega}}\). Antes
-de usar el PLL para conclusiones de control se debe decidir si mide tensión de
-red, tensión PCC o una señal filtrada. Para dejar esa decisión trazable, se
-comparan cinco señales de medición en \(q_s=5\,\mathrm{kVAr}\) capacitivo:
-tensión de red limpia, red filtrada, tensión PCC promedio, tensión PCC con
-rizado pequeño y PCC con rizado filtrado.
+acoplamiento pasan de \(\morado{\omega_s}\) a \(\morado{\hat{\omega}}\). En la
+ruta base sin LCL, la tensión de red vista desde el marco estimado es
+
+\begin{equation}
+  \verde{\vect{v}_s^{\hat{\theta}}}=
+  \verde{V_s}
+  \begin{bmatrix}
+    \cos\morado{\delta}\\
+    \sin\morado{\delta}
+  \end{bmatrix}.
+\end{equation}
+
+Si el PLL mide la red ideal, entonces
+\(\verde{v_{PLL,q}^{\hat{\theta}}}=\verde{V_s}\sin\morado{\delta}\). El estado
+extendido de la ruta base queda
+
+\begin{equation}
+  \azul{\vect{x}_{b,PLL}}=
+  \begin{bmatrix}
+    \rojo{i_s^d} & \rojo{i_s^q} &
+    \verde{v_{dc}} & \rojo{i_{PV}} &
+    \morado{\delta} & \morado{\xi}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+El modelo AC se modifica como
+
+\begin{equation}
+  \cyan{L_s}\dot{\rojo{\vect{i}}}_s
+  =
+  \frac{\verde{v_{dc}}}{2}\azul{\vect{m}_r}
+  -\verde{\vect{v}_s^{\hat{\theta}}}
+  -\cyan{R_s}\rojo{\vect{i}_s}
+  -\cyan{L_s}\morado{\hat{\omega}}\mat{J}\rojo{\vect{i}_s},
+\end{equation}
+
+mientras que el enlace DC y el panel conservan la forma del modelo base. Las
+dos ecuaciones del PLL son
+
+\begin{equation}
+  \dot{\morado{\delta}}=
+  \morado{\omega_s}
+  -
+  \left(
+    \omega_0
+    +k_p\verde{V_s}\sin\morado{\delta}
+    +k_i\morado{\xi}
+  \right),
+  \qquad
+  \dot{\morado{\xi}}=\verde{V_s}\sin\morado{\delta}.
+\end{equation}
+
+Para pequeña señal, \(\sin\morado{\delta}\simeq\morado{\delta}\), y se obtiene
+
+\begin{equation}
+  \ddot{\morado{\delta}}
+  +k_p\verde{V_s}\dot{\morado{\delta}}
+  +k_i\verde{V_s}\morado{\delta}
+  \simeq
+  \dot{\Delta\morado{\omega_s}}.
+\end{equation}
+
+Por lo tanto, una parametrización nominal de segundo orden es
+
+\begin{equation}
+  k_p=\frac{2\morado{\zeta}\morado{\omega_n}}{\verde{V_s}},
+  \qquad
+  k_i=\frac{\morado{\omega_n}^2}{\verde{V_s}}.
+\end{equation}
+
+En la ruta con LCL, el estado extendido mínimo es
+
+\begin{equation}
+  \azul{\vect{x}_{LCL,PLL}}=
+  \begin{bmatrix}
+    \azul{\vect{x}_{LCL}}^T &
+    \morado{\delta} &
+    \morado{\xi}
+  \end{bmatrix}^{T},
+\end{equation}
+
+y todas las variables \(dq\) se interpretan en el marco estimado. El modelo LCL
+mantiene su estructura, pero reemplaza
+\(\morado{\omega_s}\) por \(\morado{\hat{\omega}}\) en los acoplamientos
+rotatorios y reemplaza \(\verde{\vect{v}_s}\) por
+\(\verde{\vect{v}_s^{\hat{\theta}}}\) en la rama de red:
+
+\begin{align}
+  \cyan{L_f}\dot{\rojo{\vect{i}}}_r &=
+  \frac{\verde{v_{dc}}}{2}\azul{\vect{m}_r}
+  -\verde{\vect{v}_{pcc}}
+  -\cyan{R_f}\rojo{\vect{i}_r}
+  -\cyan{L_f}\morado{\hat{\omega}}\mat{J}\rojo{\vect{i}_r},\\
+  \cyan{C_f}\dot{\verde{\vect{v}}}_{pcc} &=
+  \rojo{\vect{i}_r}-\rojo{\vect{i}_g}
+  -\cyan{C_f}\morado{\hat{\omega}}\mat{J}\verde{\vect{v}_{pcc}},\\
+  \cyan{L_g}\dot{\rojo{\vect{i}}}_g &=
+  \verde{\vect{v}_{pcc}}
+  -\verde{\vect{v}_s^{\hat{\theta}}}
+  -\cyan{R_g}\rojo{\vect{i}_g}
+  -\cyan{L_g}\morado{\hat{\omega}}\mat{J}\rojo{\vect{i}_g}.
+\end{align}
+
+El PLL puede medir red, PCC o PCC filtrado:
+
+\begin{equation}
+  \verde{\vect{v}_{PLL}^{\hat{\theta}}}
+  \in
+  \left\{
+    \verde{\vect{v}_s^{\hat{\theta}}},
+    \verde{\vect{v}_{pcc}^{\hat{\theta}}},
+    \verde{\vect{v}_{f}^{\hat{\theta}}}
+  \right\}.
+\end{equation}
+
+Para un filtro genérico de medición,
+
+\begin{equation}
+  \dot{\morado{\vect{x}_f}}=
+  \cyan{\mat{A}_f}\morado{\vect{x}_f}
+  +\cyan{\mat{B}_f}\verde{\vect{v}_m^{\hat{\theta}}},
+  \qquad
+  \verde{\vect{v}_{f}^{\hat{\theta}}}=
+  \cyan{\mat{C}_f}\morado{\vect{x}_f}
+  +\cyan{\mat{D}_f}\verde{\vect{v}_m^{\hat{\theta}}}.
+\end{equation}
+
+Antes de usar el PLL para conclusiones de control se debe decidir si mide
+tensión de red, tensión PCC o una señal filtrada. Para dejar esa decisión
+trazable, se comparan cinco señales de medición en \(q_s=5\,\mathrm{kVAr}\)
+capacitivo: tensión de red limpia, red filtrada, tensión PCC promedio, tensión
+PCC con rizado pequeño y PCC con rizado filtrado.
 
 El filtro nominal se modela como un primer orden aplicado a la variable de
 error del PLL:
