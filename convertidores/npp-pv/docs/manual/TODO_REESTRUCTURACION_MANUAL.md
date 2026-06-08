@@ -4,6 +4,11 @@ Este checklist es el contrato de trabajo para la siguiente pasada grande del
 manual. Cada punto debe quedar implementado, verificado en el PDF y, cuando
 corresponda, respaldado por una simulacion o una figura regenerada.
 
+Nota de coordinacion: el reordenamiento definitivo por indice y por planta
+queda detallado en `TODO_INDICE_DEFINITIVO_MANUAL.md`. Este archivo conserva
+los pendientes tecnicos finos; el nuevo TODO define el orden de migracion
+capitulo por capitulo.
+
 ## 1. Arquitectura editorial
 
 - [x] Reordenar el manual para que se lea por rutas de planta:
