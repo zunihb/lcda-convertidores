@@ -1,0 +1,2 @@
+simulation_ok,max_mnorm_fis,mnorm_limit_third_harmonic,within_modulation,min_mb,max_mb,within_boost,min_abs_gamma_b,max_cond_Ezb,max_abs_H_error_after_step,tail_abs_H_error,tail_phi_abs,tail_qs_mean_kvar,certified_average
+1,1.11278143190033,1.15470053837925,1,0.454128792262279,0.454674632624032,1,6972.10943770472,904.184096162436,0.247262319027868,0.00141984117726679,0.0177831850347161,4.50000635942354,1

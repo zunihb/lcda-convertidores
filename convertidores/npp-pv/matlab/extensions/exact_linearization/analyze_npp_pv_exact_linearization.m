@@ -29,6 +29,9 @@ summary = local_summary_table(op1, op2, sim, cfg);
 choice_audit = local_output_choice_audit(op1, op2, sim, cfg);
 profile = local_simulate_multi_point_profile(cfg);
 profile_summary = local_profile_summary_table(profile, cfg);
+constructive = local_constructive_state_audit(cfg);
+state_sim = local_simulate_exact_state_base(op1, op2, cfg);
+state_summary = local_exact_state_summary_table(state_sim, cfg);
 
 writetable(summary, fullfile(out_dir, 'exact_linearization_summary.csv'));
 writetable(summary, fullfile(selected_csv_dir, ...
@@ -41,6 +44,18 @@ writetable(profile_summary, fullfile(out_dir, ...
     'exact_linearization_profile_summary.csv'));
 writetable(profile_summary, fullfile(selected_csv_dir, ...
     'exact_linearization_profile_summary.csv'));
+writetable(constructive.base_scan, fullfile(out_dir, ...
+    'exact_state_base_constructive_scan.csv'));
+writetable(constructive.base_scan, fullfile(selected_csv_dir, ...
+    'exact_state_base_constructive_scan.csv'));
+writetable(constructive.lcl_points, fullfile(out_dir, ...
+    'exact_state_lcl_constructive_points.csv'));
+writetable(constructive.lcl_points, fullfile(selected_csv_dir, ...
+    'exact_state_lcl_constructive_points.csv'));
+writetable(state_summary, fullfile(out_dir, ...
+    'exact_state_base_simulation_summary.csv'));
+writetable(state_summary, fullfile(selected_csv_dir, ...
+    'exact_state_base_simulation_summary.csv'));
 
 fig = local_plot_e11(op1, op2, sim, summary, cfg);
 local_save_selected(fig, fig_dir, selected_fig_dir, ...
@@ -51,6 +66,15 @@ local_save_selected(fig_choices, fig_dir, selected_fig_dir, ...
 fig_profile = local_plot_multi_point_profile(profile, profile_summary, cfg);
 local_save_selected(fig_profile, fig_dir, selected_fig_dir, ...
     'exact_linearization_profile_e11.png');
+fig_constructive = local_plot_constructive_state_audit(constructive, cfg);
+local_save_selected(fig_constructive, fig_dir, selected_fig_dir, ...
+    'exact_state_constructive_audit_e11.png');
+fig_state = local_plot_exact_state_base(state_sim, state_summary, cfg);
+local_save_selected(fig_state, fig_dir, selected_fig_dir, ...
+    'exact_state_base_simulation_e11.png');
+fig_lcl_state = local_plot_exact_state_lcl_constructive(constructive, cfg);
+local_save_selected(fig_lcl_state, fig_dir, selected_fig_dir, ...
+    'exact_state_lcl_constructive_e11.png');
 
 fprintf('Extension E11 generada en:\n  %s\n', fig_dir);
 disp(summary);
@@ -85,6 +109,10 @@ cfg.profile_tail_s = 0.040;
 cfg.ky = diag([90, 90, 80]);
 cfg.ky_vdc = diag([90, 90, 10]);
 cfg.ky_pq = diag([90, 90, 80]);
+cfg.k_state_d = 45;
+cfg.k_state_q = 45;
+cfg.zeta_H = 0.85;
+cfg.omega_H = 28;
 cfg.max_step = 1e-4;
 cfg.rel_tol = 1e-8;
 cfg.abs_tol = 1e-9;
@@ -634,6 +662,529 @@ op.Qs = Qs;
 op.x = [ird; irq; vpccd; vpccq; igd; igq; cfg.Vdc_ref; ipv];
 op.m = [md; mq; mb];
 op.mnorm = sqrt(2/3)*hypot(md, mq);
+end
+
+function constructive = local_constructive_state_audit(cfg)
+qs_grid = linspace(-5e3, 5e3, 121).';
+n = numel(qs_grid);
+gamma_b = zeros(n, 1);
+cond_ezb = zeros(n, 1);
+det_ezb = zeros(n, 1);
+det_tb = zeros(n, 1);
+ipv = zeros(n, 1);
+mnorm = zeros(n, 1);
+feasible = false(n, 1);
+for k = 1:n
+    op = local_operating_point_from_qs(qs_grid(k), cfg);
+    [Ezb, ~] = local_exact_state_base_terms(op.x, cfg);
+    gamma_b(k) = local_gamma_b(op.x(4), cfg);
+    cond_ezb(k) = cond(Ezb);
+    det_ezb(k) = det(Ezb);
+    det_tb(k) = local_det_base_transform(op.x, cfg);
+    ipv(k) = op.x(4);
+    mnorm(k) = op.mnorm;
+    feasible(k) = op.feasible;
+end
+constructive.base_scan = table(qs_grid/1e3, ipv, gamma_b, cond_ezb, ...
+    det_ezb, det_tb, mnorm, feasible, 'VariableNames', ...
+    {'qs_kvar','ipv_a','gamma_b','cond_Ezb','det_Ezb','det_Tb', ...
+    'mnorm_fis','feasible'});
+
+qs_points = [-5e3; -2e3; 2e3; 5e3];
+nq = numel(qs_points);
+rank_T_lcl = zeros(nq, 1);
+cond_T_lcl = zeros(nq, 1);
+gamma_lcl = zeros(nq, 1);
+cond_Ezlcl = zeros(nq, 1);
+mnorm_lcl = zeros(nq, 1);
+igd = zeros(nq, 1);
+igq = zeros(nq, 1);
+H_lcl = zeros(nq, 1);
+vdc_lcl = zeros(nq, 1);
+ipv_lcl = zeros(nq, 1);
+for k = 1:nq
+    op = local_lcl_operating_point_e11(qs_points(k), cfg);
+    Jt = local_lcl_transform_jacobian(op.x, cfg);
+    E = local_exact_state_lcl_decoupling(op.x, cfg);
+    rank_T_lcl(k) = rank(Jt, 1e-7);
+    cond_T_lcl(k) = cond(Jt);
+    gamma_lcl(k) = local_gamma_b(op.x(8), cfg);
+    cond_Ezlcl(k) = cond(E);
+    mnorm_lcl(k) = op.mnorm;
+    igd(k) = op.x(5);
+    igq(k) = op.x(6);
+    H_lcl(k) = local_lcl_energy(op.x, cfg);
+    vdc_lcl(k) = op.x(7);
+    ipv_lcl(k) = op.x(8);
+end
+constructive.lcl_points = table(qs_points/1e3, rank_T_lcl, cond_T_lcl, ...
+    gamma_lcl, cond_Ezlcl, mnorm_lcl, igd, igq, H_lcl, vdc_lcl, ipv_lcl, ...
+    'VariableNames', ...
+    {'qs_kvar','rank_T_lcl','cond_T_lcl','gamma_b','cond_Ez_lcl', ...
+    'mnorm_fis','ig_d_a','ig_q_a','H_lcl_j','vdc_v','ipv_a'});
+end
+
+function sim = local_simulate_exact_state_base(op1, op2, cfg)
+opts = odeset('RelTol', cfg.rel_tol, 'AbsTol', cfg.abs_tol, ...
+    'MaxStep', cfg.max_step);
+rhs = @(t, x) local_exact_state_base_rhs(t, x, op1, op2, cfg);
+[t, x] = ode15s(rhs, [0 cfg.t_end], op1.x, opts);
+sim.t = t;
+sim.x = x;
+sim = local_postprocess_exact_state_base(sim, op1, op2, cfg);
+sim.simulation_ok = t(end) >= 0.999*cfg.t_end;
+end
+
+function dx = local_exact_state_base_rhs(t, x, op1, op2, cfg)
+if t < cfg.t_step
+    op_ref = op1;
+else
+    op_ref = op2;
+end
+[Ezb, bzb] = local_exact_state_base_terms(x, cfg);
+H = local_base_energy(x, cfg);
+phi = local_base_phi(x, cfg);
+H_ref = local_base_energy(op_ref.x, cfg);
+nu = [ ...
+    -cfg.k_state_d*(x(1) - op_ref.x(1));
+    -cfg.k_state_q*(x(2) - op_ref.x(2));
+    -2*cfg.zeta_H*cfg.omega_H*phi - cfg.omega_H^2*(H - H_ref)];
+u = Ezb\(nu - bzb);
+dx = local_plant_rhs(x, u, cfg);
+end
+
+function sim = local_postprocess_exact_state_base(sim, op1, op2, cfg)
+t = sim.t;
+x = sim.x;
+n = numel(t);
+u = zeros(n, 3);
+z = zeros(n, 4);
+zref = zeros(n, 4);
+mnorm = zeros(n, 1);
+gamma_b = zeros(n, 1);
+cond_ezb = zeros(n, 1);
+qs = zeros(n, 1);
+for k = 1:n
+    if t(k) < cfg.t_step
+        op_ref = op1;
+    else
+        op_ref = op2;
+    end
+    xk = x(k, :).';
+    [Ezb, bzb] = local_exact_state_base_terms(xk, cfg);
+    H = local_base_energy(xk, cfg);
+    phi = local_base_phi(xk, cfg);
+    H_ref = local_base_energy(op_ref.x, cfg);
+    nu = [ ...
+        -cfg.k_state_d*(xk(1) - op_ref.x(1));
+        -cfg.k_state_q*(xk(2) - op_ref.x(2));
+        -2*cfg.zeta_H*cfg.omega_H*phi - cfg.omega_H^2*(H - H_ref)];
+    uk = Ezb\(nu - bzb);
+    u(k, :) = uk.';
+    z(k, :) = [xk(1), xk(2), H, phi];
+    zref(k, :) = [op_ref.x(1), op_ref.x(2), H_ref, 0];
+    mnorm(k) = sqrt(2/3)*hypot(uk(1), uk(2));
+    gamma_b(k) = local_gamma_b(xk(4), cfg);
+    cond_ezb(k) = cond(Ezb);
+    qs(k) = cfg.Vsq*xk(1) - cfg.Vsd*xk(2);
+end
+sim.u = u;
+sim.z = z;
+sim.zref = zref;
+sim.err_z = z - zref;
+sim.mnorm = mnorm;
+sim.gamma_b = gamma_b;
+sim.cond_ezb = cond_ezb;
+sim.qs = qs;
+end
+
+function summary = local_exact_state_summary_table(sim, cfg)
+tail_idx = sim.t >= (cfg.t_end - cfg.tail_s);
+after_idx = sim.t >= cfg.t_step;
+summary = table();
+summary.simulation_ok = sim.simulation_ok;
+summary.max_mnorm_fis = max(sim.mnorm);
+summary.mnorm_limit_third_harmonic = cfg.m_fis_max;
+summary.within_modulation = max(sim.mnorm) <= cfg.m_fis_max;
+summary.min_mb = min(sim.u(:, 3));
+summary.max_mb = max(sim.u(:, 3));
+summary.within_boost = summary.min_mb >= 0 && summary.max_mb <= 1;
+summary.min_abs_gamma_b = min(abs(sim.gamma_b));
+summary.max_cond_Ezb = max(sim.cond_ezb);
+summary.max_abs_H_error_after_step = max(abs(sim.err_z(after_idx, 3)));
+summary.tail_abs_H_error = max(abs(sim.err_z(tail_idx, 3)));
+summary.tail_phi_abs = max(abs(sim.z(tail_idx, 4)));
+summary.tail_qs_mean_kvar = mean(sim.qs(tail_idx))/1e3;
+summary.certified_average = summary.simulation_ok && ...
+    summary.within_modulation && summary.within_boost && ...
+    summary.min_abs_gamma_b > 1e-6;
+end
+
+function [Ezb, bzb] = local_exact_state_base_terms(x, cfg)
+isd = x(1);
+isq = x(2);
+vdc = x(3);
+Lf_id = cfg.ws*isq - (cfg.Rs/cfg.Ls)*isd - cfg.Vsd/cfg.Ls;
+Lf_iq = -cfg.ws*isd - (cfg.Rs/cfg.Ls)*isq - cfg.Vsq/cfg.Ls;
+ad = -vdc*(cfg.Vsd + 2*cfg.Rs*isd)/(2*cfg.Ls) + ...
+    vdc*isd/(cfg.Cdc*cfg.Rdc);
+aq = -vdc*(cfg.Vsq + 2*cfg.Rs*isq)/(2*cfg.Ls) + ...
+    vdc*isq/(cfg.Cdc*cfg.Rdc);
+ab = vdc*local_gamma_b(x(4), cfg);
+Ezb = [vdc/(2*cfg.Ls), 0, 0;
+    0, vdc/(2*cfg.Ls), 0;
+    ad, aq, ab];
+bzb = [Lf_id; Lf_iq; local_base_lf2_energy(x, cfg)];
+end
+
+function H = local_base_energy(x, cfg)
+H = 0.5*cfg.Ls*(x(1)^2 + x(2)^2) + ...
+    0.5*cfg.Cdc*x(3)^2 + 0.5*cfg.Ldc*x(4)^2;
+end
+
+function phi = local_base_phi(x, cfg)
+is = x(1:2);
+vs = [cfg.Vsd; cfg.Vsq];
+phi = x(4)*local_pv_voltage(x(4), cfg) - vs.'*is - ...
+    cfg.Rs*(x(1)^2 + x(2)^2) - x(3)^2/cfg.Rdc;
+end
+
+function val = local_base_lf2_energy(x, cfg)
+isd = x(1);
+isq = x(2);
+vdc = x(3);
+ipv = x(4);
+f = local_plant_rhs(x, [0; 0; 0], cfg);
+grad_phi = [ ...
+    -cfg.Vsd - 2*cfg.Rs*isd;
+    -cfg.Vsq - 2*cfg.Rs*isq;
+    -2*vdc/cfg.Rdc;
+    local_pv_power_derivative(ipv, cfg)];
+val = grad_phi.'*f;
+end
+
+function gamma = local_gamma_b(ipv, cfg)
+gamma = 2*ipv/(cfg.Cdc*cfg.Rdc) + ...
+    local_pv_power_derivative(ipv, cfg)/cfg.Ldc;
+end
+
+function det_val = local_det_base_transform(x, cfg)
+det_val = x(3)*(cfg.Cdc*local_pv_power_derivative(x(4), cfg) + ...
+    2*cfg.Ldc*x(4)/cfg.Rdc);
+end
+
+function E = local_exact_state_lcl_decoupling(x, cfg)
+vdc = x(7);
+ipv = x(8);
+k_lcl = vdc/(2*cfg.Lf*cfg.Cf*cfg.Lg);
+ard = vdc*x(1)*(1/(cfg.Cdc*cfg.Rdc) - cfg.Rf/cfg.Lf);
+arq = vdc*x(2)*(1/(cfg.Cdc*cfg.Rdc) - cfg.Rf/cfg.Lf);
+ab = vdc*local_gamma_b(ipv, cfg);
+E = [k_lcl, 0, 0;
+    0, k_lcl, 0;
+    ard, arq, ab];
+end
+
+function J = local_lcl_transform_jacobian(x, cfg)
+eps0 = 1e-6;
+z0 = local_lcl_transform(x, cfg);
+J = zeros(numel(z0), numel(x));
+for k = 1:numel(x)
+    h = eps0*max(1, abs(x(k)));
+    xp = x;
+    xm = x;
+    xp(k) = xp(k) + h;
+    xm(k) = xm(k) - h;
+    J(:, k) = (local_lcl_transform(xp, cfg) - ...
+        local_lcl_transform(xm, cfg))/(2*h);
+end
+end
+
+function z = local_lcl_transform(x, cfg)
+[Lf_igd, Lf_igq, Lf2_igd, Lf2_igq] = local_lcl_grid_derivatives(x, cfg);
+z = [x(5); Lf_igd; Lf2_igd; x(6); Lf_igq; Lf2_igq; ...
+    local_lcl_energy(x, cfg); local_lcl_phi(x, cfg)];
+end
+
+function [Lf_igd, Lf_igq, Lf2_igd, Lf2_igq] = local_lcl_grid_derivatives(x, cfg)
+f = local_lcl_drift_rhs(x, cfg);
+Lf_igd = f(5);
+Lf_igq = f(6);
+Lf2_igd = (f(3) - cfg.Rg*f(5) + cfg.Lg*cfg.ws*f(6))/cfg.Lg;
+Lf2_igq = (f(4) - cfg.Rg*f(6) - cfg.Lg*cfg.ws*f(5))/cfg.Lg;
+end
+
+function f = local_lcl_drift_rhs(x, cfg)
+ird = x(1);
+irq = x(2);
+vpccd = x(3);
+vpccq = x(4);
+igd = x(5);
+igq = x(6);
+vdc = x(7);
+ipv = x(8);
+vpv = local_pv_voltage(ipv, cfg);
+f = zeros(8, 1);
+f(1) = (-vpccd - cfg.Rf*ird + cfg.Lf*cfg.ws*irq)/cfg.Lf;
+f(2) = (-vpccq - cfg.Rf*irq - cfg.Lf*cfg.ws*ird)/cfg.Lf;
+f(3) = (ird - igd)/cfg.Cf + cfg.ws*vpccq;
+f(4) = (irq - igq)/cfg.Cf - cfg.ws*vpccd;
+f(5) = (vpccd - cfg.Vsd - cfg.Rg*igd + cfg.Lg*cfg.ws*igq)/cfg.Lg;
+f(6) = (vpccq - cfg.Vsq - cfg.Rg*igq - cfg.Lg*cfg.ws*igd)/cfg.Lg;
+f(7) = (ipv - vdc/cfg.Rdc)/cfg.Cdc;
+f(8) = (vpv - vdc)/cfg.Ldc;
+end
+
+function H = local_lcl_energy(x, cfg)
+H = 0.5*cfg.Lf*(x(1)^2 + x(2)^2) + ...
+    0.5*cfg.Cf*(x(3)^2 + x(4)^2) + ...
+    0.5*cfg.Lg*(x(5)^2 + x(6)^2) + ...
+    0.5*cfg.Cdc*x(7)^2 + 0.5*cfg.Ldc*x(8)^2;
+end
+
+function phi = local_lcl_phi(x, cfg)
+ig = x(5:6);
+vs = [cfg.Vsd; cfg.Vsq];
+phi = x(8)*local_pv_voltage(x(8), cfg) - vs.'*ig - ...
+    cfg.Rf*(x(1)^2 + x(2)^2) - ...
+    cfg.Rg*(x(5)^2 + x(6)^2) - x(7)^2/cfg.Rdc;
+end
+
+function fig = local_plot_constructive_state_audit(constructive, cfg)
+c = local_palette();
+base = constructive.base_scan;
+lcl = constructive.lcl_points;
+fig = figure('Name','E11 auditoria constructiva estados', 'Color','w', ...
+    'Position',[80 80 1320 900]);
+tiledlayout(2, 2, 'Padding','compact', 'TileSpacing','compact');
+
+nexttile; hold on; box on;
+plot(base.qs_kvar, base.gamma_b, 'Color', c.blue, 'LineWidth', 1.3);
+yline(0, ':', 'Color', c.gray, 'LineWidth', 1.0);
+local_mark_qs_points(base, [-5 -2 2 5], 'gamma_b', c.orange);
+grid on;
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+ylabel('$\Gamma_b(i_{PV})$', 'Interpreter','latex');
+title('Condicion de difeomorfismo base', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+plot(base.qs_kvar, log10(base.cond_Ezb), 'Color', c.green, 'LineWidth', 1.3);
+local_mark_qs_points(base, [-5 -2 2 5], 'cond_Ezb', c.orange, true);
+grid on;
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+ylabel('$\log_{10}\kappa(E_{z,b})$', 'Interpreter','latex');
+title('Condicionamiento de $E_{z,b}$', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+plot(base.qs_kvar, base.mnorm_fis, 'Color', c.red, 'LineWidth', 1.2);
+yline(cfg.m_fis_max, '--', 'Color', c.gray, 'LineWidth', 1.0);
+grid on;
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+ylabel('$\sqrt{2/3}\Vert m_r^{dq}\Vert$', 'Interpreter','latex');
+title('Compuerta de modulacion del barrido', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+yyaxis left;
+plot(lcl.qs_kvar, lcl.rank_T_lcl, 'o-', 'Color', c.blue, ...
+    'LineWidth', 1.2, 'MarkerFaceColor', c.blue);
+ylabel('$\mathrm{rank}(\partial T_{LCL}/\partial x)$', ...
+    'Interpreter','latex');
+ylim([0 9]);
+yyaxis right;
+plot(lcl.qs_kvar, log10(lcl.cond_T_lcl), 's-', 'Color', c.orange, ...
+    'LineWidth', 1.2, 'MarkerFaceColor', c.orange);
+ylabel('$\log_{10}\kappa(\partial T_{LCL}/\partial x)$', ...
+    'Interpreter','latex');
+grid on;
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+title('Rango local del cambio de coordenadas LCL', 'Interpreter','latex');
+local_style_axes();
+
+sgtitle('Extension E11 - demostracion constructiva de linealizacion de estados', ...
+    'FontWeight','bold', 'Interpreter','latex');
+end
+
+function local_mark_qs_points(base, qs_points, field_name, marker_color, use_log)
+if nargin < 5
+    use_log = false;
+end
+for q = qs_points
+    [~, idx] = min(abs(base.qs_kvar - q));
+    val = base.(field_name)(idx);
+    if use_log
+        val = log10(val);
+    end
+    plot(base.qs_kvar(idx), val, 'o', 'Color', marker_color, ...
+        'MarkerFaceColor', marker_color, 'MarkerSize', 5);
+end
+end
+
+function fig = local_plot_exact_state_base(sim, summary, cfg)
+c = local_palette();
+fig = figure('Name','E11 estados exactos base', 'Color','w', ...
+    'Position',[90 90 1320 900]);
+tiledlayout(3, 2, 'Padding','compact', 'TileSpacing','compact');
+t_ms = 1e3*sim.t;
+
+nexttile; hold on; box on;
+plot(t_ms, sim.z(:, 1), 'Color', c.blue, 'LineWidth', 1.2);
+plot(t_ms, sim.zref(:, 1), '--', 'Color', c.gray, 'LineWidth', 1.0);
+plot(t_ms, sim.z(:, 2), 'Color', c.orange, 'LineWidth', 1.2);
+plot(t_ms, sim.zref(:, 2), '--', 'Color', c.gray, 'LineWidth', 1.0);
+xline(1e3*cfg.t_step, ':', 'Color', c.gray);
+grid on;
+xlabel('$t$ [ms]', 'Interpreter','latex');
+ylabel('$i_s^{dq}$ [A]', 'Interpreter','latex');
+title('Coordenadas $z_1,z_2$', 'Interpreter','latex');
+legend({'$i_s^d$','ref.','$i_s^q$','ref.'}, ...
+    'Interpreter','latex', 'Location','best');
+local_style_axes();
+
+nexttile; hold on; box on;
+plot(t_ms, sim.z(:, 3), 'Color', c.green, 'LineWidth', 1.2);
+plot(t_ms, sim.zref(:, 3), '--', 'Color', c.gray, 'LineWidth', 1.0);
+xline(1e3*cfg.t_step, ':', 'Color', c.gray);
+grid on;
+xlabel('$t$ [ms]', 'Interpreter','latex');
+ylabel('$H_b$ [J]', 'Interpreter','latex');
+title('Energia almacenada', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+plot(t_ms, sim.z(:, 4), 'Color', c.orange, 'LineWidth', 1.2);
+plot(t_ms, sim.zref(:, 4), '--', 'Color', c.gray, 'LineWidth', 1.0);
+xline(1e3*cfg.t_step, ':', 'Color', c.gray);
+grid on;
+xlabel('$t$ [ms]', 'Interpreter','latex');
+ylabel('$\phi_b=L_fH_b$ [W]', 'Interpreter','latex');
+title('Derivada de energia', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+plot(t_ms, sim.u(:, 1), 'Color', c.blue, 'LineWidth', 1.0);
+plot(t_ms, sim.u(:, 2), 'Color', c.orange, 'LineWidth', 1.0);
+plot(t_ms, sim.u(:, 3), 'Color', c.green, 'LineWidth', 1.0);
+xline(1e3*cfg.t_step, ':', 'Color', c.gray);
+grid on;
+xlabel('$t$ [ms]', 'Interpreter','latex');
+ylabel('$u=[m_r^d,m_r^q,m_b]$', 'Interpreter','latex');
+title('Entrada linealizante', 'Interpreter','latex');
+legend({'$m_r^d$','$m_r^q$','$m_b$'}, ...
+    'Interpreter','latex', 'Location','best');
+local_style_axes();
+
+nexttile; hold on; box on;
+plot(t_ms, sim.mnorm, 'Color', c.red, 'LineWidth', 1.2);
+yline(cfg.m_fis_max, '--', 'Color', c.gray, 'LineWidth', 1.0);
+xline(1e3*cfg.t_step, ':', 'Color', c.gray);
+grid on;
+xlabel('$t$ [ms]', 'Interpreter','latex');
+ylabel('$\sqrt{2/3}\Vert m_r^{dq}\Vert$', 'Interpreter','latex');
+title('Uso de modulacion', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+yyaxis left;
+plot(t_ms, abs(sim.gamma_b), 'Color', c.blue, 'LineWidth', 1.1);
+ylabel('$|\Gamma_b|$', 'Interpreter','latex');
+yyaxis right;
+plot(t_ms, sim.cond_ezb, 'Color', c.orange, 'LineWidth', 1.1);
+ylabel('$\kappa(E_{z,b})$', 'Interpreter','latex');
+xline(1e3*cfg.t_step, ':', 'Color', c.gray);
+grid on;
+xlabel('$t$ [ms]', 'Interpreter','latex');
+title('Condicion numerica de la ley exacta', 'Interpreter','latex');
+text(0.03, 0.88, sprintf('cert. = %d, max $|m|$ = %.3f', ...
+    summary.certified_average, summary.max_mnorm_fis), ...
+    'Units','normalized', 'Interpreter','latex', 'FontSize',9);
+local_style_axes();
+
+sgtitle('Extension E11 - simulacion promedio con coordenadas exactas de estado', ...
+    'FontWeight','bold', 'Interpreter','latex');
+end
+
+function fig = local_plot_exact_state_lcl_constructive(constructive, cfg)
+c = local_palette();
+lcl = constructive.lcl_points;
+fig = figure('Name','E11 estados exactos LCL', 'Color','w', ...
+    'Position',[100 100 1320 900]);
+tiledlayout(3, 2, 'Padding','compact', 'TileSpacing','compact');
+
+nexttile; hold on; box on;
+plot(lcl.qs_kvar, lcl.ig_d_a, 'o-', 'Color', c.blue, ...
+    'LineWidth', 1.2, 'MarkerFaceColor', c.blue);
+plot(lcl.qs_kvar, lcl.ig_q_a, 's-', 'Color', c.orange, ...
+    'LineWidth', 1.2, 'MarkerFaceColor', c.orange);
+grid on;
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+ylabel('$i_g^{dq}$ [A]', 'Interpreter','latex');
+title('Corriente de red usada por $T_{LCL}$', 'Interpreter','latex');
+legend({'$i_g^d$','$i_g^q$'}, 'Interpreter','latex', 'Location','best');
+local_style_axes();
+
+nexttile; hold on; box on;
+plot(lcl.qs_kvar, lcl.H_lcl_j, 'o-', 'Color', c.green, ...
+    'LineWidth', 1.2, 'MarkerFaceColor', c.green);
+grid on;
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+ylabel('$H_{LCL}$ [J]', 'Interpreter','latex');
+title('Energia total LCL', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+plot(lcl.qs_kvar, lcl.mnorm_fis, 'o-', 'Color', c.red, ...
+    'LineWidth', 1.2, 'MarkerFaceColor', c.red);
+yline(cfg.m_fis_max, '--', 'Color', c.gray, 'LineWidth', 1.0);
+grid on;
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+ylabel('$\sqrt{2/3}\Vert m_r^{dq}\Vert$', 'Interpreter','latex');
+title('Uso de modulacion en puntos LCL', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+yyaxis left;
+plot(lcl.qs_kvar, lcl.vdc_v, 'o-', 'Color', c.green, ...
+    'LineWidth', 1.2, 'MarkerFaceColor', c.green);
+ylabel('$v_{dc}$ [V]', 'Interpreter','latex');
+yyaxis right;
+plot(lcl.qs_kvar, lcl.ipv_a, 's-', 'Color', c.orange, ...
+    'LineWidth', 1.2, 'MarkerFaceColor', c.orange);
+ylabel('$i_{PV}$ [A]', 'Interpreter','latex');
+grid on;
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+title('Rama DC y FV', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+plot(lcl.qs_kvar, abs(lcl.gamma_b), 'o-', 'Color', c.blue, ...
+    'LineWidth', 1.2, 'MarkerFaceColor', c.blue);
+grid on;
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+ylabel('$|\Gamma_b|$', 'Interpreter','latex');
+title('Condicion energetica', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+yyaxis left;
+plot(lcl.qs_kvar, lcl.rank_T_lcl, 'o-', 'Color', c.blue, ...
+    'LineWidth', 1.2, 'MarkerFaceColor', c.blue);
+ylabel('$\mathrm{rank}(\partial T_{LCL}/\partial x)$', ...
+    'Interpreter','latex');
+ylim([0 9]);
+yyaxis right;
+plot(lcl.qs_kvar, log10(lcl.cond_Ez_lcl), 's-', 'Color', c.orange, ...
+    'LineWidth', 1.2, 'MarkerFaceColor', c.orange);
+ylabel('$\log_{10}\kappa(E_{z,LCL})$', 'Interpreter','latex');
+grid on;
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+title('Rango y condicionamiento LCL', 'Interpreter','latex');
+local_style_axes();
+
+sgtitle('Extension E11 - caso LCL promedio para linealizacion exacta de estados', ...
+    'FontWeight','bold', 'Interpreter','latex');
 end
 
 function fig = local_plot_e11(op1, op2, sim, summary, cfg)
