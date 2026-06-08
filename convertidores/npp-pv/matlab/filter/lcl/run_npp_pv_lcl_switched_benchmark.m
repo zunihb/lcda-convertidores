@@ -262,7 +262,7 @@ end
 
 function fig = local_plot_switched_one_phase(traces, ops, cfg)
 c = local_palette();
-fig = figure('Name','E4 LCL conmutado fase a', 'Color','w', ...
+fig = figure('Name','LCL conmutado fase a', 'Color','w', ...
     'Position',[80 60 1180 900]);
 tiledlayout(4, 2, 'Padding','compact', 'TileSpacing','compact');
 for idx_op = 1:numel(ops)
@@ -303,7 +303,7 @@ for idx_op = 1:numel(ops)
     legend({'$i_{dcp}$','$i_{dcn}$','$|q_s|$'}, 'Interpreter','latex', ...
         'Location','southoutside', 'NumColumns',3);
 end
-sgtitle('Extension E4 - LCL conmutado: red, convertidor y PCC', ...
+sgtitle('NPP FV con LCL conmutado: red, convertidor y PCC', ...
     'FontWeight','bold');
 end
 
@@ -312,51 +312,92 @@ c = local_palette();
 idx = tr.t >= tr.t(end) - cfg.zoom_s;
 t_rel = tr.t(idx) - tr.t(find(idx, 1, 'first'));
 fig = figure('Name',"LCL switched " + op.label, 'Color','w', ...
-    'Position',[70 70 1120 920]);
-tiledlayout(5,1,'Padding','compact','TileSpacing','compact');
+    'Position',[70 40 1220 980]);
+tiledlayout(4,2,'Padding','compact','TileSpacing','compact');
 
 nexttile; hold on; grid on; box on;
-plot(t_rel, tr.iga(idx), 'Color', c.current, 'LineWidth',0.9);
-plot(t_rel, tr.igb(idx), 'Color', c.current_dark, 'LineWidth',0.9);
-plot(t_rel, tr.igc(idx), 'Color', c.current_light, 'LineWidth',0.9);
-ylabel('i_g [A]');
-title('Corrientes de red');
-legend('a','b','c','Location','northeast','NumColumns',3);
-
-nexttile; hold on; grid on; box on;
-plot(t_rel, tr.ira(idx), 'Color', c.current, 'LineWidth',0.9);
-plot(t_rel, tr.irb(idx), 'Color', c.current_dark, 'LineWidth',0.9);
-plot(t_rel, tr.irc(idx), 'Color', c.current_light, 'LineWidth',0.9);
-ylabel('i_r [A]');
-title('Corrientes del convertidor');
-legend('a','b','c','Location','northeast','NumColumns',3);
-
-nexttile; hold on; grid on; box on;
+yyaxis left;
 plot(t_rel, tr.vpcca(idx), 'Color', c.voltage, 'LineWidth',0.9);
-plot(t_rel, tr.vpccb(idx), 'Color', c.voltage_dark, 'LineWidth',0.9);
-plot(t_rel, tr.vpccc(idx), 'Color', c.voltage_light, 'LineWidth',0.9);
-ylabel('v_{pcc} [V]');
-title('Tension PCC');
-legend('a','b','c','Location','northeast','NumColumns',3);
+ylabel('$v_{pcc}^a$ [V]', 'Interpreter','latex');
+yyaxis right;
+plot(t_rel, tr.iga(idx), 'Color', c.current, 'LineWidth',0.9);
+ylabel('$i_g^a$ [A]', 'Interpreter','latex');
+title('Fase a: tension PCC y corriente de red');
+legend({'$v_{pcc}^a$','$i_g^a$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',2);
 
 nexttile; hold on; grid on; box on;
 plot(t_rel, tr.ma(idx), 'Color', c.modulation, 'LineWidth',1.0);
 plot(t_rel, tr.mb_mod(idx), 'Color', c.modulation_light, 'LineWidth',1.0);
 plot(t_rel, tr.mc(idx), 'Color', c.modulation_dark, 'LineWidth',1.0);
-stairs(t_rel, tr.s_a(idx), 'Color', [0.1 0.1 0.1], 'LineWidth',0.75);
-ylabel('m / s_a');
-title('Moduladoras con 3er armonico y estado NPP');
-legend('m_a','m_b','m_c','s_a','Location','northeast','NumColumns',4);
+ylabel('$m_{abc}$', 'Interpreter','latex');
+ylim([-1.15 1.15]);
+title('Moduladoras con tercer armonico');
+legend({'$m_a$','$m_b$','$m_c$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',3);
 
 nexttile; hold on; grid on; box on;
-plot(t_rel, tr.vdc(idx), 'Color', c.voltage_dark, 'LineWidth',1.0);
-yyaxis right;
-plot(t_rel, tr.qs(idx)/1e3, 'Color', c.power, 'LineWidth',0.9);
-ylabel('q_s [kVAr]');
 yyaxis left;
-ylabel('v_{dc} [V]');
-title('Enlace DC y potencia reactiva');
+plot(t_rel, tr.iga(idx), 'Color', c.current, 'LineWidth',0.9);
+plot(t_rel, tr.ira(idx), 'Color', c.current_dark, 'LineWidth',0.9);
+ylabel('$i^a$ [A]', 'Interpreter','latex');
+yyaxis right;
+plot(t_rel, tr.vpcca(idx), 'Color', c.voltage, 'LineWidth',0.9);
+ylabel('$v_{pcc}^a$ [V]', 'Interpreter','latex');
+title('Separacion LCL en fase a');
+legend({'$i_g^a$','$i_r^a$','$v_{pcc}^a$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',3);
+
+nexttile; hold on; grid on; box on;
+stairs(t_rel, tr.s_a(idx), 'Color', [0.1 0.1 0.1], 'LineWidth',0.75);
+stairs(t_rel, tr.s_b(idx), 'Color', c.modulation, 'LineWidth',0.75);
+stairs(t_rel, tr.s_c(idx), 'Color', c.modulation_dark, 'LineWidth',0.75);
+ylabel('$s_{abc}$', 'Interpreter','latex');
+ylim([-1.2 1.2]);
+title('Estados NPP');
+legend({'$s_a$','$s_b$','$s_c$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',3);
+
+nexttile; hold on; grid on; box on;
+plot(t_rel, tr.iga(idx), 'Color', c.current, 'LineWidth',0.9);
+plot(t_rel, tr.igb(idx), 'Color', c.current_dark, 'LineWidth',0.9);
+plot(t_rel, tr.igc(idx), 'Color', c.current_light, 'LineWidth',0.9);
+ylabel('$i_g^{abc}$ [A]', 'Interpreter','latex');
+title('Corrientes de red balanceadas');
+legend({'a','b','c'}, 'Location','northeast', 'NumColumns',3);
+
+nexttile; hold on; grid on; box on;
+plot(t_rel, tr.idcp(idx), 'Color', c.current, 'LineWidth',0.85);
+plot(t_rel, tr.idcn(idx), 'Color', c.modulation, 'LineWidth',0.85);
+ylabel('[A]');
+title('Corrientes DC del inversor');
+legend({'$i_{dcp}$','$i_{dcn}$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',2);
+
+nexttile; hold on; grid on; box on;
+yyaxis left;
+plot(t_rel, tr.ps(idx), 'Color', c.power, 'LineWidth',0.85);
+plot(t_rel, tr.p_pv(idx), 'Color', c.power_secondary, 'LineWidth',0.85);
+ylabel('[W]');
+yyaxis right;
+plot(t_rel, tr.qs(idx)/1e3, 'Color', c.power, 'LineWidth',0.85);
+ylabel('$q_s$ [kVAr]', 'Interpreter','latex');
+title('Potencias instantaneas');
 xlabel('Tiempo relativo [s]');
+legend({'$p_s$','$p_{PV}$','$q_s$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',3);
+
+nexttile; hold on; grid on; box on;
+yyaxis left;
+plot(t_rel, tr.vdc(idx), 'Color', c.voltage_dark, 'LineWidth',1.0);
+ylabel('$v_{dc}$ [V]', 'Interpreter','latex');
+yyaxis right;
+plot(t_rel, tr.iD(idx), 'Color', c.current, 'LineWidth',0.85);
+ylabel('$i_D$ [A]', 'Interpreter','latex');
+title('Enlace DC y rama FV-boost');
+xlabel('Tiempo relativo [s]');
+legend({'$v_{dc}$','$i_D$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',2);
 
 sgtitle("NPP FV con LCL conmutado - " + op.label, 'FontWeight','bold');
 local_export(fig, fullfile(fig_dir, op.file_slug + ".png"));
@@ -452,6 +493,7 @@ c.voltage = [0.35 0.75 0.25];
 c.voltage_dark = [0.20 0.55 0.15];
 c.voltage_light = [0.55 0.85 0.32];
 c.power = [0.95 0.45 0.10];
+c.power_secondary = [0.93 0.69 0.13];
 c.modulation = [0.00 0.45 0.95];
 c.modulation_light = [0.20 0.60 0.95];
 c.modulation_dark = [0.00 0.25 0.70];
