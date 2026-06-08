@@ -880,6 +880,44 @@ numéricamente el modelo promedio, construye
 \(q_s=5\to2\,\mathrm{kVAr}\) capacitivo y
 \(q_s=-5\to-2\,\mathrm{kVAr}\) inductivo.
 
+El estado aumentado que se integra en esta prueba no es el reducido del
+convertidor base, sino el estado LCL más tres integradores de salida:
+
+\begin{equation}
+  \azul{\vect{z}_{LCL}}=
+  \begin{bmatrix}
+    \Delta\azul{\vect{x}_{LCL}}\\
+    \Delta\azul{\vect{y}_{r,LCL}}
+  \end{bmatrix},
+  \qquad
+  \Delta\azul{\vect{x}_{LCL}}\in\mathbb{R}^{8},
+  \quad
+  \Delta\azul{\vect{y}_{r,LCL}}\in\mathbb{R}^{3}.
+\end{equation}
+
+Con \(\Delta\azul{\vect{u}}=\naranja{\mat{K}_{d,LCL}}
+\Delta\azul{\vect{y}_{r,LCL}}\), la matriz de cierre usada para estimar
+\(\naranja{k_{cr}}\) es
+
+\begin{equation}
+  \dot{\azul{\vect{z}}}_{LCL}=
+  \underbrace{
+  \begin{bmatrix}
+    \cyan{\mat{A}_{LCL}} &
+    \cyan{\mat{B}_{LCL}}\naranja{\mat{K}_{d,LCL}}\\
+    -\naranja{k_c}\cyan{\mat{C}_{LCL}} &
+    -\naranja{k_c}\cyan{\mat{D}_{LCL}}\naranja{\mat{K}_{d,LCL}}
+  \end{bmatrix}}_{\cyan{\mat{A}_{aug,LCL}}}
+  \azul{\vect{z}}_{LCL}.
+\end{equation}
+
+En el LCL de este manual \(\cyan{\mat{D}_{LCL}}=\gris{\mat{0}}\), por lo que
+el bloque inferior derecho se anula. La inicialización se hace con
+\(\azul{\vect{y}_{r,LCL}}(0)=
+\naranja{\mat{K}_{d,LCL}}^{-1}\azul{\vect{m}_1}\), de modo que el control parte
+en el equilibrio y el salto observado corresponde al cambio de referencia, no
+a una mala condición inicial.
+
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.98\textwidth]{lcl_decoupler_cap_ind_evidence.png}
@@ -1823,6 +1861,65 @@ y el sistema aumentado:
 \Delta\azul{\vect{y}}_r
 \end{bmatrix}.
 \end{equation}
+
+\paragraph{Sistema aumentado LCL.}
+Para el filtro LCL se usa exactamente la misma estructura, pero reemplazando la
+planta reducida por el modelo extendido de E5. En ese caso:
+
+\begin{equation}
+  \cyan{\mat{H}_{0,LCL}}
+  =
+  -\cyan{\mat{C}_{LCL}}\cyan{\mat{A}_{LCL}}^{-1}
+  \cyan{\mat{B}_{LCL}}+\cyan{\mat{D}_{LCL}},
+  \qquad
+  \naranja{\mat{K}_{d,LCL}}=\cyan{\mat{H}_{0,LCL}}^{-1}.
+\end{equation}
+
+El estado aumentado LCL queda
+
+\begin{equation}
+  \azul{\vect{z}_{LCL}}=
+  \begin{bmatrix}
+    \Delta\azul{\vect{x}_{LCL}}\\
+    \Delta\azul{\vect{y}_{r,LCL}}
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    \Delta\rojo{i_r^d}\\
+    \Delta\rojo{i_r^q}\\
+    \Delta\verde{v_{pcc}^d}\\
+    \Delta\verde{v_{pcc}^q}\\
+    \Delta\rojo{i_g^d}\\
+    \Delta\rojo{i_g^q}\\
+    \Delta\verde{v_{dc}}\\
+    \Delta\rojo{i_{PV}}\\
+    \Delta\azul{y_{r}^{d}}\\
+    \Delta\azul{y_{r}^{q}}\\
+    \Delta\azul{y_{r}^{PV}}
+  \end{bmatrix}.
+\end{equation}
+
+Por tanto, el cierre lineal usado para polos, \(\naranja{k_{cr}}\) y prueba de
+Lyapunov es
+
+\begin{equation}
+  \cyan{\mat{A}_{aug,LCL}}=
+  \begin{bmatrix}
+    \cyan{\mat{A}_{LCL}} &
+    \cyan{\mat{B}_{LCL}}\naranja{\mat{K}_{d,LCL}}\\
+    -\naranja{k_c}\cyan{\mat{C}_{LCL}} &
+    -\naranja{k_c}\cyan{\mat{D}_{LCL}}\naranja{\mat{K}_{d,LCL}}
+  \end{bmatrix}.
+  \label{eq:a-aug-lcl}
+\end{equation}
+
+Como las salidas elegidas son
+\(\azul{\vect{y}_{LCL}}=[\rojo{i_g^d}\ \rojo{i_g^q}\ \rojo{i_{PV}}]^T\), este
+aumentado controla la corriente de red y la corriente FV, mientras
+\(\rojo{\vect{i}_r}\) y \(\verde{\vect{v}_{pcc}}\) quedan como estados internos
+del filtro. Esa distinción es importante: el desacoplador actúa sobre las
+salidas de red, pero la estabilidad debe certificarse sobre los once estados
+del sistema aumentado.
 
 La advertencia central es que \(\naranja{\mat{K}_d}\) desacopla en baja
 frecuencia, pero no elimina acoplamientos dinámicos. Por eso las figuras de
