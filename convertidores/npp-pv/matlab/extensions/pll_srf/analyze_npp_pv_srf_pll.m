@@ -1,5 +1,5 @@
 %% ANALYZE_NPP_PV_SRF_PLL
-% Extension E12: SRF-PLL nominal sobre tension de red y tension PCC.
+% SRF-PLL nominal sobre tension de red y tension PCC.
 %
 % Flujo de lectura:
 %   1) Calcula el punto LCL promedio q_s = 5 kVAr capacitivo.
@@ -37,7 +37,7 @@ writetable(route_summary, fullfile(selected_csv_dir, ...
 fig = local_plot_e12(sims, cases, op, cfg);
 local_save_selected(fig, fig_dir, selected_fig_dir, 'srf_pll_e12.png');
 
-fprintf('Extension E12 generada en:\n  %s\n', fig_dir);
+fprintf('SRF-PLL nominal generado en:\n  %s\n', fig_dir);
 disp(summary);
 
 function cfg = local_default_config()
@@ -380,7 +380,7 @@ ylabel('$v_a$ medido [V]', 'Interpreter','latex');
 title('Ventana final de tension medida', 'Interpreter','latex');
 local_style_axes();
 
-sgtitle(sprintf(['Extension E12 - SRF--PLL nominal balanceado, ', ...
+sgtitle(sprintf(['SRF--PLL nominal balanceado, ', ...
     'q_s = %.1f kVAr, fase PCC = %.2f deg'], ...
     op.Qs/1e3, atan2(op.Vpccq, op.Vpccd)*180/pi), ...
     'FontWeight','bold');

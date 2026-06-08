@@ -55,7 +55,7 @@ matlab/
     linearization_stability/    Extension E5: polos y estabilidad local.
     modulation_strategy/        Extension E3: tercer armonico vs minmax.
     pll_catalog/                PLLs acoplables por contrato pll_out.
-    pll_srf/                    Extension E12: SRF-PLL nominal red/PCC.
+    pll_srf/                    SRF-PLL nominal red/PCC.
     state_observer/             Extension E8: estados, integrador y observador.
     mpc/                        Extension futura: control predictivo anclable.
     pll_supervisor/             Contrato para PLLs futuros y supervisor abc.
@@ -123,7 +123,7 @@ analyze_npp_pv_dc_link_balance
 ```
 
 La extension evalua \(q_s=5\) kVAr capacitivo e inductivo, muestra solo la
-fase `a` por tratarse de un caso balanceado, y exporta compuertas de
+fase `a` por tratarse de un caso balanceado, y exporta banderas de
 estacionariedad para \(v_{dc}\), \(i_s^a\) y \(\delta v_{dc}\). En el caso
 conmutado actual el nucleo queda estacionario en \(v_{dc}\) y corriente de
 fase, mientras que \(\delta v_{dc}\) evidencia una deriva lenta que se deja
@@ -274,7 +274,7 @@ criterio de modulacion se revisa con la norma compatible con inyeccion de
 tercer armonico. Es una prueba local promedio; el conmutado y las saturaciones
 quedan como gate posterior.
 
-## Extension E12: SRF-PLL nominal
+## SRF-PLL nominal
 
 Para comparar medicion de tension de red, tension PCC, PCC con rizado y filtro
 de medicion:
@@ -390,7 +390,7 @@ nominal debe marcar `stationary_core = true`. Para casos balanceados se acepta
 mostrar solo fase `a` si el CSV confirma estacionariedad y el texto declara que
 la simulacion es nominal.
 
-Si esta compuerta falla, no se debe usar el modelo para concluir sobre control
+Si este criterio falla, no se debe usar el modelo para concluir sobre control
 con desacoplador, MPC, PLLs, filtros o corrientes desbalanceadas.
 
 ## Figuras recomendadas
@@ -456,7 +456,7 @@ conmutado.
 
 `base_compact_last20ms.png` es la figura principal del conmutado: en una sola
 ventana muestra moduladoras, estados NPP, corrientes AC, corrientes de rama DC,
-rama FV-boost y potencias instantaneas. Es la compuerta visual para confirmar
+rama FV-boost y potencias instantaneas. Es la validacion visual para confirmar
 que el caso nominal esta en regimen y que las senales pulsantes tienen sentido
 fisico.
 

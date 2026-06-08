@@ -139,11 +139,11 @@ corresponda, respaldado por una simulacion o una figura regenerada.
 
 ## 10. Ruta sin LCL - SRF-PLL nominal
 
-- [ ] Ubicar aqui solo PLL sobre red ideal/base.
-- [ ] Mantener error como `referencia - estimado`.
-- [ ] Mantener `T_s,PLL = 20 us` para PLL discreto cuando aplique.
-- [ ] No declarar desempeno ante desbalance, CIGRE, armonicos o eventos.
-- [ ] Agregar conclusion en parrafo: que entrega el PLL y que no valida.
+- [x] Ubicar aqui solo PLL sobre red ideal/base.
+- [x] Mantener error como `referencia - estimado`.
+- [x] Mantener `T_s,PLL = 20 us` para PLL discreto cuando aplique.
+- [x] No declarar desempeno ante desbalance, CIGRE, armonicos o eventos.
+- [x] Agregar conclusion en parrafo: que entrega el PLL y que no valida.
 
 ## 11. Ruta con LCL - modelo y signos
 
@@ -195,12 +195,12 @@ corresponda, respaldado por una simulacion o una figura regenerada.
 
 ## 15. Ruta con LCL - SRF-PLL en PCC
 
-- [ ] Separar este capitulo del PLL base.
-- [ ] Comparar medicion en red ideal, PCC directo y PCC filtrado si hay datos.
-- [ ] Reportar error de fase y frecuencia con convencion referencia-estimado.
-- [ ] Explicar sensibilidad del PLL al rizado de PCC.
-- [ ] No incluir desbalance, CIGRE ni red no ideal como resultados cerrados.
-- [ ] Agregar conclusion en parrafo.
+- [x] Separar este capitulo del PLL base.
+- [x] Comparar medicion en red ideal, PCC directo y PCC filtrado si hay datos.
+- [x] Reportar error de fase y frecuencia con convencion referencia-estimado.
+- [x] Explicar sensibilidad del PLL al rizado de PCC.
+- [x] No incluir desbalance, CIGRE ni red no ideal como resultados cerrados.
+- [x] Agregar conclusion en parrafo.
 
 ## 16. Simulaciones nuevas o por verificar
 
