@@ -2110,8 +2110,19 @@ estacionariedad de \(\rojo{\vect{i}_g}\), \(\rojo{\vect{i}_r}\),
 
 \chapter{E8: Control de estados y observadores}
 
-Esta extensión queda como puente natural desde Control Multivariable. Primero
-se verifican controlabilidad y observabilidad:
+Esta extensión se separa en dos rutas para conservar la misma lógica usada en
+el resto del manual. La ruta sin LCL valida primero el modelo promedio base con
+control de estados, integradores y observador. La ruta con LCL repite la
+auditoría sobre el estado eléctrico ampliado, pero no fuerza una
+realimentación total si esta no aporta una trayectoria físicamente admisible.
+En ambos casos la lectura se hace solo dentro de \(\morado{\Omega_{ctrl}}\):
+si durante el transitorio se exige
+\(\|\azul{\vect{m}}\|_{fis}>2/\sqrt{3}\), el resultado no queda certificado
+aunque el modelo lineal cierre polos en el semiplano izquierdo.
+
+\section{Marco común}
+
+Primero se verifican controlabilidad y observabilidad:
 
 \begin{equation}
   \morado{\mathcal C}=
@@ -2195,11 +2206,18 @@ el modelo:
   \end{bmatrix}.
 \end{equation}
 
-Este aumento es relevante para el LCL, donde pueden medirse
-\(\rojo{\vect{i}_g}\), \(\verde{\vect{v}_{pcc}}\) y \(\verde{v_{dc}}\), pero
-no siempre \(\rojo{\vect{i}_r}\) o \(\rojo{i_{PV}}\) con la misma calidad.
+\section{Ruta sin LCL}
 
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución de la extensión E8.}]
+En la ruta base se usa
+\(\azul{\vect{x}}=[i_s^d\ i_s^q\ v_{dc}\ i_{PV}]^T\),
+\(\azul{\vect{u}}=[m_r^d\ m_r^q\ m_b]^T\) y
+\(\azul{\vect{y}}=[i_s^d\ i_s^q\ i_{PV}]^T\). Esta ruta sí aplica
+realimentación de estados con integrador y observador sobre el modelo promedio
+base. La simulación usa inicialización local consistente y un salto pequeño de
+referencia para no confundir la respuesta del controlador con un transitorio de
+arranque artificial.
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución E8 sin LCL.}]
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/state_observer')
 analyze_npp_pv_state_observer
 \end{lstlisting}
@@ -2221,6 +2239,109 @@ La corrida seleccionada mantiene la norma de modulación bajo el límite de terc
 armónico y muestra convergencia rápida del observador. Esta prueba es local
 alrededor del punto de \(5\,\mathrm{kVAr}\), por lo que no sustituye las
 validaciones promedio y conmutadas de E1--E4.
+
+\section{Ruta con LCL}
+
+Con LCL el estado eléctrico usado para auditoría es
+
+\begin{equation}
+  \azul{\vect{x}_{LCL}}=
+  \begin{bmatrix}
+    \rojo{i_r^d} & \rojo{i_r^q} &
+    \verde{v_{pcc}^d} & \verde{v_{pcc}^q} &
+    \rojo{i_g^d} & \rojo{i_g^q} &
+    \verde{v_{dc}} & \rojo{i_{PV}}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+La salida regulada se mantiene como
+
+\begin{equation}
+  \rojo{\vect{y}_{r,LCL}}=
+  \begin{bmatrix}
+    \rojo{i_g^d} & \rojo{i_g^q} & \rojo{i_{PV}}
+  \end{bmatrix}^{T},
+\end{equation}
+
+porque es la misma compuerta usada por el desacoplador LCL de E7. Para el
+observador se habilita una medición más rica,
+
+\begin{equation}
+  \azul{\vect{y}_{m,LCL}}=
+  \begin{bmatrix}
+    \verde{v_{pcc}^d} & \verde{v_{pcc}^q} &
+    \rojo{i_g^d} & \rojo{i_g^q} &
+    \verde{v_{dc}} & \rojo{i_{PV}}
+  \end{bmatrix}^{T},
+\end{equation}
+
+lo que permite estimar el estado LCL completo sin exigir que todas las señales
+se usen como salidas reguladas. El cierre aceptado en esta versión conserva el
+control normal de E7:
+
+\begin{equation}
+  \dot{\morado{\vect{\eta}}}_{LCL}
+  =
+  k_c\left(\rojo{\vect{r}_{LCL}}-\rojo{\vect{y}_{r,LCL}}\right),
+  \qquad
+  \Delta\azul{\vect{u}}=
+  \naranja{\mat{K}_{d,LCL}}\morado{\vect{\eta}}_{LCL},
+\end{equation}
+
+y agrega el observador
+
+\begin{equation}
+  \Delta\dot{\hat{\azul{\vect{x}}}}_{LCL}
+  =
+  \cyan{\mat{A}_{LCL}}\Delta\hat{\azul{\vect{x}}}_{LCL}
+  +\cyan{\mat{B}_{LCL}}\Delta\azul{\vect{u}}
+  +\morado{\mat{L}_{LCL}}
+  \left(
+    \Delta\azul{\vect{y}_{m,LCL}}
+    -\cyan{\mat{C}_{m,LCL}}\Delta\hat{\azul{\vect{x}}}_{LCL}
+  \right).
+\end{equation}
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución E8 con LCL.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/state_observer')
+analyze_npp_pv_state_observer_lcl
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{state_observer_lcl_e8.png}
+  \caption{Extensión E8 con LCL: control aumentado de salidas con desacoplador
+  y observador LCL. Se comparan saltos locales capacitivos e inductivos, la
+  convergencia de \(\hat{x}_{LCL}\) y el uso de modulación frente al límite con
+  tercer armónico.}
+  \label{fig:e8-state-observer-lcl}
+\end{figure}
+
+La corrida LCL seleccionada queda simétrica respecto de la ruta base en el
+sentido importante: existe modelo promedio linealizado, sistema aumentado de
+11 estados, observador, simulación temporal, lectura de modulación y resultado
+capacitivo/inductivo. En los dos saltos \(5\to4.5\,\mathrm{kVAr}\) y
+\(-5\to-4.5\,\mathrm{kVAr}\), la salida de red converge en régimen y
+\(\|\vect{m}\|_{fis}\) permanece bajo \(2/\sqrt{3}\). La diferencia es que el
+cierre certificado para LCL no se declara como realimentación total de estados:
+se conserva el desacoplador/integrador de salida y se usa el observador para
+reconstruir \(\azul{\vect{x}_{LCL}}\). Esto evita confundir una colocación de
+polos local con una trayectoria admisible del convertidor.
+
+La saturación todavía no se implementa como dinámica de antiwindup. En esta
+versión, la saturación entra como compuerta de aceptación: toda simulación debe
+reportar \(\max\|\vect{m}\|_{fis}\), \(\Omega_{ctrl}\) y si la trayectoria
+permanece dentro del límite con tercer armónico. La capa siguiente, antes de
+eventos grandes, red no ideal o PLL exigente, debe incorporar explícitamente
+\(\operatorname{sat}_{\Omega_m}(\cdot)\) y una realimentación de antiwindup para
+los integradores.
+
+Esta ruta deja listo el paso a PLL porque separa las señales que el PLL puede
+medir. Sin LCL, la fuente angular se acopla a una tensión de red ideal/base; con
+LCL, el PLL puede comparar \(\verde{\vect{v}_s}\) y
+\(\verde{\vect{v}_{pcc}}\), mientras el control sigue leyendo
+\(\rojo{\vect{i}_g}\), \(\rojo{\vect{i}_r}\), \(\verde{\vect{v}_{pcc}}\) y
+\(\verde{v_{dc}}\) como señales eléctricas distintas.
 
 \chapter{E9: Ganancia programada sobre la región de operación}
 
