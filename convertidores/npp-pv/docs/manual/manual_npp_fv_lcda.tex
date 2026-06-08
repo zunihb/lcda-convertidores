@@ -415,13 +415,8 @@ puntos y agrega sus espejos inductivos.
 \section{Convenciones de signo y normalización}
 
 Se usa una transformación invariante en potencia, con
-\(\verde{v_s^d}=220\sqrt{3}\) V y \(\verde{v_s^q}=0\). La convención de potencia
-del manual es
-\(\naranja{p_s}=\verde{v_s^d}\rojo{i_s^d}+\verde{v_s^q}\rojo{i_s^q}\) y
-\(\naranja{q_s}=\verde{v_s^q}\rojo{i_s^d}-\verde{v_s^d}\rojo{i_s^q}\). Por lo
-tanto, con \(p_s=0\), un punto capacitivo \(q_s>0\) tiene
-\(\rojo{i_s^q}<0\). La norma reportada en tablas es la norma física de la
-moduladora:
+\(\verde{v_s^d}=220\sqrt{3}\) V y \(\verde{v_s^q}=0\). La norma reportada en
+tablas es la norma física de la moduladora:
 
 \begin{equation}
   \azul{\|\vect{m}\|_{\mathrm{fis}}}
@@ -458,6 +453,11 @@ Las potencias se calculan como
   \qquad
   \naranja{q_s}=\verde{v_s^q}\rojo{i_s^d}-\verde{v_s^d}\rojo{i_s^q}.
 \end{equation}
+
+Esta es la convención de potencia usada en todo el manual. Por lo tanto, con
+\(\naranja{p_s}=0\) y \(\verde{v_s^q}=0\), un punto capacitivo
+\(\naranja{q_s}>0\) tiene \(\rojo{i_s^q}<0\), mientras que un punto inductivo
+\(\naranja{q_s}<0\) tiene \(\rojo{i_s^q}>0\).
 
 \section{Puntos de operación}
 
