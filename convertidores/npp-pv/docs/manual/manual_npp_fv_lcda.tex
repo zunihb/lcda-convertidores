@@ -134,7 +134,7 @@
 
 \part{Fundamentos comunes}
 
-\chapter{Propósito y alcance}
+\chapter{Propósito, alcance y forma de lectura}
 
 Este manual fija una base común para trabajar con el convertidor trifásico NPP
 apoyado por panel fotovoltaico. La idea es que cualquier estudiante del
@@ -301,7 +301,7 @@ Archivo & Rol \\
 \caption{Mapa mínimo para usar el convertidor base.}
 \end{table}
 
-\chapter{Topología NPP FV}
+\chapter{Topología NPP FV y convenciones comunes}
 
 \section{Circuito de referencia}
 
@@ -384,9 +384,9 @@ redundancia \(\azul{m_0}\). Esta separación se conserva en los capítulos
 posteriores para no mezclar variables físicas, variables de control y variables
 de aceptación.
 
-\part{Ruta sin LCL}
+\part{Convertidor NPP FV nominal sin LCL}
 
-\chapter{Convertidor NPP FV sin LCL: modelo promedio}
+\chapter{Modelo promedio del convertidor nominal sin LCL}
 
 \section{Estados y entradas}
 
@@ -500,7 +500,252 @@ selección de estados NPP ni dinámica ciclo a ciclo. Por eso todo punto aceptad
 en promedio debe volver a validarse en el conmutado antes de usarse como
 evidencia de laboratorio.
 
-\chapter{Convertidor NPP FV sin LCL: modelo conmutado}
+\chapter{Región de operación y factibilidad del convertidor nominal}
+
+Antes de diseñar controladores, se determina la región físicamente admisible
+del convertidor. Para cada referencia \((\naranja{p_s},\naranja{q_s},\verde{v_{dc}})\)
+se resuelven las corrientes de red, las moduladoras promedio y la corriente de
+panel requerida. Un punto se considera factible si respeta el dominio del panel
+FV, el rango del convertidor DC--DC y el límite de modulación del inversor NPP.
+
+El punto de equilibrio queda definido por
+
+\begin{equation}
+  \gris{\vect{0}}=
+  \vect{f}\left(\azul{\vect{x}_o},\azul{\vect{u}_o},\verde{\vect{p}_o}\right),
+  \qquad
+  \azul{\vect{x}}=
+  \begin{bmatrix}
+    \rojo{i_s^d} & \rojo{i_s^q} & \verde{v_{dc}} & \rojo{i_{PV}}
+  \end{bmatrix}^{T},
+  \quad
+  \azul{\vect{u}}=
+  \begin{bmatrix}
+    \azul{m_r^d} & \azul{m_r^q} & \azul{m_b}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+Para imponer potencia activa y reactiva se usa
+
+\begin{equation}
+  \begin{bmatrix}
+    \rojo{i_s^d}\\
+    \rojo{i_s^q}
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    \verde{v_s^d} & \verde{v_s^q}\\
+    \verde{v_s^q} & -\verde{v_s^d}
+  \end{bmatrix}^{-1}
+  \begin{bmatrix}
+    \naranja{p_s}\\
+    \naranja{q_s}
+  \end{bmatrix}.
+\end{equation}
+
+En el caso nominal del manual, \(\verde{v_s^q}=0\) y \(\naranja{p_s}=0\), por
+lo que
+
+\begin{equation}
+  \rojo{i_s^d}=0,
+  \qquad
+  \rojo{i_s^q}=-\frac{\naranja{q_s}}{\verde{v_s^d}}.
+\end{equation}
+
+Desde las ecuaciones de corriente en equilibrio:
+
+\begin{align}
+  \azul{m_r^d}
+  &=
+  \frac{2}{\verde{v_{dc}}}
+  \left(
+    \verde{v_s^d}+\cyan{R_s}\rojo{i_s^d}
+    -\morado{\omega_s}\cyan{L_s}\rojo{i_s^q}
+  \right),\\
+  \azul{m_r^q}
+  &=
+  \frac{2}{\verde{v_{dc}}}
+  \left(
+    \verde{v_s^q}+\cyan{R_s}\rojo{i_s^q}
+    +\morado{\omega_s}\cyan{L_s}\rojo{i_s^d}
+  \right).
+\end{align}
+
+La potencia que debe entregar el panel queda
+
+\begin{equation}
+  \naranja{P_{PV,req}}
+  =
+  \verde{v_{dc}}
+  \left[
+    \frac{\azul{m_r^d}\rojo{i_s^d}+\azul{m_r^q}\rojo{i_s^q}}{2}
+    +\frac{\verde{v_{dc}}}{\cyan{R_{dc}}}
+  \right],
+  \qquad
+  \naranja{P_{PV,req}}=\verde{v_{PV}}(\rojo{i_{PV}})\rojo{i_{PV}}.
+\end{equation}
+
+La región factible se declara con
+
+\begin{equation}
+  0<\rojo{i_{PV}}<\cyan{I_{PV,\max}},
+  \qquad
+  0\le\azul{m_b}\le 1,
+  \qquad
+  \azul{\|\vect{m}\|_{\mathrm{fis}}}\le \azul{m_{\mathrm{fis},\max}}.
+\end{equation}
+
+Para inyección de tercer armónico,
+
+\begin{equation}
+  \azul{m_{\mathrm{fis},\max}}=\frac{2}{\sqrt{3}}.
+\end{equation}
+
+Esta extensión debe producir mapas de factibilidad contra \(\naranja{q_s}\),
+\(\verde{v_{dc}}\), \(\cyan{R_s}\), \(\cyan{R_{dc}}\), \(\verde{V_s}\) e
+\(\cyan{I_{PV,\max}}\).
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo de factibilidad.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/feasibility')
+plot_npp_pv_feasibility_region
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{feasibility_qs_vdc_map.png}
+  \caption{Mapa de factibilidad del NPP FV en función de \(q_s\) y \(v_{dc}\). Se muestran la región admisible, la norma física de modulación, la corriente FV requerida y el duty promedio del boost.}
+  \label{fig:e1-feasibility}
+\end{figure}
+
+\section{Conclusión}
+
+Este capítulo define el dominio donde el convertidor puede ser usado como
+planta de control. Los puntos \(\pm5\,\mathrm{kVAr}\) y
+\(\pm2\,\mathrm{kVAr}\) quedan aceptados como puntos nominales porque cumplen
+dominio del panel, rango del boost y límite de modulación. Esa aceptación es
+estática: solo certifica el equilibrio. Todo controlador posterior debe
+demostrar nuevamente, durante el transitorio completo, que
+\(\|\azul{\vect{m}}\|_{fis}\le2/\sqrt{3}\), \(0\le\azul{m_b}\le1\) y
+\(0<\rojo{i_{PV}}<I_{PV,\max}\). Si una ley de control abandona estas
+restricciones, el punto deja de estar certificado aunque el equilibrio
+pertenezca a \(\morado{\Omega_{op}}\).
+
+\chapter{Enlace DC partido y punto neutro en el convertidor nominal}
+
+El modelo con \(\verde{v_{dc1}}\) y \(\verde{v_{dc2}}\) permite estudiar
+fenómenos que desaparecen al usar solo \(\verde{v_{dc}}\). En particular, la
+diferencia
+
+\begin{equation}
+  \verde{\delta v_{dc}}=\verde{v_{dc1}}-\verde{v_{dc2}},
+  \qquad
+  \verde{v_{dc}}=\verde{v_{dc1}}+\verde{v_{dc2}}
+\end{equation}
+
+sirve para evaluar balance del enlace partido, sensibilidad a estados
+redundantes del NPP y efectos de modulación sobre el punto neutro. Para el
+modelo conmutado se conserva
+
+\begin{equation}
+  \verde{\vect{v}_r^{abc}}
+  =
+  \cyan{\mat{T}_{\ell n}}
+  \left(
+    \azul{\vect{s}_{rp}^{abc}}\verde{v_{dc1}}
+    -
+    \azul{\vect{s}_{rn}^{abc}}\verde{v_{dc2}}
+  \right),
+\end{equation}
+
+\begin{equation}
+  \rojo{i_{dcp}}=
+  \left(\azul{\vect{s}_{rp}^{abc}}\right)^T\rojo{\vect{i}_s^{abc}},
+  \qquad
+  \rojo{i_{dcn}}=
+  \left(\azul{\vect{s}_{rn}^{abc}}\right)^T\rojo{\vect{i}_s^{abc}}.
+\end{equation}
+
+La dinámica agregada se obtiene desde
+
+\begin{equation}
+  \dot{\verde{v}}_{dc}=\dot{\verde{v}}_{dc1}+\dot{\verde{v}}_{dc2},
+  \qquad
+  \dot{\verde{\delta v}}_{dc}
+  =
+  \dot{\verde{v}}_{dc1}-\dot{\verde{v}}_{dc2}.
+\end{equation}
+
+Para mantener la lectura ordenada, esta extensión se ejecuta primero en el
+modelo promedio y luego en el modelo conmutado. Como el caso nominal es
+balanceado, las figuras muestran solo la fase \(a\); las fases \(b\) y \(c\)
+son desplazamientos de \(120^\circ\).
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo de enlace DC partido.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/dc_link_balance')
+analyze_npp_pv_dc_link_balance
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{dc_link_average_cap_ind_one_phase.png}
+  \caption{Modelo promedio del enlace DC partido para \(q_s=5\,\mathrm{kVAr}\) capacitivo e inductivo. El equilibrio promedio queda con \(v_{dc1}=v_{dc2}=v_{dc}/2\), \(\delta v_{dc}=0\), corrientes balanceadas y moduladora con inyección de tercer armónico.}
+  \label{fig:e2-dc-average}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{dc_link_switched_cap_ind_one_phase.png}
+  \caption{Modelo conmutado en ventana final para los mismos puntos de operación. Se muestran corriente de fase \(a\), semienlaces DC, punto neutro y pulsos \(i_{dcp}\), \(i_{dcn}\). La validación de estacionariedad se evalúa sobre \(v_{dc}\), \(i_s^a\) y \(\delta v_{dc}\).}
+  \label{fig:e2-dc-switched}
+\end{figure}
+
+La lectura de los CSV seleccionados muestra que el modelo promedio queda
+estacionario en ambos puntos. En el conmutado, \(\verde{v_{dc}}\) y
+\(\rojo{i_s^a}\) pasan la validación de ventana final, mientras que
+\(\verde{\delta v_{dc}}\) conserva una deriva lenta. Esa deriva no invalida el
+caso base para corrientes balanceadas, pero sí indica que el balance activo del
+punto neutro debe tratarse como una extensión de control si se desea cerrar
+explícitamente \(\verde{\delta v_{dc}}\).
+
+Sin embargo, esto deja de ser trivial con desbalances, selección redundante de
+estados, inyección de secuencia cero o control activo del punto neutro. Una
+extensión futura introduce
+
+\begin{equation}
+  \azul{\vect{u}}=
+  \begin{bmatrix}
+    \azul{m_r^d} & \azul{m_r^q} & \azul{m_b} & \azul{m_0}
+  \end{bmatrix}^{T},
+  \qquad
+  \azul{m_0}=k_\delta(\verde{\delta v_{dc,ref}}-\verde{\delta v_{dc}}),
+\end{equation}
+
+o una ley optimizada sobre el grado de libertad redundante:
+
+\begin{equation}
+  \azul{m_0^\star}
+  =
+  \operatorname*{arg\,min}_{m_0}
+  \left[
+    w_\delta\left(\verde{\delta v_{dc}^{+}}\right)^2
+    +w_s N_{sw}
+    +w_m\|\azul{\vect{m}^{abc}}\|^2
+  \right].
+\end{equation}
+
+\section{Conclusión}
+
+El modelo con enlace DC partido queda aceptado para operación nominal
+balanceada, pero no queda aceptado como control activo del punto neutro. En el
+promedio se obtiene \(\verde{\delta v_{dc}}=0\); en el conmutado,
+\(\verde{v_{dc}}\) e \(\rojo{i_s^a}\) pasan la validación de régimen, pero
+\(\verde{\delta v_{dc}}\) puede conservar una deriva lenta. Esa deriva no
+invalida las figuras base de corriente y potencia, pero sí impide afirmar que
+el punto neutro está regulado. Cualquier uso futuro de redundancia del NPP,
+secuencia cero o una ley \(\azul{m_0}\) debe tener una validación propia para
+\(\verde{\delta v_{dc}}\), modulación y eventos de conmutación.
+
+\chapter{Modelo conmutado NPP FV nominal}
 
 \section{Estados de conmutación}
 
@@ -638,924 +883,7 @@ y debe revisar al menos corriente de red, \(\verde{v_{dc}}\),
 cumple pero el conmutado pierde estacionariedad, la ruta no debe avanzar a
 control ni a PLL.
 
-\part{Ruta con LCL}
-
-\chapter{Extensión NPP FV con LCL: modelo abc}
-
-\section{Motivación}
-
-El LCL permite separar la corriente de red de la corriente del convertidor. Esta
-separación es útil antes de estudiar PLLs, porque el PLL puede recibir señales
-filtradas o medidas en el PCC mientras el convertidor conserva textura PWM.
-
-En esta versión el LCL se usa como caso nominal: no introduce desbalance ni
-eventos de red. Su función es agregar una capa de separación física sin romper
-el convertidor base.
-
-\section{\texorpdfstring{Modelo en \(abc\)}{Modelo en abc}}
-
-El modelo con LCL usa los estados
-
-\begin{equation}
-  \azul{\vect{x}_{LCL}} =
-  \begin{bmatrix}
-    \rojo{\vect{i}_{r}^{abc}} &
-    \verde{\vect{v}_{pcc}^{abc}} &
-    \rojo{\vect{i}_{g}^{abc}} &
-    \verde{v_{dc1}} & \verde{v_{dc2}} & \rojo{i_{PV}}
-  \end{bmatrix}^{T}.
-\end{equation}
-
-Las ecuaciones eléctricas principales son
-
-\begin{align}
-  \cyan{L_f}\dot{\rojo{\vect{i}}}_{r} &=
-  \verde{\vect{v}_{r}}-\cyan{R_f}\rojo{\vect{i}_{r}}-\verde{\vect{v}_{pcc}}, \\
-  \cyan{C_f}\dot{\verde{\vect{v}}}_{pcc} &=
-  \rojo{\vect{i}_{r}}-\rojo{\vect{i}_{g}}, \\
-  \cyan{L_g}\dot{\rojo{\vect{i}}}_{g} &=
-  \verde{\vect{v}_{pcc}}-\cyan{R_g}\rojo{\vect{i}_{g}}-\verde{\vect{v}_{s}}.
-\end{align}
-
-En las figuras se debe distinguir:
-
-\begin{itemize}
-  \item \(\vect{i}_{g}^{abc}\): corriente de red.
-  \item \(\vect{i}_{r}^{abc}\): corriente del convertidor.
-  \item \(\vect{v}_{pcc}^{abc}\): tensión en el PCC.
-  \item corrientes DC y potencias tipo benchmark.
-\end{itemize}
-
-\begin{table}[H]
-\centering
-\small
-\begin{tabular}{p{0.18\textwidth}p{0.18\textwidth}p{0.52\textwidth}}
-\toprule
-Parámetro & Valor & Descripción \\
-\midrule
-\(R_f\) & \(0.25~\Omega\) & Resistencia de la rama del convertidor. \\
-\(L_f\) & \(7.5\) mH & Inductancia de la rama del convertidor. \\
-\(C_f\) & \(2.2~\mu\mathrm{F}\) & Capacitor del PCC. \\
-\(R_g\) & \(0.25~\Omega\) & Resistencia de la rama de red. \\
-\(L_g\) & \(7.5\) mH & Inductancia de la rama de red. \\
-\bottomrule
-\end{tabular}
-\caption{Parámetros LCL usados en los scripts promedio y conmutado.}
-\end{table}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.98\textwidth]{lcl_operating_point_cap_5kvar.png}
-  \caption{Punto de operación promedio con LCL, caso capacitivo 5 kVAr.}
-\end{figure}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.98\textwidth]{lcl_switched_cap_5kvar.png}
-  \caption{Panel compacto estándar del NPP FV con LCL conmutado para \(q_s=5\) kVAr capacitivo. Se muestra la fase \(a\) con tensión PCC y corriente de red en el mismo eje temporal, la separación \(i_g^a/i_r^a/v_{pcc}^a\), moduladoras con tercer armónico, estados NPP, corrientes de red balanceadas, corrientes DC del inversor, potencias instantáneas y enlace DC en el último ciclo de régimen.}
-  \label{fig:lcl-switched}
-\end{figure}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.86\textwidth]{lcl_switched_cap_5kvar_task_detail.png}
-  \caption{Detalle tipo benchmark para el LCL conmutado en \(q_s=5\) kVAr capacitivo.}
-  \label{fig:lcl-task}
-\end{figure}
-
-\part{Guía de ejecución}
-
-\chapter{Uso del código}
-
-\section{Ejecución recomendada}
-
-El orden de uso recomendado es:
-
-\begin{lstlisting}[style=matlabstyle,caption={Orden recomendado de ejecución.}]
-cd('convertidores/npp-pv/matlab/converter')
-plot_npp_pv_operating_points
-run_lcda_npp_pv_base_benchmark
-
-cd('../filter/lcl')
-run_npp_pv_lcl_operating_points
-run_npp_pv_lcl_switched_benchmark
-\end{lstlisting}
-
-\section{Cambiar entre tercer armónico y min-max}
-
-En los scripts de figuras promedio y LCL se puede cambiar la línea de
-configuración:
-
-\begin{lstlisting}[style=matlabstyle]
-cfg.zero_sequence_mode = "third_harmonic";
-cfg.zero_sequence_mode = "minmax";
-\end{lstlisting}
-
-En el benchmark base se puede pasar como opción:
-
-\begin{lstlisting}[style=matlabstyle]
-opts = struct('zero_sequence_mode','minmax');
-report = run_lcda_npp_pv_base_benchmark(opts);
-\end{lstlisting}
-
-\section{Figuras que se deben conservar}
-
-Para cada punto conmutado se deben conservar, como mínimo:
-
-\begin{enumerate}
-  \item figura tipo benchmark: \(i_{dcp}\), \(i_{dcn}\), \(i_D\), \(p_s\), \(|q_s|\);
-  \item figura de voltajes AC del convertidor;
-  \item figura compacta de moduladoras, estados, corrientes y potencias;
-  \item si hay LCL, figura de separación \(\vect{i}_g\), \(\vect{i}_r\), \(\vect{v}_{pcc}\).
-\end{enumerate}
-
-\part{Control normal y validación por rutas}
-
-\chapter{Control normal con desacoplador}
-
-El control normal con desacoplador no reemplaza el convertidor base. Se acopla
-despues de validar los puntos promedio y el conmutado. Su rol es ordenar la
-interaccion entre canales \(d\), \(q\) y rama FV antes de estudiar PLLs,
-retardos digitales o casos no ideales.
-
-\section{Rol del desacoplador}
-
-El modelo promedio en ejes \(dq\) es multivariable: una variación en
-\(\azul{m_r^d}\), \(\azul{m_r^q}\) o \(\azul{m_b}\) no afecta solo una salida,
-sino que también modifica el balance de potencia del enlace continuo y la rama
-FV. Por eso se define el control sobre las salidas
-
-\begin{equation}
-  \azul{\vect{y}} =
-  \begin{bmatrix}
-    \rojo{i_s^d} & \rojo{i_s^q} & \rojo{i_{PV}}
-  \end{bmatrix}^{T},
-  \qquad
-  \azul{\vect{m}} =
-  \begin{bmatrix}
-    \azul{m_r^d} & \azul{m_r^q} & \azul{m_b}
-  \end{bmatrix}^{T}.
-\end{equation}
-
-Al linealizar el modelo promedio alrededor del punto capacitivo de
-\(5\ \mathrm{kVAr}\) se obtiene
-
-\begin{equation}
-  \Delta\dot{\azul{\vect{x}}}
-  =\cyan{\mat{A}}\Delta\azul{\vect{x}}
-  +\cyan{\mat{B}}\Delta\azul{\vect{m}},
-  \qquad
-  \Delta\azul{\vect{y}}
-  =\cyan{\mat{C}}\Delta\azul{\vect{x}}
-  +\cyan{\mat{D}}\Delta\azul{\vect{m}}.
-\end{equation}
-
-La matriz de transferencia desde \(\Delta\azul{\vect{m}}\) hacia
-\(\Delta\azul{\vect{y}}\) es
-
-\begin{equation}
-  \cyan{\mat{H}}(s)
-  =
-  \cyan{\mat{C}}\left(s\gris{\mat{I}}-\cyan{\mat{A}}\right)^{-1}
-  \cyan{\mat{B}}+\cyan{\mat{D}},
-\end{equation}
-
-y su ganancia estatica queda
-
-\begin{equation}
-  \cyan{\mat{H}}_0=\cyan{\mat{H}}(0)
-  =-\cyan{\mat{C}}\cyan{\mat{A}}^{-1}\cyan{\mat{B}}+\cyan{\mat{D}}.
-\end{equation}
-
-El desacoplador usado en el benchmark y en el código del repositorio es
-
-\begin{equation}
-  \naranja{\mat{K}_d}=\cyan{\mat{H}}_0^{-1}.
-\end{equation}
-
-Con esto se impone
-\(\Delta\azul{\vect{m}}=\naranja{\mat{K}_d}\Delta\azul{\vect{y}}_r\). En baja
-frecuencia, \(\cyan{\mat{H}}_0\naranja{\mat{K}_d}\approx\gris{\mat{I}}\), por
-lo que las entradas virtuales
-\(\azul{y_r^d}\), \(\azul{y_r^q}\) y \(\azul{y_r^b}\) actúan principalmente
-sobre \(\rojo{i_s^d}\), \(\rojo{i_s^q}\) e \(\rojo{i_{PV}}\), respectivamente.
-
-\section{Matrices del punto de operación}
-
-Para el punto de operación capacitivo de \(5\ \mathrm{kVAr}\), el script
-\code{run\_npp\_pv\_decoupler\_control.m} obtiene
-
-\begin{equation}
-\cyan{\mat{H}}_0=
-\begin{bmatrix}
-    5.8636 & 58.4682 & 12.1970\\
-    -53.1398 & 114.0008 & -133.8175\\
-    8.2134 & 58.2290 & 20.1115
-\end{bmatrix},
-\end{equation}
-
-y, por lo tanto,
-
-\begin{equation}
-\naranja{\mat{K}_d}=
-\begin{bmatrix}
-    1.2306 & -0.0568 & -1.1244\\
-    -0.0037 & 0.0022 & 0.0167\\
-    -0.4918 & 0.0169 & 0.4607
-\end{bmatrix}.
-\end{equation}
-
-Esta matriz no debe interpretarse como un controlador completo por sí sola. Es
-un mapa estático que transforma referencias virtuales en moduladoras, y se usa
-junto con integradores diagonales.
-
-\section{Control integral y estabilidad}
-
-El controlador normal usado en el módulo del benchmark es integral y diagonal.
-
-\begin{equation}
-  \azul{C(s)}=\frac{\naranja{k_c}}{s}\gris{\mat{I}},
-  \qquad
-  \dot{\azul{\vect{y}}}_r
-  =
-  \naranja{k_c}\left(\rojo{\vect{y}_{ref}}-\azul{\vect{y}}\right).
-\end{equation}
-
-El sistema aumentado queda
-
-\begin{equation}
-\begin{bmatrix}
-  \Delta\dot{\azul{\vect{x}}}\\
-  \Delta\dot{\azul{\vect{y}}}_r
-\end{bmatrix}
-=
-\underbrace{
-\begin{bmatrix}
-  \cyan{\mat{A}} & \cyan{\mat{B}}\naranja{\mat{K}_d}\\
-  -\naranja{k_c}\cyan{\mat{C}} &
-  -\naranja{k_c}\cyan{\mat{D}}\naranja{\mat{K}_d}
-\end{bmatrix}}_{\cyan{\mat{A}_{cl}}(\naranja{k_c})}
-\begin{bmatrix}
-  \Delta\azul{\vect{x}}\\
-  \Delta\azul{\vect{y}}_r
-\end{bmatrix}.
-\end{equation}
-
-Como en este modelo las salidas controladas son estados, normalmente
-\(\cyan{\mat{D}}=\gris{\mat{0}}\), pero el código conserva el término general
-para mantener la formulación robusta. El resultado es una verificación local
-alrededor del punto de operación; no debe leerse como una garantía global para
-arranques grandes, saturación de moduladoras o cambios de topología.
-
-La estabilidad local se verifica con el criterio de Lyapunov para sistemas
-lineales. Si existe una matriz \(\morado{\mat{P}}=\morado{\mat{P}}^T>0\) tal que
-
-\begin{equation}
-  \cyan{\mat{A}_{cl}}^T\morado{\mat{P}}
-  +\morado{\mat{P}}\cyan{\mat{A}_{cl}}
-  =-\gris{\mat{I}},
-\end{equation}
-
-entonces \(\morado{\dot{V}}<0\) para
-\(\morado{V}(\morado{\vect{z}})=\morado{\vect{z}}^T\morado{\mat{P}}\morado{\vect{z}}\)
-y el punto linealizado es localmente asintóticamente estable. Para encontrar
-la frontera se barre
-
-\begin{equation}
-  \morado{\alpha}(\naranja{k_c})
-  =
-  \max_i \operatorname{Re}
-  \left\{
-    \morado{\lambda_i}\left(\cyan{\mat{A}_{cl}}(\naranja{k_c})\right)
-  \right\}.
-\end{equation}
-
-El cruce marginal entrega
-
-\begin{equation}
-  \boxed{\naranja{k_{cr}}=116.398},
-  \qquad
-  \boxed{\frac{3}{4}\naranja{k_{cr}}=87.2982}.
-\end{equation}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.92\textwidth]{decoupler_kcrit_poles.png}
-  \caption{Criterio visual para \(\naranja{k_{cr}}\). Se muestra el zoom del cruce de \(\morado{\alpha}(\naranja{k_c})\), el barrido global y los polos aumentados respecto del eje marginal \(\operatorname{Re}\{\lambda\}=0\).}
-  \label{fig:decoupler-kcrit}
-\end{figure}
-
-\section{Simulación del módulo}
-
-La simulación parte exactamente en estado estacionario en el punto de
-\(5\ \mathrm{kVAr}\). En \(t=20\ \mathrm{ms}\) las referencias cambian como
-escalon hacia el punto de \(2\ \mathrm{kVAr}\):
-
-\begin{equation}
-  \rojo{\vect{y}_{ref,1}}=
-  \begin{bmatrix}
-    0 & -13.1216 & 0.8388
-  \end{bmatrix}^{T},
-  \qquad
-  \rojo{\vect{y}_{ref,2}}=
-  \begin{bmatrix}
-    0 & -5.2486 & 0.6323
-  \end{bmatrix}^{T}.
-\end{equation}
-
-La condición inicial del integrador se fija con
-
-\begin{equation}
-  \azul{\vect{y}_r}(0)=\naranja{\mat{K}_d}^{-1}\azul{\vect{m}_1},
-\end{equation}
-
-de modo que \(\azul{\vect{m}}(0)=\azul{\vect{m}_1}\) y el sistema no presenta
-un transitorio artificial al inicio.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.98\textwidth]{decoupler_response_075_kcrit.png}
-  \caption{Respuesta con desacoplador para \(\naranja{k_c}=3\naranja{k_{cr}}/4\).}
-\end{figure}
-
-Para \(\naranja{k_c}=3\naranja{k_{cr}}/4\), las oscilaciones decaen y el
-sistema converge al nuevo punto de operación. La corriente
-\(\rojo{i_s^q}\) cambia desde \(-13.1216\ \mathrm{A}\) hasta
-\(-5.2486\ \mathrm{A}\), reduciendo la compensacion capacitiva de
-\(5\ \mathrm{kVAr}\) a \(2\ \mathrm{kVAr}\). Al mismo tiempo,
-\(\rojo{i_s^d}\) vuelve a cero y \(\naranja{p_s}\) retorna a su valor
-estacionario nulo.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.98\textwidth]{decoupler_response_100_kcrit.png}
-  \caption{Respuesta con desacoplador en la frontera \(\naranja{k_c}=\naranja{k_{cr}}\).}
-\end{figure}
-
-Con \(\naranja{k_c}=\naranja{k_{cr}}\), el sistema queda oscilando
-permanentemente. Esto coincide con el análisis de polos: la condición estricta
-de Lyapunov se pierde porque aparece un par de polos sobre el eje imaginario.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.98\textwidth]{decoupler_comparison_with_without.png}
-  \caption{Comparacion entre control con desacoplador y sin desacoplador para \(\naranja{k_c}=3\naranja{k_{cr}}/4\).}
-\end{figure}
-
-La comparación muestra que \(\naranja{\mat{K}_d}\) reduce la interacción
-estática entre canales y ordena la respuesta de las corrientes de red. Sin
-desacoplador, los canales se excitan entre sí con mayor fuerza. Con
-desacoplador, el seguimiento es más limpio, aunque siguen existiendo
-oscilaciones dinámicas porque el desacoplo fue calculado a frecuencia cero.
-
-\section{Desacoplador sobre LCL promedio}
-
-Una vez validado el LCL en promedio y conmutado, el mismo criterio de control
-normal puede aplicarse sobre las salidas de red del filtro. En este caso se
-elige
-
-\begin{equation}
-  \azul{\vect{y}_{LCL}}=
-  \begin{bmatrix}
-    \rojo{i_g^d} & \rojo{i_g^q} & \rojo{i_{PV}}
-  \end{bmatrix}^{T},
-\end{equation}
-
-porque \(\rojo{\vect{i}_g}\) es la corriente efectivamente intercambiada con
-la red. El script del módulo LCL calcula el equilibrio, linealiza
-numéricamente el modelo promedio, construye
-\(\naranja{\mat{K}_d}=\cyan{\mat{H}}_0^{-1}\) y compara dos saltos:
-\(q_s=5\to2\,\mathrm{kVAr}\) capacitivo y
-\(q_s=-5\to-2\,\mathrm{kVAr}\) inductivo.
-
-El estado aumentado que se integra en esta prueba no es el reducido del
-convertidor base, sino el estado LCL más tres integradores de salida:
-
-\begin{equation}
-  \azul{\vect{z}_{LCL}}=
-  \begin{bmatrix}
-    \Delta\azul{\vect{x}_{LCL}}\\
-    \Delta\azul{\vect{y}_{r,LCL}}
-  \end{bmatrix},
-  \qquad
-  \Delta\azul{\vect{x}_{LCL}}\in\mathbb{R}^{8},
-  \quad
-  \Delta\azul{\vect{y}_{r,LCL}}\in\mathbb{R}^{3}.
-\end{equation}
-
-Con \(\Delta\azul{\vect{u}}=\naranja{\mat{K}_{d,LCL}}
-\Delta\azul{\vect{y}_{r,LCL}}\), la matriz de cierre usada para estimar
-\(\naranja{k_{cr}}\) es
-
-\begin{equation}
-  \dot{\azul{\vect{z}}}_{LCL}=
-  \underbrace{
-  \begin{bmatrix}
-    \cyan{\mat{A}_{LCL}} &
-    \cyan{\mat{B}_{LCL}}\naranja{\mat{K}_{d,LCL}}\\
-    -\naranja{k_c}\cyan{\mat{C}_{LCL}} &
-    -\naranja{k_c}\cyan{\mat{D}_{LCL}}\naranja{\mat{K}_{d,LCL}}
-  \end{bmatrix}}_{\cyan{\mat{A}_{aug,LCL}}}
-  \azul{\vect{z}}_{LCL}.
-\end{equation}
-
-En el LCL de este manual \(\cyan{\mat{D}_{LCL}}=\gris{\mat{0}}\), por lo que
-el bloque inferior derecho se anula. La inicialización se hace con
-\(\azul{\vect{y}_{r,LCL}}(0)=
-\naranja{\mat{K}_{d,LCL}}^{-1}\azul{\vect{m}_1}\), de modo que el control parte
-en el equilibrio y el salto observado corresponde al cambio de referencia, no
-a una mala condición inicial.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.98\textwidth]{lcl_decoupler_cap_ind_evidence.png}
-  \caption{Control normal con desacoplador sobre el modelo promedio NPP FV + LCL. Se comparan saltos capacitivos e inductivos usando como salidas \(\rojo{i_g^d}\), \(\rojo{i_g^q}\) e \(\rojo{i_{PV}}\).}
-  \label{fig:lcl-decoupler}
-\end{figure}
-
-La lectura promedio es deliberadamente local. Con \(\naranja{\mat{K}_d}\),
-ambos casos convergen y se mantienen bajo el límite de modulación con tercer
-armónico. Sin \(\naranja{\mat{K}_d}\), el caso capacitivo se vuelve más
-oscilatorio y excede el margen de modulación. Esta prueba deja preparado el
-control normal LCL antes de pasar al modelo conmutado cerrado.
-
-\section{Desacoplador LCL conmutado}
-
-El siguiente paso usa el mismo desacoplador calculado desde el modelo promedio,
-pero aplicado al NPP FV conmutado con LCL. Se mantiene el caso nominal
-balanceado, con ángulo de red ideal, inyección de tercer armónico,
-\(f_{sw,r}=72f_s=3.6\,\mathrm{kHz}\) y \(f_{sw,b}=80f_s=4.0\,\mathrm{kHz}\).
-La prueba no introduce PLL, desbalance ni evento de red; solo verifica que el
-control normal con desacoplador puede cerrar el conmutado en los puntos de
-operación base. Esta es la comparación conmutada directa posterior al LCL
-promedio: para cada salto se corre el controlador con
-\(\naranja{\mat{K}_d}=\cyan{\mat{H}}_0^{-1}\) y también con
-\(\naranja{\mat{K}_d}=\mat{I}\).
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.98\textwidth]{lcl_decoupler_switched_cap_ind.png}
-  \caption{Desacoplador conmutado sobre NPP FV + LCL. Se compara directamente el control normal con \(\naranja{\mat{K}_d}\) y sin desacoplador \((\naranja{\mat{K}_d}=\mat{I})\), para saltos \(q_s=5\to2\,\mathrm{kVAr}\) capacitivo y \(q_s=-5\to-2\,\mathrm{kVAr}\) inductivo. Se muestra \(q_s\), una fase de \(\rojo{i_g}\) y \(\rojo{i_r}\), moduladora/estado NPP y deriva de \(v_{dc}\) y punto neutro.}
-  \label{fig:lcl-decoupler-switched}
-\end{figure}
-
-El resumen seleccionado confirma estacionariedad en ambos puntos y en ambos
-modos de control. Con \(\naranja{\mat{K}_d}\), la media de reactiva queda en
-\(2.036\,\mathrm{kVAr}\) para el salto capacitivo y
-\(-2.083\,\mathrm{kVAr}\) para el inductivo. La norma máxima de modulación es
-\(1.116\) y \(0.892\), respectivamente. Sin desacoplador, el seguimiento también
-queda estacionario en el caso nominal, pero la norma de modulación llega a
-\(1.155\), prácticamente el límite \(2/\sqrt{3}\), y el transitorio de
-\(q_s\) es más oscilatorio. Por lo tanto, el desacoplador no es una condición
-de existencia para este punto nominal, sino una mejora de margen y textura de
-respuesta antes de pasar a retardos, PLL y redes no ideales.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.92\textwidth]{lcl_decoupler_switched_task_detail.png}
-  \caption{Detalle tipo benchmark del LCL conmutado cerrado con \(\naranja{\mat{K}_d}\) en la última ventana de régimen. Se muestran corrientes de rama DC \(i_{dcp}\), \(i_{dcn}\), corriente de diodo \(i_D\), potencia activa instantánea \(p_s\) y \(|q_s|\) para los puntos capacitivos e inductivos.}
-  \label{fig:lcl-decoupler-switched-task-detail}
-\end{figure}
-
-\section{Cómo ejecutar el módulo}
-
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo de desacoplador.}]
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/control/decoupler')
-run_npp_pv_decoupler_control
-
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/lcl_decoupler')
-analyze_npp_pv_lcl_decoupler
-analyze_npp_pv_lcl_decoupler_switched
-\end{lstlisting}
-
-Estos comandos calculan los puntos de operación, linealizan el modelo promedio,
-construyen \(\cyan{\mat{H}}_0\), calculan \(\naranja{\mat{K}_d}\), estiman
-\(\naranja{k_{cr}}\) y exportan las figuras del módulo base, del caso LCL
-promedio y de la validación LCL conmutada. El control debe quedar separado del
-benchmark conmutado base: primero se valida el convertidor abierto, luego se
-acopla el control normal.
-
-\chapter{Validación integrada y criterios de aceptación}
-
-Antes de usar el convertidor para PLLs o casos de perturbación, se debe
-verificar:
-
-\begin{itemize}
-  \item el punto promedio existe y coincide con la referencia usada en el
-  conmutado;
-  \item el bus \(v_{dc}\) queda acotado y sin deriva lenta dominante;
-  \item las corrientes \(i_{dcp}\), \(i_{dcn}\) e \(i_D\) son pulsantes;
-  \item la potencia activa instantánea \(p_s\) mantiene textura PWM;
-  \item la reactiva media corresponde al punto de operación;
-  \item la corriente de red es balanceada en el caso nominal;
-  \item las figuras se toman en régimen, no durante el arranque numérico.
-\end{itemize}
-
-\section{Regla práctica}
-
-Si una extensión cambia las figuras estándar sin una razón física clara, la
-extensión no debe usarse todavía para concluir sobre PLLs o control. Primero se
-corrige el convertidor base, luego se sube de complejidad.
-
-En el benchmark base actual la validación se registra en el CSV seleccionado de
-estacionariedad. El caso conmutado nominal usa \(q_s=5\,\mathrm{kVAr}\)
-capacitivo, inyección de tercer armónico y marca \code{stationary\_core=true}.
-Ese archivo es la evidencia mínima que debe revisarse antes de reutilizar las
-figuras del capítulo conmutado.
-
-\section{Lectura comparativa de rutas}
-
-La evidencia seleccionada se debe leer por rutas, no como una competencia entre
-topologías. En la ruta sin LCL, los puntos \(\pm5\) y
-\(\pm2\,\mathrm{kVAr}\) son factibles con \(v_{dc}=650\,\mathrm{V}\), el
-conmutado se revisa en la ventana final de régimen, las corrientes DC deben ser
-pulsantes y la potencia debe conservar textura PWM. En esa ruta, el salto con
-\(\naranja{\mat{K}_d}\) queda en
-\(\max\|m\|_{fis}=1.114<2/\sqrt{3}\), el aumentado base es Hurwitz y existe
-\(\morado{\mat{P}}\succ0\) para el punto linealizado. La limitación es igual de
-importante que el resultado: sin LCL no existen señales separadas
-\(\rojo{i_r}/\rojo{i_g}/\verde{v_{pcc}}\), por lo que esta ruta no basta para
-concluir sobre mediciones PCC ni sobre señales filtradas para PLL.
-
-En la ruta con LCL se usan los mismos puntos nominales, pero ahora aparecen
-\(\rojo{\vect{i}_r}\), \(\rojo{\vect{i}_g}\), \(\verde{\vect{v}_{pcc}}\) e
-\(\rojo{i_{PV}}\) como señales diferenciadas. El LCL conmutado debe quedar
-estacionario y mostrar visualmente la separación red/convertidor/PCC. Con
-\(\naranja{\mat{K}_{d,LCL}}\), el máximo uso de modulación queda en \(1.116\)
-para el salto capacitivo y \(0.892\) para el inductivo, ambos dentro del dominio
-admisible. El aumentado LCL de once estados queda Hurwitz y se valida con
-certificado local en la ruta LCL. Por eso esta es la ruta natural antes de
-entrar a red débil, CIGRE o desbalance.
-
-La ruta SRF--PLL nominal no reemplaza ninguna validación eléctrica anterior. Su
-rol es entregar \(\morado{\hat{\theta}}\) y \(\morado{\hat{\omega}}\) usando la
-convención de error \emph{referencia menos estimado}. El SRF--PLL solo se
-acepta dentro de \(\Omega_{op}\), con señales balanceadas y sin declarar todavía
-desempeño ante eventos, desbalance o CIGRE.
-
-\section{Recorrido operativo común}
-
-Las pruebas locales de teoría se mantienen como perturbaciones chicas alrededor
-de un nodo, por ejemplo \(5\to4.5\,\mathrm{kVAr}\). Esa prueba sirve para leer
-linealización, polos, desacoplador y Lyapunov local sin mezclar cambios grandes
-de referencia. En paralelo, las rutas temporales se someten a un recorrido
-operativo separado:
-\[
-  \naranja{q_s}: 5\to2\to1\to-1\to-2\,\mathrm{kVAr}.
-\]
-El recorrido combina tramos de asentamiento, escalón y rampa. La intención no
-es reemplazar los análisis MIMO, de valores singulares o de lugar
-característico, porque esos son mapas locales o de frecuencia. La intención es
-exigir a las rutas cerradas una misma secuencia de uso, dentro de
-\(\Omega_{op}\), y registrar si durante el movimiento se respeta
-\(\|m\|_{fis}\le2/\sqrt{3}\), \(0\le m_b\le1\), el dominio del panel y el
-régimen eléctrico.
-
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución del recorrido operativo común.}]
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/operating_profiles')
-analyze_npp_pv_operating_profiles
-\end{lstlisting}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\textwidth]{operating_profiles_comparison.png}
-  \caption{Recorrido operativo común para rutas temporales. Se comparan la
-  linealización exacta entrada--salida base, el desacoplador base y el
-  desacoplador LCL ante una secuencia \(5\to2\to1\to-1\to-2\,\mathrm{kVAr}\)
-  con escalones y rampas.}
-  \label{fig:operating-profiles-comparison}
-\end{figure}
-
-La Figura~\ref{fig:operating-profiles-comparison} separa la lectura local de la
-lectura operativa. La linealización exacta entrada--salida base sigue la
-referencia con el menor rizado de cola en el último tramo
-\((0.056\,\mathrm{kVAr})\), lo que confirma que, para la salida
-\([\rojo{i_s^d},\rojo{i_s^q},\rojo{i_{PV}}]\), la matriz de desacoplo es
-directa y bien condicionada mientras \(\verde{v_{dc}}>0\). Sin embargo, esta
-ruta sigue siendo una ruta sin LCL: no entrega separación física entre
-\(\rojo{i_r}\), \(\rojo{i_g}\) y \(\verde{v_{pcc}}\), por lo que no debe usarse
-como cierre final para estudiar señales PCC o PLLs conectados al filtro.
-
-El desacoplador base tiene una respuesta más oscilatoria ante los saltos
-grandes, pero queda certificado en la validación operativa. Su máximo uso de
-modulación es \(1.114<2/\sqrt{3}\), la rama boost permanece en el intervalo
-admisible \([0.435,0.477]\) y el error de cola queda cerca de
-\(0.067\,\mathrm{kVAr}\). Esto refuerza la lectura de los capítulos del
-desacoplador: \(\naranja{\mat{K}_d}\) corrige el acoplamiento estático del
-punto de operación, pero no debe venderse como un compensador dinámico
-universal. Cuando la referencia se mueve por varios nodos, el control sigue
-siendo admisible, aunque aparece la dinámica propia del aumentado.
-
-El desacoplador LCL también queda certificado, pero su cola de reactiva es la
-mayor \((0.159\,\mathrm{kVAr})\). Esa diferencia es esperable: la referencia
-actúa sobre \(\rojo{i_g}\), mientras la entrada promedio modifica primero
-\(\rojo{i_r}\), luego \(\verde{v_{pcc}}\) y recién después la corriente de red.
-La ventaja de esta ruta no es ser la más rápida en esta prueba, sino ser la que
-conserva las señales físicas necesarias para el siguiente nivel del manual. Por
-eso, si el objetivo posterior es SRF--PLL, red no ideal o eventos en PCC, el LCL
-certificado es la base más honesta, siempre verificando de nuevo modulación,
-boost, panel y estacionariedad.
-
-Esta validación deja una regla de uso: las pruebas chicas como
-\(5\to4.5\,\mathrm{kVAr}\) se conservan para validar teoría local, mientras el
-recorrido \(5,2,1,-1,-2\,\mathrm{kVAr}\) se usa para comparar operación entre
-rutas temporales. Si una ruta pasa los polos pero falla este recorrido por
-saturación o por pérdida de régimen, la ruta no queda habilitada para PLLs ni
-para red no ideal.
-
-\section{Conclusión}
-
-Una ruta se acepta solo si pasa cuatro niveles: factibilidad de equilibrio,
-estabilidad local, respeto de actuadores y validación temporal. La estabilidad
-por polos o Lyapunov no basta si el transitorio exige
-\(\|\azul{\vect{m}}\|_{fis}>2/\sqrt{3}\), si \(\azul{m_b}\) sale de
-\([0,1]\), si \(\rojo{i_{PV}}\) abandona el dominio del panel o si el
-conmutado pierde régimen. Este criterio se aplica igual al desacoplador, al
-control de estados, al observador, a la linealización exacta y al PLL.
-
-\section{Ruta de lectura operativa}
-
-La segunda parte del manual no se lee como un catálogo independiente de
-módulos. Se lee como una ruta de validación operativa: primero se demuestra que
-el punto pertenece a \(\Omega_{op}\), luego se valida la ruta sin LCL, después
-la ruta con LCL y finalmente el SRF--PLL nominal sobre las señales disponibles.
-Cada capítulo debe declarar qué estado agrega, qué señal mide y qué supuesto
-nuevo introduce, pero ninguna conclusión puede salir del dominio físico de
-modulación, panel y boost.
-Cada capítulo también debe declarar qué afirmación queda prohibida con la
-evidencia disponible. Esta regla evita leer una simulación local como
-estabilidad global, un PLL enganchado como operación eléctrica segura o una
-matriz invertible como controlador realizable.
-
-La lectura operativa de la segunda parte parte con el dominio: región factible,
-enlace partido y modulación. Ese bloque no es un resultado decorativo, sino la
-validación que decide qué puntos se pueden usar para control.
-
-Luego viene la ruta sin LCL, formada por promedio base, conmutado base,
-linealización, análisis MIMO, desacoplador aumentado y Lyapunov local. Esa es
-la ruta base cerrada del manual, pero no tiene señales separadas de
-\(\rojo{i_r}\), \(\rojo{i_g}\) ni \(\verde{v_{pcc}}\).
-
-La ruta con LCL agrega el modelo \(dq\), la separación de
-\(\rojo{i_r}/\rojo{i_g}/\verde{v_{pcc}}\), el desacoplador LCL promedio y
-conmutado, y el aumentado de once estados. Esa es la ruta nominal para estudiar
-PLLs porque por primera vez existe una tensión PCC físicamente distinguible de
-la red ideal.
-
-El SRF--PLL queda como validación nominal de sincronización. El contrato
-\code{pll\_out}, el error referencia menos estimado y el catálogo discreto
-inicial con \(T_{s,PLL}=20\,\mu\mathrm{s}\) dejan preparado el acople, pero la
-discretización completa del control, los retardos, la saturación activa, CIGRE
-y el desbalance quedan fuera del cierre actual.
-
-\part{Análisis detallado sin LCL}
-
-\chapter{Dominio admisible y factibilidad}
-
-Antes de diseñar controladores, se determina la región físicamente admisible
-del convertidor. Para cada referencia \((\naranja{p_s},\naranja{q_s},\verde{v_{dc}})\)
-se resuelven las corrientes de red, las moduladoras promedio y la corriente de
-panel requerida. Un punto se considera factible si respeta el dominio del panel
-FV, el rango del convertidor DC--DC y el límite de modulación del inversor NPP.
-
-El punto de equilibrio queda definido por
-
-\begin{equation}
-  \gris{\vect{0}}=
-  \vect{f}\left(\azul{\vect{x}_o},\azul{\vect{u}_o},\verde{\vect{p}_o}\right),
-  \qquad
-  \azul{\vect{x}}=
-  \begin{bmatrix}
-    \rojo{i_s^d} & \rojo{i_s^q} & \verde{v_{dc}} & \rojo{i_{PV}}
-  \end{bmatrix}^{T},
-  \quad
-  \azul{\vect{u}}=
-  \begin{bmatrix}
-    \azul{m_r^d} & \azul{m_r^q} & \azul{m_b}
-  \end{bmatrix}^{T}.
-\end{equation}
-
-Para imponer potencia activa y reactiva se usa
-
-\begin{equation}
-  \begin{bmatrix}
-    \rojo{i_s^d}\\
-    \rojo{i_s^q}
-  \end{bmatrix}
-  =
-  \begin{bmatrix}
-    \verde{v_s^d} & \verde{v_s^q}\\
-    \verde{v_s^q} & -\verde{v_s^d}
-  \end{bmatrix}^{-1}
-  \begin{bmatrix}
-    \naranja{p_s}\\
-    \naranja{q_s}
-  \end{bmatrix}.
-\end{equation}
-
-En el caso nominal del manual, \(\verde{v_s^q}=0\) y \(\naranja{p_s}=0\), por
-lo que
-
-\begin{equation}
-  \rojo{i_s^d}=0,
-  \qquad
-  \rojo{i_s^q}=-\frac{\naranja{q_s}}{\verde{v_s^d}}.
-\end{equation}
-
-Desde las ecuaciones de corriente en equilibrio:
-
-\begin{align}
-  \azul{m_r^d}
-  &=
-  \frac{2}{\verde{v_{dc}}}
-  \left(
-    \verde{v_s^d}+\cyan{R_s}\rojo{i_s^d}
-    -\morado{\omega_s}\cyan{L_s}\rojo{i_s^q}
-  \right),\\
-  \azul{m_r^q}
-  &=
-  \frac{2}{\verde{v_{dc}}}
-  \left(
-    \verde{v_s^q}+\cyan{R_s}\rojo{i_s^q}
-    +\morado{\omega_s}\cyan{L_s}\rojo{i_s^d}
-  \right).
-\end{align}
-
-La potencia que debe entregar el panel queda
-
-\begin{equation}
-  \naranja{P_{PV,req}}
-  =
-  \verde{v_{dc}}
-  \left[
-    \frac{\azul{m_r^d}\rojo{i_s^d}+\azul{m_r^q}\rojo{i_s^q}}{2}
-    +\frac{\verde{v_{dc}}}{\cyan{R_{dc}}}
-  \right],
-  \qquad
-  \naranja{P_{PV,req}}=\verde{v_{PV}}(\rojo{i_{PV}})\rojo{i_{PV}}.
-\end{equation}
-
-La región factible se declara con
-
-\begin{equation}
-  0<\rojo{i_{PV}}<\cyan{I_{PV,\max}},
-  \qquad
-  0\le\azul{m_b}\le 1,
-  \qquad
-  \azul{\|\vect{m}\|_{\mathrm{fis}}}\le \azul{m_{\mathrm{fis},\max}}.
-\end{equation}
-
-Para inyección de tercer armónico,
-
-\begin{equation}
-  \azul{m_{\mathrm{fis},\max}}=\frac{2}{\sqrt{3}}.
-\end{equation}
-
-Esta extensión debe producir mapas de factibilidad contra \(\naranja{q_s}\),
-\(\verde{v_{dc}}\), \(\cyan{R_s}\), \(\cyan{R_{dc}}\), \(\verde{V_s}\) e
-\(\cyan{I_{PV,\max}}\).
-
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo de factibilidad.}]
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/feasibility')
-plot_npp_pv_feasibility_region
-\end{lstlisting}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.98\textwidth]{feasibility_qs_vdc_map.png}
-  \caption{Mapa de factibilidad del NPP FV en función de \(q_s\) y \(v_{dc}\). Se muestran la región admisible, la norma física de modulación, la corriente FV requerida y el duty promedio del boost.}
-  \label{fig:e1-feasibility}
-\end{figure}
-
-\section{Conclusión}
-
-Este capítulo define el dominio donde el convertidor puede ser usado como
-planta de control. Los puntos \(\pm5\,\mathrm{kVAr}\) y
-\(\pm2\,\mathrm{kVAr}\) quedan aceptados como puntos nominales porque cumplen
-dominio del panel, rango del boost y límite de modulación. Esa aceptación es
-estática: solo certifica el equilibrio. Todo controlador posterior debe
-demostrar nuevamente, durante el transitorio completo, que
-\(\|\azul{\vect{m}}\|_{fis}\le2/\sqrt{3}\), \(0\le\azul{m_b}\le1\) y
-\(0<\rojo{i_{PV}}<I_{PV,\max}\). Si una ley de control abandona estas
-restricciones, el punto deja de estar certificado aunque el equilibrio
-pertenezca a \(\morado{\Omega_{op}}\).
-
-\chapter{Convertidor NPP FV sin LCL: enlace DC partido y punto neutro}
-
-El modelo con \(\verde{v_{dc1}}\) y \(\verde{v_{dc2}}\) permite estudiar
-fenómenos que desaparecen al usar solo \(\verde{v_{dc}}\). En particular, la
-diferencia
-
-\begin{equation}
-  \verde{\delta v_{dc}}=\verde{v_{dc1}}-\verde{v_{dc2}},
-  \qquad
-  \verde{v_{dc}}=\verde{v_{dc1}}+\verde{v_{dc2}}
-\end{equation}
-
-sirve para evaluar balance del enlace partido, sensibilidad a estados
-redundantes del NPP y efectos de modulación sobre el punto neutro. Para el
-modelo conmutado se conserva
-
-\begin{equation}
-  \verde{\vect{v}_r^{abc}}
-  =
-  \cyan{\mat{T}_{\ell n}}
-  \left(
-    \azul{\vect{s}_{rp}^{abc}}\verde{v_{dc1}}
-    -
-    \azul{\vect{s}_{rn}^{abc}}\verde{v_{dc2}}
-  \right),
-\end{equation}
-
-\begin{equation}
-  \rojo{i_{dcp}}=
-  \left(\azul{\vect{s}_{rp}^{abc}}\right)^T\rojo{\vect{i}_s^{abc}},
-  \qquad
-  \rojo{i_{dcn}}=
-  \left(\azul{\vect{s}_{rn}^{abc}}\right)^T\rojo{\vect{i}_s^{abc}}.
-\end{equation}
-
-La dinámica agregada se obtiene desde
-
-\begin{equation}
-  \dot{\verde{v}}_{dc}=\dot{\verde{v}}_{dc1}+\dot{\verde{v}}_{dc2},
-  \qquad
-  \dot{\verde{\delta v}}_{dc}
-  =
-  \dot{\verde{v}}_{dc1}-\dot{\verde{v}}_{dc2}.
-\end{equation}
-
-Para mantener la lectura ordenada, esta extensión se ejecuta primero en el
-modelo promedio y luego en el modelo conmutado. Como el caso nominal es
-balanceado, las figuras muestran solo la fase \(a\); las fases \(b\) y \(c\)
-son desplazamientos de \(120^\circ\).
-
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo de enlace DC partido.}]
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/dc_link_balance')
-analyze_npp_pv_dc_link_balance
-\end{lstlisting}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.98\textwidth]{dc_link_average_cap_ind_one_phase.png}
-  \caption{Modelo promedio del enlace DC partido para \(q_s=5\,\mathrm{kVAr}\) capacitivo e inductivo. El equilibrio promedio queda con \(v_{dc1}=v_{dc2}=v_{dc}/2\), \(\delta v_{dc}=0\), corrientes balanceadas y moduladora con inyección de tercer armónico.}
-  \label{fig:e2-dc-average}
-\end{figure}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.98\textwidth]{dc_link_switched_cap_ind_one_phase.png}
-  \caption{Modelo conmutado en ventana final para los mismos puntos de operación. Se muestran corriente de fase \(a\), semienlaces DC, punto neutro y pulsos \(i_{dcp}\), \(i_{dcn}\). La validación de estacionariedad se evalúa sobre \(v_{dc}\), \(i_s^a\) y \(\delta v_{dc}\).}
-  \label{fig:e2-dc-switched}
-\end{figure}
-
-La lectura de los CSV seleccionados muestra que el modelo promedio queda
-estacionario en ambos puntos. En el conmutado, \(\verde{v_{dc}}\) y
-\(\rojo{i_s^a}\) pasan la validación de ventana final, mientras que
-\(\verde{\delta v_{dc}}\) conserva una deriva lenta. Esa deriva no invalida el
-caso base para corrientes balanceadas, pero sí indica que el balance activo del
-punto neutro debe tratarse como una extensión de control si se desea cerrar
-explícitamente \(\verde{\delta v_{dc}}\).
-
-Sin embargo, esto deja de ser trivial con desbalances, selección redundante de
-estados, inyección de secuencia cero o control activo del punto neutro. Una
-extensión futura introduce
-
-\begin{equation}
-  \azul{\vect{u}}=
-  \begin{bmatrix}
-    \azul{m_r^d} & \azul{m_r^q} & \azul{m_b} & \azul{m_0}
-  \end{bmatrix}^{T},
-  \qquad
-  \azul{m_0}=k_\delta(\verde{\delta v_{dc,ref}}-\verde{\delta v_{dc}}),
-\end{equation}
-
-o una ley optimizada sobre el grado de libertad redundante:
-
-\begin{equation}
-  \azul{m_0^\star}
-  =
-  \operatorname*{arg\,min}_{m_0}
-  \left[
-    w_\delta\left(\verde{\delta v_{dc}^{+}}\right)^2
-    +w_s N_{sw}
-    +w_m\|\azul{\vect{m}^{abc}}\|^2
-  \right].
-\end{equation}
-
-\section{Conclusión}
-
-El modelo con enlace DC partido queda aceptado para operación nominal
-balanceada, pero no queda aceptado como control activo del punto neutro. En el
-promedio se obtiene \(\verde{\delta v_{dc}}=0\); en el conmutado,
-\(\verde{v_{dc}}\) e \(\rojo{i_s^a}\) pasan la validación de régimen, pero
-\(\verde{\delta v_{dc}}\) puede conservar una deriva lenta. Esa deriva no
-invalida las figuras base de corriente y potencia, pero sí impide afirmar que
-el punto neutro está regulado. Cualquier uso futuro de redundancia del NPP,
-secuencia cero o una ley \(\azul{m_0}\) debe tener una validación propia para
-\(\verde{\delta v_{dc}}\), modulación y eventos de conmutación.
-
-\chapter{Convertidor NPP FV sin LCL: PWM, portadoras y secuencia cero}
+\chapter{PWM, portadoras y secuencia cero del convertidor nominal}
 
 Este capítulo une las dos lecturas de modulación del manual. El Capítulo 4
 define el modelo conmutado; aquí se explica cómo una referencia promedio
@@ -1960,140 +1288,7 @@ variaciones de control. Si una estrategia futura intenta regular
 reportar simultáneamente modulación, boost, THD, espectro armónico y
 estacionariedad conmutada.
 
-\part{Análisis detallado con LCL}
-
-\chapter{Extensión NPP FV con LCL: modelo dq y salidas alternativas}
-
-La extensión LCL en \(abc\) ya separa corriente del convertidor, tensión de PCC
-y corriente de red. Para análisis promedio y control se usa
-
-\begin{equation}
-  \cyan{\mat{W}}(\omega_s)=
-  \begin{bmatrix}
-    0 & -\morado{\omega_s}\\
-    \morado{\omega_s} & 0
-  \end{bmatrix}.
-\end{equation}
-
-Entonces,
-
-\begin{align}
-  \cyan{L_f}\dot{\rojo{\vect{i}}}_{r}
-  &=
-  \verde{\vect{v}_{r}}
-  -\cyan{R_f}\rojo{\vect{i}_{r}}
-  -\verde{\vect{v}_{pcc}}
-  -\cyan{L_f}\cyan{\mat{W}}\rojo{\vect{i}_{r}},\\
-  \cyan{C_f}\dot{\verde{\vect{v}}}_{pcc}
-  &=
-  \rojo{\vect{i}_{r}}-\rojo{\vect{i}_{g}}
-  -\cyan{C_f}\cyan{\mat{W}}\verde{\vect{v}_{pcc}},\\
-  \cyan{L_g}\dot{\rojo{\vect{i}}}_{g}
-  &=
-  \verde{\vect{v}_{pcc}}
-  -\cyan{R_g}\rojo{\vect{i}_{g}}
-  -\verde{\vect{v}_{s}}
-  -\cyan{L_g}\cyan{\mat{W}}\rojo{\vect{i}_{g}}.
-\end{align}
-
-El enlace DC debe alimentarse con la corriente del lado convertidor, no con la
-corriente de red:
-
-\begin{equation}
-  \cyan{C_{dc}}\dot{\verde{v}}_{dc}
-  =
-  (1-\azul{m_b})\rojo{i_{PV}}
-  -\frac{\azul{m_r^d}\rojo{i_r^d}+\azul{m_r^q}\rojo{i_r^q}}{2}
-  -\frac{\verde{v_{dc}}}{\cyan{R_{dc}}}.
-\end{equation}
-
-El vector promedio queda
-
-\begin{equation}
-  \azul{\vect{x}_{LCL}^{dq}}=
-  \begin{bmatrix}
-    \rojo{i_r^d} & \rojo{i_r^q} &
-    \verde{v_{pcc}^d} & \verde{v_{pcc}^q} &
-    \rojo{i_g^d} & \rojo{i_g^q} &
-    \verde{v_{dc}} & \rojo{i_{PV}}
-  \end{bmatrix}^{T}.
-\end{equation}
-
-Para laboratorio se deben comparar dos salidas:
-
-\begin{equation}
-  \azul{\vect{y}_1}=
-  \begin{bmatrix}
-    \rojo{i_r^d} & \rojo{i_r^q} & \rojo{i_{PV}}
-  \end{bmatrix}^{T},
-  \qquad
-  \azul{\vect{y}_2}=
-  \begin{bmatrix}
-    \rojo{i_g^d} & \rojo{i_g^q} & \rojo{i_{PV}}
-  \end{bmatrix}^{T}.
-\end{equation}
-
-\(\azul{\vect{y}_1}\) controla la corriente del convertidor; \(\azul{\vect{y}_2}\)
-controla la corriente real de red. La segunda salida es más significativa para
-servicios de red y PLLs, pero puede excitar más la resonancia LCL.
-
-La frecuencia natural del filtro sirve como primera escala de lectura:
-
-\begin{equation}
-  \morado{\omega_{res}}=
-  \sqrt{
-    \frac{\cyan{L_f}+\cyan{L_g}}
-    {\cyan{L_f}\cyan{L_g}\cyan{C_f}}
-  },
-  \qquad
-  \morado{f_{res}}=\frac{\morado{\omega_{res}}}{2\pi}.
-\end{equation}
-
-La elección de \(\azul{\vect{y}_1}\) o \(\azul{\vect{y}_2}\) no es solo una
-elección de salida. Controlar \(\azul{\vect{y}_1}\) regula la corriente interna
-del convertidor y suele ser menos exigente dinámicamente; controlar
-\(\azul{\vect{y}_2}\) regula la corriente que efectivamente ve la red, pero
-expone al controlador a la dinámica resonante del LCL.
-
-La versión ejecutable mantiene el mismo orden de validación:
-primero modelo promedio, luego modelo conmutado. Para evitar redundancia en el
-caso balanceado se muestra solo la fase \(a\), en los puntos
-\(q_s=5\,\mathrm{kVAr}\) capacitivo e inductivo.
-
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo LCL.}]
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/filter/lcl')
-run_npp_pv_lcl_operating_points
-run_npp_pv_lcl_switched_benchmark
-\end{lstlisting}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.98\textwidth]{lcl_average_cap_ind_one_phase.png}
-  \caption{Modelo promedio LCL en puntos capacitivo e inductivo. Se separan corriente de red \(i_g^a\), corriente del convertidor \(i_r^a\), corriente del capacitor \(i_c^a\), tensión PCC y tensión fundamental del convertidor.}
-  \label{fig:e4-lcl-average}
-\end{figure}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.98\textwidth]{lcl_switched_cap_ind_one_phase.png}
-  \caption{Modelo conmutado LCL en ventana final. Se muestran \(i_g^a\), \(i_r^a\), \(v_{pcc}^a\), moduladora, estado NPP y pulsos DC. El resumen CSV verifica estacionariedad de \(v_{dc}\), amplitud ciclo a ciclo de \(i_g^a\) y amplitud ciclo a ciclo de \(i_r^a\).}
-  \label{fig:e4-lcl-switched}
-\end{figure}
-
-\section{Conclusión}
-
-La ruta LCL queda habilitada porque separa las señales que el modelo base no
-puede distinguir: corriente del convertidor, corriente de red y tensión PCC. En
-la corrida seleccionada, los cuatro puntos nominales
-\(\pm 5\,\mathrm{kVAr}\) y \(\pm 2\,\mathrm{kVAr}\) pasan la validación
-conmutada, de modo que el LCL queda listo como base para comparar control sobre
-\(\azul{\vect{y}_1}\) versus control sobre \(\azul{\vect{y}_2}\). Este capítulo
-no cierra todavía un diseño de amortiguamiento ni una estrategia robusta frente
-a resonancia; solo deja definida la planta física mínima para que las
-siguientes capas de control y PLL tengan sentido.
-
-\chapter{Linealización local: núcleo base y extensión LCL}
-
+\chapter{Linealización local y estabilidad del convertidor nominal}
 \section{Marco de linealización por equilibrio}
 
 Para cada equilibrio \((\azul{\vect{x}_o},\azul{\vect{u}_o},\verde{\vect{p}_o})\)
@@ -2175,115 +1370,6 @@ En ese caso, las matrices principales quedan
   -\frac{\cyan{k_{PV}}}{\cyan{I_{PV,\max}}-\rojo{i_{PV,o}}}.
 \end{equation}
 
-\section{Extensión LCL en el mismo marco}
-
-Cuando el estudio requiere separar corriente del convertidor, tensión PCC y
-corriente de red, se conserva la misma metodología de linealización, pero se
-aplica al estado extendido del filtro LCL:
-
-\begin{equation}
-  \azul{\vect{x}_{LCL}} =
-  \begin{bmatrix}
-    \rojo{i_r^d} &
-    \rojo{i_r^q} &
-    \verde{v_{pcc}^d} &
-    \verde{v_{pcc}^q} &
-    \rojo{i_g^d} &
-    \rojo{i_g^q} &
-    \verde{v_{dc}} &
-    \rojo{i_{PV}}
-  \end{bmatrix}^{T},
-  \qquad
-  \azul{\vect{u}}=
-  \begin{bmatrix}
-    \morado{m_d} & \morado{m_q} & \morado{m_b}
-  \end{bmatrix}^{T}.
-\end{equation}
-
-Las ecuaciones promedio que definen el campo
-\(\vect{f}_{LCL}(\azul{\vect{x}_{LCL}},\azul{\vect{u}},\verde{\vect{p}})\) son
-
-\begin{align}
-  \dot{\rojo{i_r^d}} &=
-  \frac{\frac{1}{2}\morado{m_d}\verde{v_{dc}}
-  - R_f\rojo{i_r^d}-\verde{v_{pcc}^d}
-  +\omega_s L_f\rojo{i_r^q}}{L_f}, \\
-  \dot{\rojo{i_r^q}} &=
-  \frac{\frac{1}{2}\morado{m_q}\verde{v_{dc}}
-  - R_f\rojo{i_r^q}-\verde{v_{pcc}^q}
-  -\omega_s L_f\rojo{i_r^d}}{L_f}, \\
-  \dot{\verde{v_{pcc}^d}} &=
-  \frac{\rojo{i_r^d}-\rojo{i_g^d}
-  -\omega_s C_f\verde{v_{pcc}^q}}{C_f}, \\
-  \dot{\verde{v_{pcc}^q}} &=
-  \frac{\rojo{i_r^q}-\rojo{i_g^q}
-  +\omega_s C_f\verde{v_{pcc}^d}}{C_f}, \\
-  \dot{\rojo{i_g^d}} &=
-  \frac{\verde{v_{pcc}^d}-R_g\rojo{i_g^d}
-  -\verde{v_s^d}+\omega_s L_g\rojo{i_g^q}}{L_g}, \\
-  \dot{\rojo{i_g^q}} &=
-  \frac{\verde{v_{pcc}^q}-R_g\rojo{i_g^q}
-  -\verde{v_s^q}-\omega_s L_g\rojo{i_g^d}}{L_g}, \\
-  \dot{\verde{v_{dc}}} &=
-  \frac{(1-\morado{m_b})\rojo{i_{PV}}
-  -\frac{1}{2}\left(\morado{m_d}\rojo{i_r^d}
-  +\morado{m_q}\rojo{i_r^q}\right)
-  -\verde{v_{dc}}/R_{dc}}{C_{dc}}, \\
-  \dot{\rojo{i_{PV}}} &=
-  \frac{\verde{v_{PV}}(\rojo{i_{PV}})
-  -(1-\morado{m_b})\verde{v_{dc}}}{L_{dc}}.
-\end{align}
-
-Para cada equilibrio LCL se calcula
-
-\begin{equation}
-  \cyan{\mat{A}_{LCL}}
-  =
-  \left.
-  \frac{\partial \vect{f}_{LCL}}{\partial \azul{\vect{x}_{LCL}}}
-  \right|_{(\azul{\vect{x}_o},\azul{\vect{u}_o},\verde{\vect{p}_o})},
-  \qquad
-  \cyan{\mat{B}_{LCL}}
-  =
-  \left.
-  \frac{\partial \vect{f}_{LCL}}{\partial \azul{\vect{u}}}
-  \right|_{(\azul{\vect{x}_o},\azul{\vect{u}_o},\verde{\vect{p}_o})}.
-\end{equation}
-
-La salida usada por el desacoplador LCL queda
-
-\begin{equation}
-  \Delta\azul{\vect{y}_{LCL}}
-  =
-  \begin{bmatrix}
-    \Delta\rojo{i_g^d} &
-    \Delta\rojo{i_g^q} &
-    \Delta\rojo{i_{PV}}
-  \end{bmatrix}^{T}
-  =
-  \cyan{\mat{C}_{LCL}}\Delta\azul{\vect{x}_{LCL}},
-\end{equation}
-
-con
-
-\begin{equation}
-  \cyan{\mat{C}_{LCL}}=
-  \begin{bmatrix}
-    0&0&0&0&1&0&0&0\\
-    0&0&0&0&0&1&0&0\\
-    0&0&0&0&0&0&0&1
-  \end{bmatrix},
-  \qquad
-  \cyan{\mat{D}_{LCL}}=\mat{0}.
-\end{equation}
-
-Esta linealización extendida conecta el análisis local, el modelo LCL y el
-desacoplador integral. En particular,
-agrega la resonancia entre
-\(\rojo{\vect{i}_r}\), \(\verde{\vect{v}_{pcc}}\) y
-\(\rojo{\vect{i}_g}\), que no aparece en el núcleo reducido y que es la dinámica
-relevante para PLLs y para el desacoplador con salidas de red.
-
 \section{Criterio de estabilidad local}
 
 La estabilidad local se resume con
@@ -2295,8 +1381,7 @@ La estabilidad local se resume con
   \max_i\operatorname{Re}\{\morado{\lambda_i}(\cyan{\mat{A}_\star})\},
 \end{equation}
 
-donde \(\cyan{\mat{A}_\star}\) puede ser la matriz del núcleo promedio o la
-matriz extendida \(\cyan{\mat{A}_{LCL}}\), según la capa que se esté auditando.
+donde \(\cyan{\mat{A}_\star}\) se toma como la matriz del núcleo promedio del convertidor nominal para el equilibrio auditado.
 
 Si todos los valores propios quedan en el semiplano izquierdo, la linealización
 permite concluir estabilidad local del equilibrio no lineal. Si aparece un valor
@@ -2325,18 +1410,19 @@ En la corrida seleccionada, los puntos
 abscisa espectral queda negativa en el barrido nominal de \(q_s\), con peor
 caso cercano a \(-1.03\,\mathrm{s}^{-1}\).
 
+
 \section{Conclusión}
 
-Los barridos de polos habilitan el uso del modelo promedio como planta local
-para análisis MIMO y control, pero no certifican el conmutado ni la respuesta
-ante transitorios grandes. En la corrida seleccionada, los puntos nominales y
-el barrido de \(\naranja{q_s}\) se mantienen Hurwitz dentro de la región
-factible, por lo que el equilibrio promedio es localmente asintóticamente
-estable. Esta lectura se anula si el punto sale de \(\morado{\Omega_{op}}\),
-si la matriz linealizada se acerca a singularidad o si el controlador exige
-modulación no realizable.
+Los barridos de polos habilitan el uso del modelo promedio nominal como planta
+local para análisis MIMO y control, pero no certifican el conmutado ni la
+respuesta ante transitorios grandes. En la corrida seleccionada, los puntos
+nominales y el barrido de \(\naranja{q_s}\) se mantienen Hurwitz dentro de la
+región factible, por lo que el equilibrio promedio es localmente
+asintóticamente estable. Esta lectura se anula si el punto sale de
+\(\morado{\Omega_{op}}\), si la matriz linealizada se acerca a singularidad o
+si el controlador exige modulación no realizable.
 
-\chapter{Análisis MIMO en frecuencia}
+\chapter{Análisis MIMO en frecuencia del convertidor nominal}
 
 El análisis multivariable usa
 
@@ -2439,8 +1525,7 @@ condicionamiento. Por lo tanto, \(\naranja{\mat{K}_d}\) queda justificado como
 precompensador de baja frecuencia para integradores diagonales, no como
 desacoplador dinámico completo.
 
-\chapter{Desacoplador estático e integral diagonal}
-
+\chapter{Desacoplador estático e integral diagonal del convertidor nominal}
 Este capítulo se separa en dos análisis. Primero se valida el compensador sobre
 el modelo base sin LCL, que corresponde al convertidor promedio reducido usado
 en el benchmark. Luego se repite el mismo criterio sobre el modelo NPP FV + LCL,
@@ -2544,372 +1629,7 @@ solo con alcance local y de baja frecuencia. No basta para estudiar PLLs porque
 no separa \(\rojo{\vect{i}_r}\), \(\rojo{\vect{i}_g}\) ni
 \(\verde{\vect{v}_{pcc}}\).
 
-\section{Caso con LCL}
-
-Para el filtro LCL se usa exactamente la misma estructura, pero reemplazando la
-planta reducida por el modelo extendido de linealización local. En ese caso:
-
-\begin{equation}
-  \cyan{\mat{H}_{0,LCL}}
-  =
-  -\cyan{\mat{C}_{LCL}}\cyan{\mat{A}_{LCL}}^{-1}
-  \cyan{\mat{B}_{LCL}}+\cyan{\mat{D}_{LCL}},
-  \qquad
-  \naranja{\mat{K}_{d,LCL}}=\cyan{\mat{H}_{0,LCL}}^{-1}.
-\end{equation}
-
-El estado aumentado LCL queda
-
-\begin{equation}
-  \azul{\vect{z}_{LCL}}=
-  \begin{bmatrix}
-    \Delta\azul{\vect{x}_{LCL}}\\
-    \Delta\azul{\vect{y}_{r,LCL}}
-  \end{bmatrix}
-  =
-  \begin{bmatrix}
-    \Delta\rojo{i_r^d}\\
-    \Delta\rojo{i_r^q}\\
-    \Delta\verde{v_{pcc}^d}\\
-    \Delta\verde{v_{pcc}^q}\\
-    \Delta\rojo{i_g^d}\\
-    \Delta\rojo{i_g^q}\\
-    \Delta\verde{v_{dc}}\\
-    \Delta\rojo{i_{PV}}\\
-    \Delta\azul{y_{r}^{d}}\\
-    \Delta\azul{y_{r}^{q}}\\
-    \Delta\azul{y_{r}^{PV}}
-  \end{bmatrix}.
-\end{equation}
-
-Por tanto, el cierre lineal usado para polos, \(\naranja{k_{cr}}\) y prueba de
-Lyapunov es
-
-\begin{equation}
-  \cyan{\mat{A}_{aug,LCL}}=
-  \begin{bmatrix}
-    \cyan{\mat{A}_{LCL}} &
-    \cyan{\mat{B}_{LCL}}\naranja{\mat{K}_{d,LCL}}\\
-    -\naranja{k_c}\cyan{\mat{C}_{LCL}} &
-    -\naranja{k_c}\cyan{\mat{D}_{LCL}}\naranja{\mat{K}_{d,LCL}}
-  \end{bmatrix}.
-  \label{eq:a-aug-lcl}
-\end{equation}
-
-Como las salidas elegidas son
-\(\azul{\vect{y}_{LCL}}=[\rojo{i_g^d}\ \rojo{i_g^q}\ \rojo{i_{PV}}]^T\), este
-aumentado controla la corriente de red y la corriente FV, mientras
-\(\rojo{\vect{i}_r}\) y \(\verde{\vect{v}_{pcc}}\) quedan como estados internos
-del filtro. Esa distinción es importante: el desacoplador actúa sobre las
-salidas de red, pero la estabilidad debe certificarse sobre los once estados
-del sistema aumentado.
-
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución del desacoplador con LCL.}]
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/lcl_decoupler')
-analyze_npp_pv_lcl_decoupler
-analyze_npp_pv_lcl_decoupler_switched
-\end{lstlisting}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\linewidth]{lcl_decoupler_cap_ind_evidence.png}
-  \caption{Desacoplador con LCL promedio usando control normal con desacoplador sobre las
-  salidas \(\rojo{i_g^d}\), \(\rojo{i_g^q}\) e \(\rojo{i_{PV}}\). Se comparan
-  saltos capacitivos e inductivos con y sin \(\naranja{\mat{K}_{d,LCL}}\).}
-  \label{fig:e7-lcl-decoupler-average}
-\end{figure}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\linewidth]{lcl_decoupler_switched_cap_ind.png}
-  \caption{Desacoplador con LCL conmutado y comparación directa del control normal con
-  \(\naranja{\mat{K}_{d,LCL}}\) y sin desacoplador para los mismos saltos
-  capacitivos e inductivos.}
-  \label{fig:e7-lcl-decoupler-switched}
-\end{figure}
-
-En el modelo promedio LCL, el salto capacitivo \(5\to2\,\mathrm{kVAr}\) queda
-localmente estable con \(\morado{\alpha}=-0.0213\). Con
-\(\naranja{\mat{K}_{d,LCL}}\), la modulación máxima es \(1.114\) y el error de
-cola queda en \(5.26\cdot10^{-5}\); sin desacoplador, la modulación sube a
-\(1.236\) y el error de cola queda en \(2.09\cdot10^{-2}\). La lectura es que
-el desacoplador mantiene el salto capacitivo dentro del rango físico de
-modulación, mientras que el caso sin desacoplador excede el límite.
-
-En el salto inductivo \(-5\to-2\,\mathrm{kVAr}\), el promedio LCL también queda
-con \(\morado{\alpha}=-0.0213\). Con \(\naranja{\mat{K}_{d,LCL}}\), el máximo
-uso de modulación es \(0.897\) y el error de cola queda en
-\(2.62\cdot10^{-4}\); sin desacoplador, la modulación llega a \(1.081\) y el
-error de cola a \(2.39\cdot10^{-2}\). En este caso ambos quedan bajo el límite
-de modulación, pero el desacoplador reduce el acoplamiento y mejora el error
-final.
-
-La validación conmutada confirma que el cierre no es solo una propiedad del
-modelo promedio. En el caso capacitivo con
-\(\naranja{\mat{K}_{d,LCL}}\), la potencia reactiva final queda en
-\(\overline{q_s}=2.036\,\mathrm{kVAr}\), la norma máxima de modulación en
-\(1.116\) y \code{stationary\_core}=1. Sin desacoplador, el caso también cierra
-con \(\overline{q_s}=2.000\,\mathrm{kVAr}\), pero opera prácticamente sobre el
-límite, con \(\max\|m\|=1.155\). En el caso inductivo, el desacoplador deja
-\(\overline{q_s}=-2.083\,\mathrm{kVAr}\), \(\max\|m\|=0.892\) y
-\code{stationary\_core}=1; sin desacoplador, la potencia queda en
-\(-1.999\,\mathrm{kVAr}\), pero la modulación vuelve a \(1.155\). Así, el LCL
-conmutado muestra que el desacoplador deja más margen de modulación para el
-mismo caso nominal.
-
-\paragraph{Conclusión con LCL.}
-El desacoplador LCL queda aceptado como controlador nominal base para las
-salidas de red, porque cierra sobre \(\rojo{\vect{i}_g}\) e
-\(\rojo{i_{PV}}\) y mantiene realizable la modulación en los saltos
-capacitivos e inductivos auditados. Su alcance sigue siendo estático: no
-elimina la resonancia del filtro, no reemplaza el análisis de PLL y no certifica
-robustez ante retardos o redes no ideales. El caso capacitivo es el borde más
-exigente; por eso cualquier análisis posterior de retardo, PLL discreto, CIGRE
-o desbalance debe partir verificando nuevamente
-\(\|\vect{m}\|_{fis}\le2/\sqrt{3}\) y la estacionariedad de
-\(\rojo{\vect{i}_g}\), \(\rojo{\vect{i}_r}\), \(\verde{v_{pcc}}\) y
-\(\verde{v_{dc}}\).
-
-\part{Control, observadores y sincronización}
-
-\chapter{Marco común continuo--digital}
-
-Antes de pasar a observadores, PLLs discretos o redes no ideales, se fija el
-contrato híbrido que une la planta continua, el controlador digital, el retardo
-y el modulador. La planta promedio se interpreta como
-
-\begin{equation}
-  \dot{\azul{\vect{x}}}(t)=
-  \vect{f}\bigl(\azul{\vect{x}}(t),\azul{\vect{u}}(t),\verde{\vect{p}}(t)\bigr),
-  \qquad
-  \azul{\vect{y}}(t)=
-  \vect{h}\bigl(\azul{\vect{x}}(t),\azul{\vect{u}}(t),\verde{\vect{p}}(t)\bigr).
-\end{equation}
-
-El controlador opera sobre muestras. Si \(\morado{T_s}\) es el periodo de
-control, la señal medida se lee como
-\(\azul{\vect{y}_s}[k]=\azul{\vect{y}}(k\morado{T_s})\), el error se define
-siempre como referencia menos medición,
-
-\begin{equation}
-  \morado{\vect{e}}[k]=
-  \rojo{\vect{r}}[k]-\azul{\vect{y}_s}[k],
-\end{equation}
-
-y el algoritmo digital se resume por
-
-\begin{equation}
-  \morado{\vect{z}_c}[k+1]=
-  \vect{f}_c\left(\morado{\vect{z}_c}[k],\morado{\vect{e}}[k]\right),
-  \qquad
-  \azul{\vect{v}}[k]=
-  \vect{h}_c\left(\morado{\vect{z}_c}[k],\morado{\vect{e}}[k]\right).
-\end{equation}
-
-El retentor de orden cero entrega una entrada constante entre dos muestras:
-
-\begin{equation}
-  \azul{\vect{v}}(t)=\azul{\vect{v}}[k],
-  \qquad
-  t\in[k\morado{T_s},(k+1)\morado{T_s}).
-\end{equation}
-
-Luego el actuador y el modulador convierten la señal de control en moduladoras
-físicas:
-
-\begin{equation}
-  \azul{\vect{v}}[k]
-  \longrightarrow
-  \azul{\vect{u}}[k]
-  \longrightarrow
-  \azul{\vect{m}^{dq}}[k]
-  \longrightarrow
-  \azul{\vect{m}^{abc}}(t)
-  \longrightarrow
-  \azul{\vect{s}}(t).
-\end{equation}
-
-Este último paso es donde aparece la condición física. El comando promedio
-\(\azul{\vect{m}_{cmd}}\) debe proyectarse, si es necesario, sobre la región de
-modulación admisible:
-
-\begin{equation}
-  \azul{\vect{m}_{sat}}=
-  \operatorname{sat}_{\morado{\Omega_m}}
-  \left(\azul{\vect{m}_{cmd}}\right),
-  \qquad
-  \sqrt{\frac{2}{3}}
-  \sqrt{\azul{m_d}^2+\azul{m_q}^2}
-  \le\frac{2}{\sqrt{3}},
-  \qquad
-  0\le\azul{m_b}\le1.
-\end{equation}
-
-Cuando el controlador contiene integradores, la saturación no basta como
-recorte algebraico. La forma mínima de antiwindup que debe incorporarse antes
-de eventos grandes es
-
-\begin{equation}
-  \dot{\morado{\vect{\eta}}}=
-  \rojo{\vect{r}}-\azul{\vect{y}}
-  +\naranja{\mat{K}_{aw}}
-  \left(\azul{\vect{m}_{sat}}-\azul{\vect{m}_{cmd}}\right),
-\end{equation}
-
-o, en discreto,
-
-\begin{equation}
-  \morado{\vect{\eta}}[k+1]=
-  \morado{\vect{\eta}}[k]
-  +\morado{T_s}\left(\rojo{\vect{r}}[k]-\azul{\vect{y}}[k]\right)
-  +\morado{T_s}\naranja{\mat{K}_{aw}}
-  \left(\azul{\vect{m}_{sat}}[k]-\azul{\vect{m}_{cmd}}[k]\right).
-\end{equation}
-
-Para una linealización continua
-
-\begin{equation}
-  \Delta\dot{\azul{\vect{x}}}=
-  \cyan{\mat{A}_c}\Delta\azul{\vect{x}}
-  +\cyan{\mat{B}_c}\Delta\azul{\vect{u}}
-  +\cyan{\mat{E}_c}\Delta\verde{\vect{p}},
-\end{equation}
-
-la discretización con retención de orden cero queda
-
-\begin{equation}
-  \Delta\azul{\vect{x}}[k+1]=
-  \cyan{\mat{A}_d}\Delta\azul{\vect{x}}[k]
-  +\cyan{\mat{B}_d}\Delta\azul{\vect{u}}[k]
-  +\cyan{\mat{E}_d}\Delta\verde{\vect{p}}[k],
-\end{equation}
-
-\begin{equation}
-  \cyan{\mat{A}_d}=e^{\cyan{\mat{A}_c}\morado{T_s}},
-  \qquad
-  \cyan{\mat{B}_d}=
-  \int_{0}^{\morado{T_s}}
-  e^{\cyan{\mat{A}_c}\tau}\cyan{\mat{B}_c}\,d\tau,
-  \qquad
-  \cyan{\mat{E}_d}=
-  \int_{0}^{\morado{T_s}}
-  e^{\cyan{\mat{A}_c}\tau}\cyan{\mat{E}_c}\,d\tau.
-\end{equation}
-
-Si existe un retardo computacional de una muestra, el modelo discreto se
-escribe como
-
-\begin{equation}
-  \Delta\azul{\vect{x}}[k+1]=
-  \cyan{\mat{A}_d}\Delta\azul{\vect{x}}[k]
-  +\cyan{\mat{B}_d}\Delta\azul{\vect{u}}[k-1],
-\end{equation}
-
-y se aumenta el estado con la entrada retenida:
-
-\begin{equation}
-  \azul{\vect{x}_a}[k]=
-  \begin{bmatrix}
-    \Delta\azul{\vect{x}}[k]\\
-    \Delta\azul{\vect{u}}[k-1]
-  \end{bmatrix},
-  \qquad
-  \azul{\vect{x}_a}[k+1]=
-  \begin{bmatrix}
-    \cyan{\mat{A}_d} & \cyan{\mat{B}_d}\\
-    \gris{\mat{0}} & \gris{\mat{0}}
-  \end{bmatrix}
-  \azul{\vect{x}_a}[k]
-  +
-  \begin{bmatrix}
-    \gris{\mat{0}}\\
-    \mat{I}
-  \end{bmatrix}
-  \Delta\azul{\vect{u}}[k].
-\end{equation}
-
-El criterio de estabilidad discreta se declara con el radio espectral,
-
-\begin{equation}
-  \rho\left(\cyan{\mat{A}_{cl,d}}\right)<1,
-\end{equation}
-
-y la certificación cuadrática local usa
-
-\begin{equation}
-  \cyan{\mat{A}_{cl,d}}^T\morado{\mat{P}}\cyan{\mat{A}_{cl,d}}
-  -\morado{\mat{P}}
-  =
-  -\morado{\mat{Q}},
-  \qquad
-  \morado{\mat{P}}\succ0,\quad \morado{\mat{Q}}\succ0.
-\end{equation}
-
-La lectura operacional es simple: los capítulos de desacoplador, observadores,
-ganancia programada, Lyapunov, linealización exacta y PLL aún validan control continuo nominal
-con evidencias conmutadas y una primera interfaz de PLL. La discretización
-completa, el retardo, la saturación dinámica y el antiwindup son la siguiente
-validación obligatoria antes de declarar robustez frente a eventos, red débil o
-CIGRE.
-
-\section{Conclusión}
-
-Este capítulo no cierra todavía la implementación digital del control; fija el
-contrato que toda implementación futura debe respetar. Un controlador diseñado
-en continuo debe declarar \(T_s\), retención, retardo, saturación y criterio
-discreto antes de pasar al conmutado o al PLL. Si
-\(\rho(\cyan{\mat{A}_{cl,d}})<1\) falla, el controlador no queda habilitado
-aunque \(\cyan{\mat{A}_{cl}}\) sea Hurwitz en continuo. Si
-\(\rho(\cyan{\mat{A}_{cl,d}})<1\) se cumple pero la modulación satura, la ruta
-tampoco queda certificada.
-
-\section{Mapa de rutas y herramientas}
-
-Para no perder trazabilidad cuando el repositorio crezca, se separan cuatro
-plantas de referencia. La ruta base usa
-\(\azul{\vect{x}_b}\) y sirve para control inicial. La ruta base con PLL agrega
-\(\morado{\delta}\) y \(\morado{\xi}\) para estudiar el marco angular sin
-separación PCC. La ruta LCL usa \(\azul{\vect{x}_{LCL}}\) y es la primera ruta
-física para distinguir \(\rojo{\vect{i}_r}\), \(\rojo{\vect{i}_g}\) y
-\(\verde{\vect{v}_{pcc}}\). La ruta LCL con PLL agrega el sincronizador sobre
-\(\verde{\vect{v}_s}\), \(\verde{\vect{v}_{pcc}}\) o una señal filtrada, y es
-la ruta natural para los estudios posteriores de sincronización.
-
-\begin{equation}
-\begin{array}{c|c|c|c}
-\text{Ruta} & \text{Estado} & \text{Salida regulada} & \text{Uso}\\
-\hline
-\text{Base} &
-\azul{\vect{x}_b} &
-[\rojo{i_s^d}\ \rojo{i_s^q}\ \rojo{i_{PV}}]^T &
-\text{control inicial}\\
-\text{Base+PLL} &
-[\azul{\vect{x}_b}^T\ \morado{\delta}\ \morado{\xi}]^T &
-[\rojo{i_s^d}\ \rojo{i_s^q}\ \rojo{i_{PV}}]^T &
-\text{sincronización nominal}\\
-\text{LCL} &
-\azul{\vect{x}_{LCL}} &
-[\rojo{i_g^d}\ \rojo{i_g^q}\ \rojo{i_{PV}}]^T &
-\text{red física}\\
-\text{LCL+PLL} &
-[\azul{\vect{x}_{LCL}}^T\ \morado{\delta}\ \morado{\xi}]^T &
-[\rojo{i_g^d}\ \rojo{i_g^q}\ \rojo{i_{PV}}]^T &
-\text{banco PLL/control}
-\end{array}
-\end{equation}
-
-Las herramientas del manual no demuestran lo mismo. Los polos y mapas
-\(\morado{\alpha}\) hablan de estabilidad local; AGR, valores singulares y
-condicionamiento hablan de acoplamiento MIMO; Lyapunov incremental revela una
-estructura disipativa local; el control de estados ubica polos alrededor de un
-equilibrio; el observador estima estados bajo un conjunto de mediciones; la
-linealización entrada--salida linealiza salidas, pero deja dinámica interna; la
-discretización mide el efecto de \(\morado{T_s}\) y retardo; y el PLL solo
-entrega un marco angular útil. Ninguna de estas herramientas reemplaza por sí
-sola la validación de modulación ni la validación conmutada.
-
-\chapter{Control de estados y observadores}
-
+\chapter{Control de estados y observador del convertidor nominal}
 Esta extensión se separa en dos rutas para conservar la misma lógica usada en
 el resto del manual. La ruta sin LCL valida primero el modelo promedio base con
 control de estados, integradores y observador. La ruta con LCL repite la
@@ -3041,109 +1761,6 @@ alrededor del punto de \(5\,\mathrm{kVAr}\), por lo que no sustituye las
 validaciones promedio y conmutadas de los capítulos de factibilidad,
 enlace DC, modulación y LCL.
 
-\section{Ruta con LCL}
-
-Con LCL el estado eléctrico usado para auditoría es
-
-\begin{equation}
-  \azul{\vect{x}_{LCL}}=
-  \begin{bmatrix}
-    \rojo{i_r^d} & \rojo{i_r^q} &
-    \verde{v_{pcc}^d} & \verde{v_{pcc}^q} &
-    \rojo{i_g^d} & \rojo{i_g^q} &
-    \verde{v_{dc}} & \rojo{i_{PV}}
-  \end{bmatrix}^{T}.
-\end{equation}
-
-La salida regulada se mantiene como
-
-\begin{equation}
-  \rojo{\vect{y}_{r,LCL}}=
-  \begin{bmatrix}
-    \rojo{i_g^d} & \rojo{i_g^q} & \rojo{i_{PV}}
-  \end{bmatrix}^{T},
-\end{equation}
-
-porque es la misma validación usada por el desacoplador LCL. Para el
-observador se habilita una medición más rica,
-
-\begin{equation}
-  \azul{\vect{y}_{m,LCL}}=
-  \begin{bmatrix}
-    \verde{v_{pcc}^d} & \verde{v_{pcc}^q} &
-    \rojo{i_g^d} & \rojo{i_g^q} &
-    \verde{v_{dc}} & \rojo{i_{PV}}
-  \end{bmatrix}^{T},
-\end{equation}
-
-lo que permite estimar el estado LCL completo sin exigir que todas las señales
-se usen como salidas reguladas. El cierre aceptado en esta versión conserva el
-control normal con desacoplador:
-
-\begin{equation}
-  \dot{\morado{\vect{\eta}}}_{LCL}
-  =
-  k_c\left(\rojo{\vect{r}_{LCL}}-\rojo{\vect{y}_{r,LCL}}\right),
-  \qquad
-  \Delta\azul{\vect{u}}=
-  \naranja{\mat{K}_{d,LCL}}\morado{\vect{\eta}}_{LCL},
-\end{equation}
-
-y agrega el observador
-
-\begin{equation}
-  \Delta\dot{\hat{\azul{\vect{x}}}}_{LCL}
-  =
-  \cyan{\mat{A}_{LCL}}\Delta\hat{\azul{\vect{x}}}_{LCL}
-  +\cyan{\mat{B}_{LCL}}\Delta\azul{\vect{u}}
-  +\morado{\mat{L}_{LCL}}
-  \left(
-    \Delta\azul{\vect{y}_{m,LCL}}
-    -\cyan{\mat{C}_{m,LCL}}\Delta\hat{\azul{\vect{x}}}_{LCL}
-  \right).
-\end{equation}
-
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución del control de estados con LCL.}]
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/state_observer')
-analyze_npp_pv_state_observer_lcl
-\end{lstlisting}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\linewidth]{state_observer_lcl_e8.png}
-  \caption{Control aumentado de salidas con LCL y desacoplador
-  y observador LCL. Se comparan saltos locales capacitivos e inductivos, la
-  convergencia de \(\hat{x}_{LCL}\) y el uso de modulación frente al límite con
-  tercer armónico.}
-  \label{fig:e8-state-observer-lcl}
-\end{figure}
-
-La corrida LCL seleccionada queda simétrica respecto de la ruta base en el
-sentido importante: existe modelo promedio linealizado, sistema aumentado de
-11 estados, observador, simulación temporal, lectura de modulación y resultado
-capacitivo/inductivo. En los dos saltos \(5\to4.5\,\mathrm{kVAr}\) y
-\(-5\to-4.5\,\mathrm{kVAr}\), la salida de red converge en régimen y
-\(\|\vect{m}\|_{fis}\) permanece bajo \(2/\sqrt{3}\). La diferencia es que el
-cierre certificado para LCL no se declara como realimentación total de estados:
-se conserva el desacoplador/integrador de salida y se usa el observador para
-reconstruir \(\azul{\vect{x}_{LCL}}\). Esto evita confundir una colocación de
-polos local con una trayectoria admisible del convertidor.
-
-La saturación todavía no se implementa como dinámica de antiwindup. En esta
-versión, la saturación entra como validación de aceptación: toda simulación debe
-reportar \(\max\|\vect{m}\|_{fis}\), \(\Omega_{ctrl}\) y si la trayectoria
-permanece dentro del límite con tercer armónico. La capa siguiente, antes de
-eventos grandes, red no ideal o PLL exigente, debe incorporar explícitamente
-\(\operatorname{sat}_{\Omega_m}(\cdot)\) y una realimentación de antiwindup para
-los integradores.
-
-Esta ruta deja listo el paso a PLL porque separa las señales que el PLL puede
-medir. Sin LCL, la fuente angular se acopla a una tensión de red ideal/base; con
-LCL, el PLL puede comparar \(\verde{\vect{v}_s}\) y
-\(\verde{\vect{v}_{pcc}}\), mientras el control sigue leyendo
-\(\rojo{\vect{i}_g}\), \(\rojo{\vect{i}_r}\), \(\verde{\vect{v}_{pcc}}\) y
-\(\verde{v_{dc}}\) como señales eléctricas distintas.
-
 \section{Conclusión}
 
 El control de estados y el observador quedan habilitados como herramientas
@@ -3155,7 +1772,7 @@ aceptarse si respeta la validación de modulación y mejora la respuesta frente 
 desacoplador. La siguiente etapa debe comparar estados medidos, estados
 estimados, error de observación, modulación y respuesta conmutada.
 
-\chapter{Ganancia programada sobre la región de operación}
+\chapter{Ganancia programada sobre la región nominal}
 
 En vez de usar un único desacoplador calculado en \(5\ \mathrm{kVAr}\), se
 define un parámetro de operación
@@ -3253,7 +1870,7 @@ estabilidad cuadrática común en todo el dominio. Para avanzar, se debe
 restringir \(\morado{\Omega_{ctrl}}\), rediseñar la interpolación o usar un
 certificado LPV más estructurado.
 
-\chapter{Lyapunov no lineal y energía incremental}
+\chapter{Análisis no lineal del convertidor nominal}
 
 Antes de linealización exacta, el modelo no lineal puede estudiarse con energía
 incremental alrededor de un punto de equilibrio promedio. Para el estado
@@ -3324,61 +1941,18 @@ estructura local disipativa alrededor del equilibrio usado en desacoplador y gan
 prueba cerrada para control no lineal debe incluir saturación, dinámica del
 control y validación conmutada posterior.
 
-\section{Energía incremental con LCL}
-
-La misma lectura se extiende al filtro LCL, pero ahora la energía debe incluir
-la rama del convertidor, el capacitor de PCC y la rama de red. Para el estado
-\(\azul{\vect{x}_{LCL}}\), se define
-
-\begin{equation}
-  \morado{V}_{LCL}
-  =
-  \frac{1}{2}\cyan{L_f}\|\rojo{\vect{i}_r}-\rojo{\vect{i}_{r,o}}\|^2
-  +\frac{1}{2}\cyan{C_f}\|\verde{\vect{v}_{pcc}}-\verde{\vect{v}_{pcc,o}}\|^2
-  +\frac{1}{2}\cyan{L_g}\|\rojo{\vect{i}_g}-\rojo{\vect{i}_{g,o}}\|^2
-  +\frac{1}{2}\cyan{C_{dc}}(\verde{v_{dc}}-\verde{v_{dc,o}})^2
-  +\frac{1}{2}\cyan{L_{dc}}(\rojo{i_{PV}}-\rojo{i_{PV,o}})^2.
-\end{equation}
-
-Al evaluar la derivada sobre el modelo promedio LCL alrededor de un equilibrio
-nominal, la parte disipativa esperada queda
-
-\begin{equation}
-  \dot{\morado{V}}_{LCL}
-  =
-  -\cyan{R_f}\|\rojo{\tilde{\vect{i}}_r}\|^2
-  -\cyan{R_g}\|\rojo{\tilde{\vect{i}}_g}\|^2
-  -\frac{1}{\cyan{R_{dc}}}\verde{\tilde v_{dc}}^2
-  +\rojo{\tilde i_{PV}}
-  \left[
-    \verde{v_{PV}}(\rojo{i_{PV}})
-    -\verde{v_{PV}}(\rojo{i_{PV,o}})
-  \right]
-  +\morado{\Phi}_{LCL}.
-\end{equation}
-
-El término \(\morado{\Phi}_{LCL}\) agrupa acoplamientos entre control, red y
-enlace DC. La parte FV conserva el signo no positivo mientras
-\(\rojo{i_{PV}}\) permanezca dentro del dominio físico del panel. Por eso esta
-expresión no se usa como prueba global, sino como diagnóstico: si el controlador
-o el PLL excitan \(\morado{\Phi}_{LCL}\) hasta romper la validación de modulación
-o la estacionariedad de \(\rojo{\vect{i}_g}\), \(\rojo{\vect{i}_r}\),
-\(\verde{\vect{v}_{pcc}}\) y \(\verde{v_{dc}}\), la ruta debe volver a diseño
-antes de avanzar a casos no nominales.
-
 \section{Conclusión}
 
-La energía incremental queda aceptada como diagnóstico físico local, no como
-certificado global del convertidor controlado. En el modelo base y en el LCL
-aparecen términos disipativos claros en resistencias y enlace DC, y la rama FV
-conserva signo favorable mientras \(\rojo{i_{PV}}\) permanezca dentro del
-dominio del panel. Lo que queda abierto es \(\morado{\Phi}\): si el controlador,
-el PLL o la discretización inyectan acoplamientos grandes, la prueba local deja
-de ser suficiente y la validación debe volver a simulación promedio/conmutada
-dentro de \(\morado{\Omega_{ctrl}}\).
+La energía incremental del convertidor nominal queda aceptada como diagnóstico
+físico local, no como certificado global del convertidor controlado. En el
+modelo base aparecen términos disipativos claros en la resistencia AC, el enlace
+DC y la rama FV, siempre que \(\rojo{i_{PV}}\) permanezca dentro del dominio del
+panel. Lo que queda abierto es \(\morado{\Phi}\): si el controlador, el PLL o
+la discretización inyectan acoplamientos grandes, la prueba local deja de ser
+suficiente y la validación debe volver a simulación promedio/conmutada dentro de
+\(\morado{\Omega_{ctrl}}\).
 
-\chapter{Linealización exacta vía realimentación}
-
+\chapter{Linealización exacta vía realimentación del convertidor nominal}
 El NPP FV base puede escribirse como
 
 \begin{equation}
@@ -4007,6 +2581,919 @@ positivo y la simulación pide un \(\azul{m_b}\) no realizable. Por eso esa
 salida no se declara como primera candidata de control, aunque su matriz de
 desacoplo sea formalmente invertible.
 
+\section{Conclusión y candidatas aceptadas}
+
+La linealización exacta queda incorporada al manual como herramienta de diseño
+dentro de \(\morado{\Omega_{ctrl}}\). Una matriz de desacoplo invertible o un
+error de salida convergente no certifican por sí solos el convertidor: la ley
+queda descartada si pide una moduladora imposible, un duty fuera de rango o una
+corriente FV fuera del dominio del panel.
+
+Para linealización exacta de estados, la candidata más coherente del modelo
+base usa energía almacenada. La coordenada
+\([\rojo{i_s^d}\ \rojo{i_s^q}\ \morado{H_b}\ \morado{\phi_b}]^T\) permite una
+forma lineal sin dinámica interna, pero no entrega directamente una interfaz de
+potencia reactiva. Por eso se conserva como herramienta matemática fuerte y no
+como primera figura de operación.
+
+Para linealización entrada--salida sin LCL, la salida
+\([\rojo{i_s^d}\ \rojo{i_s^q}\ \rojo{i_{PV}}]^T\) queda como primera candidata
+operativa. Su matriz de desacoplo es diagonal, el recorrido multipunto
+\(5\to2\to1\to-1\to-2\,\mathrm{kVAr}\) queda dentro de modulación y la dinámica
+interna de \(\verde{v_{dc}}\) se mantiene localmente amortiguada. La salida
+\([\rojo{p_s}\ \rojo{q_s}\ \rojo{i_{PV}}]^T\) queda habilitada como lectura
+equivalente para compensación en el caso balanceado.
+
+Regular \(\verde{v_{dc}}\) directamente por linealización entrada--salida no
+queda aceptado como opción base. Esa elección deja al panel como dinámica
+interna y, en la rama FV usada, el indicador
+\(P'_{PV}(\rojo{i_{PV}})>0\) marca riesgo no mínimo fase. La auditoría numérica
+lo refleja: la simulación exige un \(\azul{m_b}\) no realizable y por eso no se
+declara certificada.
+
+Con LCL, la extensión natural es
+\([\rojo{i_g^d}\ \rojo{i_g^q}\ \rojo{i_{PV}}]^T\). Tiene grados relativos
+\((3,3,1)\), controla la corriente real de red y conserva
+\(\verde{v_{dc}}\) como dinámica interna. Si se reemplaza
+\(\rojo{i_{PV}}\) por \(\verde{v_{dc}}\), reaparece el panel como dinámica
+interna y se hereda la misma advertencia del modelo base.
+
+Cuando se agrega PLL, la linealización exacta eléctrica no controla por sí
+misma la sincronización. Al agregar \(\morado{\delta}\) y \(\morado{\xi}\), la
+ley puede linealizar salidas del convertidor en el marco estimado, pero el
+error angular, la frecuencia, el enlace DC, la modulación y la estacionariedad
+deben validarse como dinámica interna/acoplada. El siguiente paso lógico es
+observador, saturación, discretización y validación conmutada antes de usar
+redes no ideales.
+
+\chapter{SRF-PLL nominal sin LCL}
+
+Esta extensión se plantea después del LCL y después del control lineal básico.
+En el primer paso solo se considera un caso nominal balanceado. Se introduce el
+ángulo estimado \(\morado{\hat{\theta}}\) y el error
+
+\begin{equation}
+  \morado{\delta}=\theta_s-\morado{\hat{\theta}}.
+\end{equation}
+
+Un SRF--PLL básico se plantea como
+
+\begin{equation}
+  \dot{\morado{\hat{\theta}}}=\morado{\hat{\omega}},
+  \qquad
+  \morado{\hat{\omega}}=
+  \omega_0+k_p\verde{v_q^{\hat{\theta}}}+k_i\morado{\xi},
+  \qquad
+  \dot{\morado{\xi}}=\verde{v_q^{\hat{\theta}}}.
+\end{equation}
+
+El modelo extendido propuesto es
+
+\begin{equation}
+  \azul{\vect{x}_{PLL}}=
+  \begin{bmatrix}
+    \azul{\vect{x}_{conv}} & \morado{\delta} & \morado{\xi}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+Como el marco \(dq\) gira con \(\morado{\hat{\omega}}\), los términos de
+acoplamiento pasan de \(\morado{\omega_s}\) a \(\morado{\hat{\omega}}\). En la
+ruta base sin LCL, la tensión de red vista desde el marco estimado es
+
+\begin{equation}
+  \verde{\vect{v}_s^{\hat{\theta}}}=
+  \verde{V_s}
+  \begin{bmatrix}
+    \cos\morado{\delta}\\
+    \sin\morado{\delta}
+  \end{bmatrix}.
+\end{equation}
+
+Si el PLL mide la red ideal, entonces
+\(\verde{v_{PLL,q}^{\hat{\theta}}}=\verde{V_s}\sin\morado{\delta}\). El estado
+extendido de la ruta base queda
+
+\begin{equation}
+  \azul{\vect{x}_{b,PLL}}=
+  \begin{bmatrix}
+    \rojo{i_s^d} & \rojo{i_s^q} &
+    \verde{v_{dc}} & \rojo{i_{PV}} &
+    \morado{\delta} & \morado{\xi}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+El modelo AC se modifica como
+
+\begin{equation}
+  \cyan{L_s}\dot{\rojo{\vect{i}}}_s
+  =
+  \frac{\verde{v_{dc}}}{2}\azul{\vect{m}_r}
+  -\verde{\vect{v}_s^{\hat{\theta}}}
+  -\cyan{R_s}\rojo{\vect{i}_s}
+  -\cyan{L_s}\morado{\hat{\omega}}\mat{J}\rojo{\vect{i}_s},
+\end{equation}
+
+mientras que el enlace DC y el panel conservan la forma del modelo base. Las
+dos ecuaciones del PLL son
+
+\begin{equation}
+  \dot{\morado{\delta}}=
+  \morado{\omega_s}
+  -
+  \left(
+    \omega_0
+    +k_p\verde{V_s}\sin\morado{\delta}
+    +k_i\morado{\xi}
+  \right),
+  \qquad
+  \dot{\morado{\xi}}=\verde{V_s}\sin\morado{\delta}.
+\end{equation}
+
+Para pequeña señal, \(\sin\morado{\delta}\simeq\morado{\delta}\), y se obtiene
+
+\begin{equation}
+  \ddot{\morado{\delta}}
+  +k_p\verde{V_s}\dot{\morado{\delta}}
+  +k_i\verde{V_s}\morado{\delta}
+  \simeq
+  \dot{\Delta\morado{\omega_s}}.
+\end{equation}
+
+Por lo tanto, una parametrización nominal de segundo orden es
+
+\begin{equation}
+  k_p=\frac{2\morado{\zeta}\morado{\omega_n}}{\verde{V_s}},
+  \qquad
+  k_i=\frac{\morado{\omega_n}^2}{\verde{V_s}}.
+\end{equation}
+
+En la ruta con LCL, el estado extendido mínimo es
+
+\begin{equation}
+  \azul{\vect{x}_{LCL,PLL}}=
+  \begin{bmatrix}
+    \azul{\vect{x}_{LCL}}^T &
+    \morado{\delta} &
+    \morado{\xi}
+  \end{bmatrix}^{T},
+\end{equation}
+
+y todas las variables \(dq\) se interpretan en el marco estimado. El modelo LCL
+mantiene su estructura, pero reemplaza
+\(\morado{\omega_s}\) por \(\morado{\hat{\omega}}\) en los acoplamientos
+rotatorios y reemplaza \(\verde{\vect{v}_s}\) por
+\(\verde{\vect{v}_s^{\hat{\theta}}}\) en la rama de red:
+
+\begin{align}
+  \cyan{L_f}\dot{\rojo{\vect{i}}}_r &=
+  \frac{\verde{v_{dc}}}{2}\azul{\vect{m}_r}
+  -\verde{\vect{v}_{pcc}}
+  -\cyan{R_f}\rojo{\vect{i}_r}
+  -\cyan{L_f}\morado{\hat{\omega}}\mat{J}\rojo{\vect{i}_r},\\
+  \cyan{C_f}\dot{\verde{\vect{v}}}_{pcc} &=
+  \rojo{\vect{i}_r}-\rojo{\vect{i}_g}
+  -\cyan{C_f}\morado{\hat{\omega}}\mat{J}\verde{\vect{v}_{pcc}},\\
+  \cyan{L_g}\dot{\rojo{\vect{i}}}_g &=
+  \verde{\vect{v}_{pcc}}
+  -\verde{\vect{v}_s^{\hat{\theta}}}
+  -\cyan{R_g}\rojo{\vect{i}_g}
+  -\cyan{L_g}\morado{\hat{\omega}}\mat{J}\rojo{\vect{i}_g}.
+\end{align}
+
+El PLL puede medir red, PCC o PCC filtrado:
+
+\begin{equation}
+  \verde{\vect{v}_{PLL}^{\hat{\theta}}}
+  \in
+  \left\{
+    \verde{\vect{v}_s^{\hat{\theta}}},
+    \verde{\vect{v}_{pcc}^{\hat{\theta}}},
+    \verde{\vect{v}_{f}^{\hat{\theta}}}
+  \right\}.
+\end{equation}
+
+Para un filtro genérico de medición,
+
+\begin{equation}
+  \dot{\morado{\vect{x}_f}}=
+  \cyan{\mat{A}_f}\morado{\vect{x}_f}
+  +\cyan{\mat{B}_f}\verde{\vect{v}_m^{\hat{\theta}}},
+  \qquad
+  \verde{\vect{v}_{f}^{\hat{\theta}}}=
+  \cyan{\mat{C}_f}\morado{\vect{x}_f}
+  +\cyan{\mat{D}_f}\verde{\vect{v}_m^{\hat{\theta}}}.
+\end{equation}
+
+Antes de usar el PLL para conclusiones de control se debe decidir si mide
+tensión de red, tensión PCC o una señal filtrada. Para dejar esa decisión
+trazable, se comparan cinco señales de medición en \(q_s=5\,\mathrm{kVAr}\)
+capacitivo: tensión de red limpia, red filtrada, tensión PCC promedio, tensión
+PCC con rizado pequeño y PCC con rizado filtrado.
+
+El filtro nominal se modela como un primer orden aplicado a la variable de
+error del PLL:
+
+\begin{equation}
+  \dot{\verde{v}_{q,f}^{\hat{\theta}}}
+  =
+  \omega_f\left(
+  \verde{v_q^{\hat{\theta}}}
+  -
+  \verde{v}_{q,f}^{\hat{\theta}}
+  \right),
+  \qquad
+  \omega_f=2\pi\,500~\mathrm{rad/s}.
+\end{equation}
+
+Cuando el filtro está habilitado, el PLL usa
+\(\verde{v}_{q,f}^{\hat{\theta}}\) en la ley PI. Cuando no está habilitado, usa
+directamente \(\verde{v_q^{\hat{\theta}}}\).
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo SRF--PLL.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/pll_srf')
+analyze_npp_pv_srf_pll
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{srf_pll_e12.png}
+  \caption{SRF--PLL nominal balanceado midiendo tensión de red,
+  red filtrada, tensión PCC promedio, tensión PCC con rizado y PCC con rizado
+  filtrado. Se muestran error de fase respecto de la señal medida, error de
+  frecuencia estimada, \(v_q^{\hat\theta}\) usado por el PLL y una ventana final
+  de la tensión de fase medida.}
+  \label{fig:e12-srf-pll}
+\end{figure}
+
+La lectura del caso nominal es directa: con tensión de red y con tensión PCC
+promedio el PLL converge a la fase de la señal medida con error estacionario
+prácticamente nulo. La tensión PCC tiene un desfase medio pequeño respecto de
+la red debido al LCL y al punto de operación; por eso no es equivalente medir
+red o PCC si luego se comparan ángulos absolutos. Cuando se agrega rizado, el
+ángulo medio sigue enganchado, pero aparecen componentes en
+\(\morado{\hat{\omega}}\) y \(v_q^{\hat\theta}\). Esta figura deja preparada la
+discusión de filtros y señales limpias para PLL. En el resumen CSV seleccionado, el
+caso \emph{PCC con rizado} deja
+\(\mathrm{rms}(\hat f-f_0)=0.36\,\mathrm{Hz}\), mientras que
+\emph{PCC rizado filtrado} baja a \(0.049\,\mathrm{Hz}\) usando el filtro de
+500 Hz. Esta validación sigue siendo nominal: no introduce todavía desbalances,
+red CIGRE ni eventos.
+
+\section{Conclusión}
+
+El SRF--PLL nominal queda aceptado como fuente angular para el caso base sin
+LCL. La prueba demuestra enganche respecto de una tensión balanceada disponible
+en el modelo nominal y permite fijar la convención de error como referencia
+menos estimado. No certifica todavía desempeño ante PCC con rizado, red débil,
+desbalance, armónicos externos ni CIGRE; esas lecturas pertenecen a la ruta LCL
+y a extensiones posteriores.
+
+\chapter{Cierre del convertidor nominal sin LCL}
+El convertidor nominal queda cerrado cuando el punto promedio es factible, el modelo conmutado reproduce las señales estándar, el enlace DC no deriva, las moduladoras respetan la norma física y las herramientas de control se interpretan localmente dentro de la región admisible. Este cierre no reemplaza el análisis LCL: solo fija la planta base sobre la cual se agrega el filtro y, después, el PLL en PCC.
+
+\part{Convertidor NPP FV con filtro LCL}
+
+\chapter{Extensión física con filtro LCL}
+
+\section{Motivación}
+
+El LCL permite separar la corriente de red de la corriente del convertidor. Esta
+separación es útil antes de estudiar PLLs, porque el PLL puede recibir señales
+filtradas o medidas en el PCC mientras el convertidor conserva textura PWM.
+
+En esta versión el LCL se usa como caso nominal: no introduce desbalance ni
+eventos de red. Su función es agregar una capa de separación física sin romper
+el convertidor base.
+
+\section{\texorpdfstring{Modelo en \(abc\)}{Modelo en abc}}
+
+El modelo con LCL usa los estados
+
+\begin{equation}
+  \azul{\vect{x}_{LCL}} =
+  \begin{bmatrix}
+    \rojo{\vect{i}_{r}^{abc}} &
+    \verde{\vect{v}_{pcc}^{abc}} &
+    \rojo{\vect{i}_{g}^{abc}} &
+    \verde{v_{dc1}} & \verde{v_{dc2}} & \rojo{i_{PV}}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+Las ecuaciones eléctricas principales son
+
+\begin{align}
+  \cyan{L_f}\dot{\rojo{\vect{i}}}_{r} &=
+  \verde{\vect{v}_{r}}-\cyan{R_f}\rojo{\vect{i}_{r}}-\verde{\vect{v}_{pcc}}, \\
+  \cyan{C_f}\dot{\verde{\vect{v}}}_{pcc} &=
+  \rojo{\vect{i}_{r}}-\rojo{\vect{i}_{g}}, \\
+  \cyan{L_g}\dot{\rojo{\vect{i}}}_{g} &=
+  \verde{\vect{v}_{pcc}}-\cyan{R_g}\rojo{\vect{i}_{g}}-\verde{\vect{v}_{s}}.
+\end{align}
+
+En las figuras se debe distinguir:
+
+\begin{itemize}
+  \item \(\vect{i}_{g}^{abc}\): corriente de red.
+  \item \(\vect{i}_{r}^{abc}\): corriente del convertidor.
+  \item \(\vect{v}_{pcc}^{abc}\): tensión en el PCC.
+  \item corrientes DC y potencias tipo benchmark.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.18\textwidth}p{0.18\textwidth}p{0.52\textwidth}}
+\toprule
+Parámetro & Valor & Descripción \\
+\midrule
+\(R_f\) & \(0.25~\Omega\) & Resistencia de la rama del convertidor. \\
+\(L_f\) & \(7.5\) mH & Inductancia de la rama del convertidor. \\
+\(C_f\) & \(2.2~\mu\mathrm{F}\) & Capacitor del PCC. \\
+\(R_g\) & \(0.25~\Omega\) & Resistencia de la rama de red. \\
+\(L_g\) & \(7.5\) mH & Inductancia de la rama de red. \\
+\bottomrule
+\end{tabular}
+\caption{Parámetros LCL usados en los scripts promedio y conmutado.}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{lcl_operating_point_cap_5kvar.png}
+  \caption{Punto de operación promedio con LCL, caso capacitivo 5 kVAr.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{lcl_switched_cap_5kvar.png}
+  \caption{Panel compacto estándar del NPP FV con LCL conmutado para \(q_s=5\) kVAr capacitivo. Se muestra la fase \(a\) con tensión PCC y corriente de red en el mismo eje temporal, la separación \(i_g^a/i_r^a/v_{pcc}^a\), moduladoras con tercer armónico, estados NPP, corrientes de red balanceadas, corrientes DC del inversor, potencias instantáneas y enlace DC en el último ciclo de régimen.}
+  \label{fig:lcl-switched}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.86\textwidth]{lcl_switched_cap_5kvar_task_detail.png}
+  \caption{Detalle tipo benchmark para el LCL conmutado en \(q_s=5\) kVAr capacitivo.}
+  \label{fig:lcl-task}
+\end{figure}
+
+\chapter{Modelo promedio y equilibrio con LCL}
+
+La extensión LCL en \(abc\) ya separa corriente del convertidor, tensión de PCC
+y corriente de red. Para análisis promedio y control se usa
+
+\begin{equation}
+  \cyan{\mat{W}}(\omega_s)=
+  \begin{bmatrix}
+    0 & -\morado{\omega_s}\\
+    \morado{\omega_s} & 0
+  \end{bmatrix}.
+\end{equation}
+
+Entonces,
+
+\begin{align}
+  \cyan{L_f}\dot{\rojo{\vect{i}}}_{r}
+  &=
+  \verde{\vect{v}_{r}}
+  -\cyan{R_f}\rojo{\vect{i}_{r}}
+  -\verde{\vect{v}_{pcc}}
+  -\cyan{L_f}\cyan{\mat{W}}\rojo{\vect{i}_{r}},\\
+  \cyan{C_f}\dot{\verde{\vect{v}}}_{pcc}
+  &=
+  \rojo{\vect{i}_{r}}-\rojo{\vect{i}_{g}}
+  -\cyan{C_f}\cyan{\mat{W}}\verde{\vect{v}_{pcc}},\\
+  \cyan{L_g}\dot{\rojo{\vect{i}}}_{g}
+  &=
+  \verde{\vect{v}_{pcc}}
+  -\cyan{R_g}\rojo{\vect{i}_{g}}
+  -\verde{\vect{v}_{s}}
+  -\cyan{L_g}\cyan{\mat{W}}\rojo{\vect{i}_{g}}.
+\end{align}
+
+El enlace DC debe alimentarse con la corriente del lado convertidor, no con la
+corriente de red:
+
+\begin{equation}
+  \cyan{C_{dc}}\dot{\verde{v}}_{dc}
+  =
+  (1-\azul{m_b})\rojo{i_{PV}}
+  -\frac{\azul{m_r^d}\rojo{i_r^d}+\azul{m_r^q}\rojo{i_r^q}}{2}
+  -\frac{\verde{v_{dc}}}{\cyan{R_{dc}}}.
+\end{equation}
+
+El vector promedio queda
+
+\begin{equation}
+  \azul{\vect{x}_{LCL}^{dq}}=
+  \begin{bmatrix}
+    \rojo{i_r^d} & \rojo{i_r^q} &
+    \verde{v_{pcc}^d} & \verde{v_{pcc}^q} &
+    \rojo{i_g^d} & \rojo{i_g^q} &
+    \verde{v_{dc}} & \rojo{i_{PV}}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+Para laboratorio se deben comparar dos salidas:
+
+\begin{equation}
+  \azul{\vect{y}_1}=
+  \begin{bmatrix}
+    \rojo{i_r^d} & \rojo{i_r^q} & \rojo{i_{PV}}
+  \end{bmatrix}^{T},
+  \qquad
+  \azul{\vect{y}_2}=
+  \begin{bmatrix}
+    \rojo{i_g^d} & \rojo{i_g^q} & \rojo{i_{PV}}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+\(\azul{\vect{y}_1}\) controla la corriente del convertidor; \(\azul{\vect{y}_2}\)
+controla la corriente real de red. La segunda salida es más significativa para
+servicios de red y PLLs, pero puede excitar más la resonancia LCL.
+
+La frecuencia natural del filtro sirve como primera escala de lectura:
+
+\begin{equation}
+  \morado{\omega_{res}}=
+  \sqrt{
+    \frac{\cyan{L_f}+\cyan{L_g}}
+    {\cyan{L_f}\cyan{L_g}\cyan{C_f}}
+  },
+  \qquad
+  \morado{f_{res}}=\frac{\morado{\omega_{res}}}{2\pi}.
+\end{equation}
+
+La elección de \(\azul{\vect{y}_1}\) o \(\azul{\vect{y}_2}\) no es solo una
+elección de salida. Controlar \(\azul{\vect{y}_1}\) regula la corriente interna
+del convertidor y suele ser menos exigente dinámicamente; controlar
+\(\azul{\vect{y}_2}\) regula la corriente que efectivamente ve la red, pero
+expone al controlador a la dinámica resonante del LCL.
+
+La versión ejecutable mantiene el mismo orden de validación:
+primero modelo promedio, luego modelo conmutado. Para evitar redundancia en el
+caso balanceado se muestra solo la fase \(a\), en los puntos
+\(q_s=5\,\mathrm{kVAr}\) capacitivo e inductivo.
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo LCL.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/filter/lcl')
+run_npp_pv_lcl_operating_points
+run_npp_pv_lcl_switched_benchmark
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{lcl_average_cap_ind_one_phase.png}
+  \caption{Modelo promedio LCL en puntos capacitivo e inductivo. Se separan corriente de red \(i_g^a\), corriente del convertidor \(i_r^a\), corriente del capacitor \(i_c^a\), tensión PCC y tensión fundamental del convertidor.}
+  \label{fig:e4-lcl-average}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{lcl_switched_cap_ind_one_phase.png}
+  \caption{Modelo conmutado LCL en ventana final. Se muestran \(i_g^a\), \(i_r^a\), \(v_{pcc}^a\), moduladora, estado NPP y pulsos DC. El resumen CSV verifica estacionariedad de \(v_{dc}\), amplitud ciclo a ciclo de \(i_g^a\) y amplitud ciclo a ciclo de \(i_r^a\).}
+  \label{fig:e4-lcl-switched}
+\end{figure}
+
+\section{Conclusión}
+
+La ruta LCL queda habilitada porque separa las señales que el modelo base no
+puede distinguir: corriente del convertidor, corriente de red y tensión PCC. En
+la corrida seleccionada, los cuatro puntos nominales
+\(\pm 5\,\mathrm{kVAr}\) y \(\pm 2\,\mathrm{kVAr}\) pasan la validación
+conmutada, de modo que el LCL queda listo como base para comparar control sobre
+\(\azul{\vect{y}_1}\) versus control sobre \(\azul{\vect{y}_2}\). Este capítulo
+no cierra todavía un diseño de amortiguamiento ni una estrategia robusta frente
+a resonancia; solo deja definida la planta física mínima para que las
+siguientes capas de control y PLL tengan sentido.
+
+\chapter{Región de operación con LCL y salidas alternativas}
+La región LCL hereda el dominio físico del convertidor nominal y agrega la necesidad de distinguir la salida del lado convertidor y la salida real de red. En esta edición, las salidas candidatas se mantienen explícitas para evitar concluir sobre corriente de red usando solo corriente del convertidor.
+
+\chapter{Modelo conmutado NPP FV con LCL}
+El modelo conmutado con LCL reutiliza las reglas PWM del convertidor nominal. La diferencia central es que el último ciclo debe mostrar simultáneamente corriente del convertidor, corriente de red y tensión PCC, además del enlace DC y las potencias. Las figuras seleccionadas de LCL conmutado quedan como evidencia de esta separación.
+
+\chapter{Linealización local y estabilidad con LCL}
+Esta sección conserva el mismo marco incremental, pero ahora sobre los estados eléctricos del filtro LCL.
+
+\section{Extensión LCL en el mismo marco}
+
+Cuando el estudio requiere separar corriente del convertidor, tensión PCC y
+corriente de red, se conserva la misma metodología de linealización, pero se
+aplica al estado extendido del filtro LCL:
+
+\begin{equation}
+  \azul{\vect{x}_{LCL}} =
+  \begin{bmatrix}
+    \rojo{i_r^d} &
+    \rojo{i_r^q} &
+    \verde{v_{pcc}^d} &
+    \verde{v_{pcc}^q} &
+    \rojo{i_g^d} &
+    \rojo{i_g^q} &
+    \verde{v_{dc}} &
+    \rojo{i_{PV}}
+  \end{bmatrix}^{T},
+  \qquad
+  \azul{\vect{u}}=
+  \begin{bmatrix}
+    \morado{m_d} & \morado{m_q} & \morado{m_b}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+Las ecuaciones promedio que definen el campo
+\(\vect{f}_{LCL}(\azul{\vect{x}_{LCL}},\azul{\vect{u}},\verde{\vect{p}})\) son
+
+\begin{align}
+  \dot{\rojo{i_r^d}} &=
+  \frac{\frac{1}{2}\morado{m_d}\verde{v_{dc}}
+  - R_f\rojo{i_r^d}-\verde{v_{pcc}^d}
+  +\omega_s L_f\rojo{i_r^q}}{L_f}, \\
+  \dot{\rojo{i_r^q}} &=
+  \frac{\frac{1}{2}\morado{m_q}\verde{v_{dc}}
+  - R_f\rojo{i_r^q}-\verde{v_{pcc}^q}
+  -\omega_s L_f\rojo{i_r^d}}{L_f}, \\
+  \dot{\verde{v_{pcc}^d}} &=
+  \frac{\rojo{i_r^d}-\rojo{i_g^d}
+  -\omega_s C_f\verde{v_{pcc}^q}}{C_f}, \\
+  \dot{\verde{v_{pcc}^q}} &=
+  \frac{\rojo{i_r^q}-\rojo{i_g^q}
+  +\omega_s C_f\verde{v_{pcc}^d}}{C_f}, \\
+  \dot{\rojo{i_g^d}} &=
+  \frac{\verde{v_{pcc}^d}-R_g\rojo{i_g^d}
+  -\verde{v_s^d}+\omega_s L_g\rojo{i_g^q}}{L_g}, \\
+  \dot{\rojo{i_g^q}} &=
+  \frac{\verde{v_{pcc}^q}-R_g\rojo{i_g^q}
+  -\verde{v_s^q}-\omega_s L_g\rojo{i_g^d}}{L_g}, \\
+  \dot{\verde{v_{dc}}} &=
+  \frac{(1-\morado{m_b})\rojo{i_{PV}}
+  -\frac{1}{2}\left(\morado{m_d}\rojo{i_r^d}
+  +\morado{m_q}\rojo{i_r^q}\right)
+  -\verde{v_{dc}}/R_{dc}}{C_{dc}}, \\
+  \dot{\rojo{i_{PV}}} &=
+  \frac{\verde{v_{PV}}(\rojo{i_{PV}})
+  -(1-\morado{m_b})\verde{v_{dc}}}{L_{dc}}.
+\end{align}
+
+Para cada equilibrio LCL se calcula
+
+\begin{equation}
+  \cyan{\mat{A}_{LCL}}
+  =
+  \left.
+  \frac{\partial \vect{f}_{LCL}}{\partial \azul{\vect{x}_{LCL}}}
+  \right|_{(\azul{\vect{x}_o},\azul{\vect{u}_o},\verde{\vect{p}_o})},
+  \qquad
+  \cyan{\mat{B}_{LCL}}
+  =
+  \left.
+  \frac{\partial \vect{f}_{LCL}}{\partial \azul{\vect{u}}}
+  \right|_{(\azul{\vect{x}_o},\azul{\vect{u}_o},\verde{\vect{p}_o})}.
+\end{equation}
+
+La salida usada por el desacoplador LCL queda
+
+\begin{equation}
+  \Delta\azul{\vect{y}_{LCL}}
+  =
+  \begin{bmatrix}
+    \Delta\rojo{i_g^d} &
+    \Delta\rojo{i_g^q} &
+    \Delta\rojo{i_{PV}}
+  \end{bmatrix}^{T}
+  =
+  \cyan{\mat{C}_{LCL}}\Delta\azul{\vect{x}_{LCL}},
+\end{equation}
+
+con
+
+\begin{equation}
+  \cyan{\mat{C}_{LCL}}=
+  \begin{bmatrix}
+    0&0&0&0&1&0&0&0\\
+    0&0&0&0&0&1&0&0\\
+    0&0&0&0&0&0&0&1
+  \end{bmatrix},
+  \qquad
+  \cyan{\mat{D}_{LCL}}=\mat{0}.
+\end{equation}
+
+Esta linealización extendida conecta el análisis local, el modelo LCL y el
+desacoplador integral. En particular,
+agrega la resonancia entre
+\(\rojo{\vect{i}_r}\), \(\verde{\vect{v}_{pcc}}\) y
+\(\rojo{\vect{i}_g}\), que no aparece en el núcleo reducido y que es la dinámica
+relevante para PLLs y para el desacoplador con salidas de red.
+
+\section{Conclusión}
+
+Los barridos de polos habilitan el uso del modelo promedio como planta local
+para análisis MIMO y control, pero no certifican el conmutado ni la respuesta
+ante transitorios grandes. En la corrida seleccionada, los puntos nominales y
+el barrido de \(\naranja{q_s}\) se mantienen Hurwitz dentro de la región
+factible, por lo que el equilibrio promedio es localmente asintóticamente
+estable. Esta lectura se anula si el punto sale de \(\morado{\Omega_{op}}\),
+si la matriz linealizada se acerca a singularidad o si el controlador exige
+modulación no realizable.
+
+\chapter{Análisis MIMO en frecuencia con LCL}
+El MIMO con LCL debe leerse con cuidado porque la resonancia del filtro cambia la interacción dinámica. La evidencia integrada del bloque LCL conserva esta lectura y debe separarse de la ganancia estacionaria nominal antes de diseñar desacopladores sobre corriente de red.
+
+\chapter{Desacoplador estático e integral diagonal con LCL}
+El desacoplador LCL reutiliza la lectura de baja frecuencia, pero debe validarse con las señales separadas del filtro.
+
+\section{Caso con LCL}
+
+Para el filtro LCL se usa exactamente la misma estructura, pero reemplazando la
+planta reducida por el modelo extendido de linealización local. En ese caso:
+
+\begin{equation}
+  \cyan{\mat{H}_{0,LCL}}
+  =
+  -\cyan{\mat{C}_{LCL}}\cyan{\mat{A}_{LCL}}^{-1}
+  \cyan{\mat{B}_{LCL}}+\cyan{\mat{D}_{LCL}},
+  \qquad
+  \naranja{\mat{K}_{d,LCL}}=\cyan{\mat{H}_{0,LCL}}^{-1}.
+\end{equation}
+
+El estado aumentado LCL queda
+
+\begin{equation}
+  \azul{\vect{z}_{LCL}}=
+  \begin{bmatrix}
+    \Delta\azul{\vect{x}_{LCL}}\\
+    \Delta\azul{\vect{y}_{r,LCL}}
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    \Delta\rojo{i_r^d}\\
+    \Delta\rojo{i_r^q}\\
+    \Delta\verde{v_{pcc}^d}\\
+    \Delta\verde{v_{pcc}^q}\\
+    \Delta\rojo{i_g^d}\\
+    \Delta\rojo{i_g^q}\\
+    \Delta\verde{v_{dc}}\\
+    \Delta\rojo{i_{PV}}\\
+    \Delta\azul{y_{r}^{d}}\\
+    \Delta\azul{y_{r}^{q}}\\
+    \Delta\azul{y_{r}^{PV}}
+  \end{bmatrix}.
+\end{equation}
+
+Por tanto, el cierre lineal usado para polos, \(\naranja{k_{cr}}\) y prueba de
+Lyapunov es
+
+\begin{equation}
+  \cyan{\mat{A}_{aug,LCL}}=
+  \begin{bmatrix}
+    \cyan{\mat{A}_{LCL}} &
+    \cyan{\mat{B}_{LCL}}\naranja{\mat{K}_{d,LCL}}\\
+    -\naranja{k_c}\cyan{\mat{C}_{LCL}} &
+    -\naranja{k_c}\cyan{\mat{D}_{LCL}}\naranja{\mat{K}_{d,LCL}}
+  \end{bmatrix}.
+  \label{eq:a-aug-lcl}
+\end{equation}
+
+Como las salidas elegidas son
+\(\azul{\vect{y}_{LCL}}=[\rojo{i_g^d}\ \rojo{i_g^q}\ \rojo{i_{PV}}]^T\), este
+aumentado controla la corriente de red y la corriente FV, mientras
+\(\rojo{\vect{i}_r}\) y \(\verde{\vect{v}_{pcc}}\) quedan como estados internos
+del filtro. Esa distinción es importante: el desacoplador actúa sobre las
+salidas de red, pero la estabilidad debe certificarse sobre los once estados
+del sistema aumentado.
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del desacoplador con LCL.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/lcl_decoupler')
+analyze_npp_pv_lcl_decoupler
+analyze_npp_pv_lcl_decoupler_switched
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{lcl_decoupler_cap_ind_evidence.png}
+  \caption{Desacoplador con LCL promedio usando control normal con desacoplador sobre las
+  salidas \(\rojo{i_g^d}\), \(\rojo{i_g^q}\) e \(\rojo{i_{PV}}\). Se comparan
+  saltos capacitivos e inductivos con y sin \(\naranja{\mat{K}_{d,LCL}}\).}
+  \label{fig:e7-lcl-decoupler-average}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{lcl_decoupler_switched_cap_ind.png}
+  \caption{Desacoplador con LCL conmutado y comparación directa del control normal con
+  \(\naranja{\mat{K}_{d,LCL}}\) y sin desacoplador para los mismos saltos
+  capacitivos e inductivos.}
+  \label{fig:e7-lcl-decoupler-switched}
+\end{figure}
+
+En el modelo promedio LCL, el salto capacitivo \(5\to2\,\mathrm{kVAr}\) queda
+localmente estable con \(\morado{\alpha}=-0.0213\). Con
+\(\naranja{\mat{K}_{d,LCL}}\), la modulación máxima es \(1.114\) y el error de
+cola queda en \(5.26\cdot10^{-5}\); sin desacoplador, la modulación sube a
+\(1.236\) y el error de cola queda en \(2.09\cdot10^{-2}\). La lectura es que
+el desacoplador mantiene el salto capacitivo dentro del rango físico de
+modulación, mientras que el caso sin desacoplador excede el límite.
+
+En el salto inductivo \(-5\to-2\,\mathrm{kVAr}\), el promedio LCL también queda
+con \(\morado{\alpha}=-0.0213\). Con \(\naranja{\mat{K}_{d,LCL}}\), el máximo
+uso de modulación es \(0.897\) y el error de cola queda en
+\(2.62\cdot10^{-4}\); sin desacoplador, la modulación llega a \(1.081\) y el
+error de cola a \(2.39\cdot10^{-2}\). En este caso ambos quedan bajo el límite
+de modulación, pero el desacoplador reduce el acoplamiento y mejora el error
+final.
+
+La validación conmutada confirma que el cierre no es solo una propiedad del
+modelo promedio. En el caso capacitivo con
+\(\naranja{\mat{K}_{d,LCL}}\), la potencia reactiva final queda en
+\(\overline{q_s}=2.036\,\mathrm{kVAr}\), la norma máxima de modulación en
+\(1.116\) y \code{stationary\_core}=1. Sin desacoplador, el caso también cierra
+con \(\overline{q_s}=2.000\,\mathrm{kVAr}\), pero opera prácticamente sobre el
+límite, con \(\max\|m\|=1.155\). En el caso inductivo, el desacoplador deja
+\(\overline{q_s}=-2.083\,\mathrm{kVAr}\), \(\max\|m\|=0.892\) y
+\code{stationary\_core}=1; sin desacoplador, la potencia queda en
+\(-1.999\,\mathrm{kVAr}\), pero la modulación vuelve a \(1.155\). Así, el LCL
+conmutado muestra que el desacoplador deja más margen de modulación para el
+mismo caso nominal.
+
+\paragraph{Conclusión con LCL.}
+El desacoplador LCL queda aceptado como controlador nominal base para las
+salidas de red, porque cierra sobre \(\rojo{\vect{i}_g}\) e
+\(\rojo{i_{PV}}\) y mantiene realizable la modulación en los saltos
+capacitivos e inductivos auditados. Su alcance sigue siendo estático: no
+elimina la resonancia del filtro, no reemplaza el análisis de PLL y no certifica
+robustez ante retardos o redes no ideales. El caso capacitivo es el borde más
+exigente; por eso cualquier análisis posterior de retardo, PLL discreto, CIGRE
+o desbalance debe partir verificando nuevamente
+\(\|\vect{m}\|_{fis}\le2/\sqrt{3}\) y la estacionariedad de
+\(\rojo{\vect{i}_g}\), \(\rojo{\vect{i}_r}\), \(\verde{v_{pcc}}\) y
+\(\verde{v_{dc}}\).
+
+\chapter{Control de estados y observador con LCL}
+Con LCL, la realimentación y la estimación deben reconocer mediciones de red, corriente del convertidor y tensión PCC.
+
+\section{Ruta con LCL}
+
+Con LCL el estado eléctrico usado para auditoría es
+
+\begin{equation}
+  \azul{\vect{x}_{LCL}}=
+  \begin{bmatrix}
+    \rojo{i_r^d} & \rojo{i_r^q} &
+    \verde{v_{pcc}^d} & \verde{v_{pcc}^q} &
+    \rojo{i_g^d} & \rojo{i_g^q} &
+    \verde{v_{dc}} & \rojo{i_{PV}}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+La salida regulada se mantiene como
+
+\begin{equation}
+  \rojo{\vect{y}_{r,LCL}}=
+  \begin{bmatrix}
+    \rojo{i_g^d} & \rojo{i_g^q} & \rojo{i_{PV}}
+  \end{bmatrix}^{T},
+\end{equation}
+
+porque es la misma validación usada por el desacoplador LCL. Para el
+observador se habilita una medición más rica,
+
+\begin{equation}
+  \azul{\vect{y}_{m,LCL}}=
+  \begin{bmatrix}
+    \verde{v_{pcc}^d} & \verde{v_{pcc}^q} &
+    \rojo{i_g^d} & \rojo{i_g^q} &
+    \verde{v_{dc}} & \rojo{i_{PV}}
+  \end{bmatrix}^{T},
+\end{equation}
+
+lo que permite estimar el estado LCL completo sin exigir que todas las señales
+se usen como salidas reguladas. El cierre aceptado en esta versión conserva el
+control normal con desacoplador:
+
+\begin{equation}
+  \dot{\morado{\vect{\eta}}}_{LCL}
+  =
+  k_c\left(\rojo{\vect{r}_{LCL}}-\rojo{\vect{y}_{r,LCL}}\right),
+  \qquad
+  \Delta\azul{\vect{u}}=
+  \naranja{\mat{K}_{d,LCL}}\morado{\vect{\eta}}_{LCL},
+\end{equation}
+
+y agrega el observador
+
+\begin{equation}
+  \Delta\dot{\hat{\azul{\vect{x}}}}_{LCL}
+  =
+  \cyan{\mat{A}_{LCL}}\Delta\hat{\azul{\vect{x}}}_{LCL}
+  +\cyan{\mat{B}_{LCL}}\Delta\azul{\vect{u}}
+  +\morado{\mat{L}_{LCL}}
+  \left(
+    \Delta\azul{\vect{y}_{m,LCL}}
+    -\cyan{\mat{C}_{m,LCL}}\Delta\hat{\azul{\vect{x}}}_{LCL}
+  \right).
+\end{equation}
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del control de estados con LCL.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/state_observer')
+analyze_npp_pv_state_observer_lcl
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{state_observer_lcl_e8.png}
+  \caption{Control aumentado de salidas con LCL y desacoplador
+  y observador LCL. Se comparan saltos locales capacitivos e inductivos, la
+  convergencia de \(\hat{x}_{LCL}\) y el uso de modulación frente al límite con
+  tercer armónico.}
+  \label{fig:e8-state-observer-lcl}
+\end{figure}
+
+La corrida LCL seleccionada queda simétrica respecto de la ruta base en el
+sentido importante: existe modelo promedio linealizado, sistema aumentado de
+11 estados, observador, simulación temporal, lectura de modulación y resultado
+capacitivo/inductivo. En los dos saltos \(5\to4.5\,\mathrm{kVAr}\) y
+\(-5\to-4.5\,\mathrm{kVAr}\), la salida de red converge en régimen y
+\(\|\vect{m}\|_{fis}\) permanece bajo \(2/\sqrt{3}\). La diferencia es que el
+cierre certificado para LCL no se declara como realimentación total de estados:
+se conserva el desacoplador/integrador de salida y se usa el observador para
+reconstruir \(\azul{\vect{x}_{LCL}}\). Esto evita confundir una colocación de
+polos local con una trayectoria admisible del convertidor.
+
+La saturación todavía no se implementa como dinámica de antiwindup. En esta
+versión, la saturación entra como validación de aceptación: toda simulación debe
+reportar \(\max\|\vect{m}\|_{fis}\), \(\Omega_{ctrl}\) y si la trayectoria
+permanece dentro del límite con tercer armónico. La capa siguiente, antes de
+eventos grandes, red no ideal o PLL exigente, debe incorporar explícitamente
+\(\operatorname{sat}_{\Omega_m}(\cdot)\) y una realimentación de antiwindup para
+los integradores.
+
+Esta ruta deja listo el paso a PLL porque separa las señales que el PLL puede
+medir. Sin LCL, la fuente angular se acopla a una tensión de red ideal/base; con
+LCL, el PLL puede comparar \(\verde{\vect{v}_s}\) y
+\(\verde{\vect{v}_{pcc}}\), mientras el control sigue leyendo
+\(\rojo{\vect{i}_g}\), \(\rojo{\vect{i}_r}\), \(\verde{\vect{v}_{pcc}}\) y
+\(\verde{v_{dc}}\) como señales eléctricas distintas.
+
+\section{Conclusión}
+
+El control de estados y el observador quedan habilitados como herramientas
+locales de auditoría y diseño, no como reemplazo automático del desacoplador.
+En la ruta sin LCL, el modelo reducido permite estudiar ubicación de polos,
+integradores y reconstrucción de estados. En la ruta LCL, el observador es útil
+para reconstruir variables internas, pero la realimentación total solo debe
+aceptarse si respeta la validación de modulación y mejora la respuesta frente al
+desacoplador. La siguiente etapa debe comparar estados medidos, estados
+estimados, error de observación, modulación y respuesta conmutada.
+
+\chapter{Análisis no lineal con LCL}
+La energía incremental LCL debe reconocer la energía almacenada en las dos ramas inductivas, el capacitor del PCC y el enlace DC. La prueba sigue siendo local: no certifica saturación global ni transitorios conmutados fuera del dominio admisible.
+
+\section{Energía incremental con LCL}
+
+La misma lectura se extiende al filtro LCL, pero ahora la energía debe incluir
+la rama del convertidor, el capacitor de PCC y la rama de red. Para el estado
+\(\azul{\vect{x}_{LCL}}\), se define
+
+\begin{equation}
+  \morado{V}_{LCL}
+  =
+  \frac{1}{2}\cyan{L_f}\|\rojo{\vect{i}_r}-\rojo{\vect{i}_{r,o}}\|^2
+  +\frac{1}{2}\cyan{C_f}\|\verde{\vect{v}_{pcc}}-\verde{\vect{v}_{pcc,o}}\|^2
+  +\frac{1}{2}\cyan{L_g}\|\rojo{\vect{i}_g}-\rojo{\vect{i}_{g,o}}\|^2
+  +\frac{1}{2}\cyan{C_{dc}}(\verde{v_{dc}}-\verde{v_{dc,o}})^2
+  +\frac{1}{2}\cyan{L_{dc}}(\rojo{i_{PV}}-\rojo{i_{PV,o}})^2.
+\end{equation}
+
+Al evaluar la derivada sobre el modelo promedio LCL alrededor de un equilibrio
+nominal, la parte disipativa esperada queda
+
+\begin{equation}
+  \dot{\morado{V}}_{LCL}
+  =
+  -\cyan{R_f}\|\rojo{\tilde{\vect{i}}_r}\|^2
+  -\cyan{R_g}\|\rojo{\tilde{\vect{i}}_g}\|^2
+  -\frac{1}{\cyan{R_{dc}}}\verde{\tilde v_{dc}}^2
+  +\rojo{\tilde i_{PV}}
+  \left[
+    \verde{v_{PV}}(\rojo{i_{PV}})
+    -\verde{v_{PV}}(\rojo{i_{PV,o}})
+  \right]
+  +\morado{\Phi}_{LCL}.
+\end{equation}
+
+El término \(\morado{\Phi}_{LCL}\) agrupa acoplamientos entre control, red y
+enlace DC. La parte FV conserva el signo no positivo mientras
+\(\rojo{i_{PV}}\) permanezca dentro del dominio físico del panel. Por eso esta
+expresión no se usa como prueba global, sino como diagnóstico: si el controlador
+o el PLL excitan \(\morado{\Phi}_{LCL}\) hasta romper la validación de modulación
+o la estacionariedad de \(\rojo{\vect{i}_g}\), \(\rojo{\vect{i}_r}\),
+\(\verde{\vect{v}_{pcc}}\) y \(\verde{v_{dc}}\), la ruta debe volver a diseño
+antes de avanzar a casos no nominales.
+
+
+
+\chapter{Linealización exacta vía realimentación con LCL}
+La extensión LCL conserva la herramienta matemática, pero cambia la salida regulada, el grado relativo y la dinámica interna.
+
 \section{Linealización exacta de estados con LCL}
 
 Con LCL, la energía almacenada debe incluir el lado del convertidor, el
@@ -4366,176 +3853,6 @@ red no ideal. Para una primera validación, la salida
 del filtro y evita mezclar la cancelación exacta con cambios de tensión o error
 angular.
 
-\section{Entrada--salida cuando se agrega PLL}
-
-Al agregar un PLL, la estructura de linealización entrada--salida sigue siendo
-válida, pero cambia el campo de deriva. En la ruta base,
-\(\azul{\vect{x}_{b,PLL}}\in\mathbb{R}^6\) y para
-\(\azul{\vect{y}}=[\rojo{i_s^d}\ \rojo{i_s^q}\ \rojo{i_{PV}}]^T\) los grados
-relativos siguen siendo \([1\ 1\ 1]^T\). La matriz de desacoplo conserva su
-forma principal,
-
-\begin{equation}
-  \morado{\mat{A}_{y,b,PLL}}(\azul{\vect{x}})=
-  \begin{bmatrix}
-    \frac{\verde{v_{dc}}}{2\cyan{L_s}} & 0 & 0\\
-    0 & \frac{\verde{v_{dc}}}{2\cyan{L_s}} & 0\\
-    0 & 0 & \frac{\verde{v_{dc}}}{\cyan{L_{dc}}}
-  \end{bmatrix},
-\end{equation}
-
-pero el vector de deriva reemplaza \(\morado{\omega_s}\) por
-\(\morado{\hat{\omega}}\) y \(\verde{\vect{v}_s}\) por
-\(\verde{\vect{v}_s^{\hat{\theta}}}\):
-
-\begin{equation}
-  \morado{\vect{b}_{b,PLL}}=
-  \begin{bmatrix}
-    \frac{-\verde{v_s^{d,\hat{\theta}}}-\cyan{R_s}\rojo{i_s^d}
-    +\morado{\hat{\omega}}\cyan{L_s}\rojo{i_s^q}}{\cyan{L_s}}\\[2mm]
-    \frac{-\verde{v_s^{q,\hat{\theta}}}-\cyan{R_s}\rojo{i_s^q}
-    -\morado{\hat{\omega}}\cyan{L_s}\rojo{i_s^d}}{\cyan{L_s}}\\[2mm]
-    \frac{\verde{v_{PV}}(\rojo{i_{PV}})-\verde{v_{dc}}}{\cyan{L_{dc}}}
-  \end{bmatrix}.
-\end{equation}
-
-La dinámica interna aumenta a tres estados naturales:
-\(\verde{v_{dc}}\), \(\morado{\delta}\) y \(\morado{\xi}\). En LCL con PLL, el
-estado tiene diez dimensiones y para
-\([\rojo{i_g^d}\ \rojo{i_g^q}\ \rojo{i_{PV}}]^T\) los grados relativos se
-mantienen como \([3\ 3\ 1]^T\). La matriz principal sigue siendo
-\(\morado{\mat{A}_{y,LCL,1}}\), pero el vector de deriva pasa a
-
-\begin{equation}
-  \morado{\vect{b}_{LCL,PLL}}=
-  \begin{bmatrix}
-    L_{\vect{f}_{LCL,PLL}}^3 h_{g,d}\\
-    L_{\vect{f}_{LCL,PLL}}^3 h_{g,q}\\
-    L_{\vect{f}_{LCL,PLL}} h_{PV}
-  \end{bmatrix}.
-\end{equation}
-
-La dimensión interna también queda en tres estados, asociados a
-\(\verde{v_{dc}}\), \(\morado{\delta}\) y \(\morado{\xi}\). Esta observación es
-la advertencia central: con PLL no basta con ver convergencia de
-\(\rojo{\vect{i}_g}\) o \(\rojo{i_{PV}}\); también se deben revisar error
-angular, frecuencia estimada, enlace DC, modulación y estacionariedad.
-
-\section{Implementación con observador}
-
-La ley exacta usa estados y funciones no lineales del estado. Por eso, cuando no
-se miden todas las variables, el observador deja de ser un accesorio y pasa a
-ser parte de la validez del controlador. Para el modelo base, una forma nominal
-es
-
-\begin{equation}
-  \dot{\hat{\azul{\vect{x}}}}_b=
-  \vect{f}_b(\hat{\azul{\vect{x}}}_b,\verde{\vect{p}})
-  +\mat{G}_b(\hat{\azul{\vect{x}}}_b)\azul{\vect{u}}
-  +\mat{L}_b
-  \left[
-    \rojo{\vect{y}_m}
-    -h_{m,b}(\hat{\azul{\vect{x}}}_b)
-  \right].
-\end{equation}
-
-La ley linealizante se aplica con estados estimados,
-
-\begin{equation}
-  \azul{\vect{u}}=
-  \morado{\alpha_b}(\hat{\azul{\vect{x}}}_b,\verde{\vect{p}})
-  +\morado{\beta_b}(\hat{\azul{\vect{x}}}_b,\verde{\vect{p}})
-  \morado{\vect{\nu}}.
-\end{equation}
-
-Para LCL se usa la misma idea, pero con medición rica
-\(\rojo{\vect{y}_{m,LCL}}=[\verde{v_{pcc}^d}\ \verde{v_{pcc}^q}\
-\rojo{i_g^d}\ \rojo{i_g^q}\ \verde{v_{dc}}\ \rojo{i_{PV}}]^T\):
-
-\begin{equation}
-  \dot{\hat{\azul{\vect{x}}}}_{LCL}=
-  \vect{f}_{LCL}(\hat{\azul{\vect{x}}}_{LCL},\verde{\vect{p}})
-  +\mat{G}_{LCL}(\hat{\azul{\vect{x}}}_{LCL})\azul{\vect{u}}
-  +\mat{L}_{LCL}
-  \left[
-    \rojo{\vect{y}_{m,LCL}}
-    -h_{m,LCL}(\hat{\azul{\vect{x}}}_{LCL})
-  \right].
-\end{equation}
-
-Esta sección no declara un control total de estados con LCL como resultado
-certificado. Declara el contrato mínimo: primero control exacto con estados
-completos, luego con observador, después con saturación y discretización, y
-recién ahí con PLL y señales PCC. Si el observador amplifica ruido o entrega
-derivadas inconsistentes, la cancelación exacta puede transformarse en una
-fuente de error aunque las ecuaciones ideales estén bien planteadas.
-
-\section{Compatibilidad con saturación y discretización}
-
-Toda ley exacta debe pasar por la misma validación de actuadores definida en el
-marco continuo--digital. En implementación, la señal linealizante produce una
-orden
-
-\begin{equation}
-  \azul{\vect{m}_{cmd}}=
-  \azul{\vect{m}_o}+\Delta\azul{\vect{m}},
-\end{equation}
-
-pero la planta solo recibe
-
-\begin{equation}
-  \azul{\vect{m}_{sat}}=
-  \operatorname{sat}_{\morado{\Omega_m}}
-  \left(
-    \azul{\vect{m}_{cmd}}
-  \right),
-  \qquad
-  \|\azul{\vect{m}_{sat}}\|_{fis}\le\frac{2}{\sqrt{3}},
-  \qquad
-  0\le\azul{m_b}\le1.
-\end{equation}
-
-Si se usan integradores o estados internos del controlador, debe existir
-antiwindup. En discreto, la forma mínima es
-
-\begin{equation}
-  \morado{\vect{\eta}}[k+1]
-  =
-  \morado{\vect{\eta}}[k]
-  +T_s\left(\rojo{\vect{r}}[k]-\rojo{\vect{y}}[k]\right)
-  +T_s\mat{K}_{aw}
-  \left(
-    \azul{\vect{m}_{sat}}[k]
-    -\azul{\vect{m}_{cmd}}[k]
-  \right).
-\end{equation}
-
-El diseño continuo tampoco puede saltar directo al conmutado final sin declarar
-muestreo. Para una dinámica linealizada en coordenadas
-\(\azul{\vect{z}}\),
-
-\begin{equation}
-  \dot{\azul{\vect{z}}}=
-  \cyan{\mat{A}_z}\azul{\vect{z}}
-  +\cyan{\mat{B}_z}\morado{\vect{\nu}},
-\end{equation}
-
-la implementación con retención de orden cero debe usar
-
-\begin{equation}
-  \azul{\vect{z}}[k+1]=
-  \cyan{\mat{A}_{z,d}}\azul{\vect{z}}[k]
-  +\cyan{\mat{B}_{z,d}}\morado{\vect{\nu}}[k],
-  \qquad
-  \rho(\cyan{\mat{A}_{cl,d}})<1.
-\end{equation}
-
-Si hay retardo computacional de una muestra, se aumenta el estado con
-\(\morado{\vect{\nu}}[k-1]\). Esta sección no implementa todavía el controlador
-exacto discreto completo; fija la condición para que una futura versión no
-confunda una cancelación continua ideal con una ley realizable por el NPP
-conmutado.
-
 \section{Conclusión y candidatas aceptadas}
 
 La linealización exacta queda incorporada al manual como herramienta de diseño
@@ -4581,220 +3898,10 @@ deben validarse como dinámica interna/acoplada. El siguiente paso lógico es
 observador, saturación, discretización y validación conmutada antes de usar
 redes no ideales.
 
-\chapter{PLL y marco síncrono estimado}
+\chapter{SRF-PLL en PCC con LCL}
+El PLL en PCC se interpreta como una extensión del PLL nominal. La señal medida puede ser red ideal, PCC directo o PCC filtrado; por eso cualquier conclusión debe reportar el error de fase y frecuencia junto con la sensibilidad al rizado de la tensión PCC.
 
-Esta extensión se plantea después del LCL y después del control lineal básico.
-En el primer paso solo se considera un caso nominal balanceado. Se introduce el
-ángulo estimado \(\morado{\hat{\theta}}\) y el error
-
-\begin{equation}
-  \morado{\delta}=\theta_s-\morado{\hat{\theta}}.
-\end{equation}
-
-Un SRF--PLL básico se plantea como
-
-\begin{equation}
-  \dot{\morado{\hat{\theta}}}=\morado{\hat{\omega}},
-  \qquad
-  \morado{\hat{\omega}}=
-  \omega_0+k_p\verde{v_q^{\hat{\theta}}}+k_i\morado{\xi},
-  \qquad
-  \dot{\morado{\xi}}=\verde{v_q^{\hat{\theta}}}.
-\end{equation}
-
-El modelo extendido propuesto es
-
-\begin{equation}
-  \azul{\vect{x}_{PLL}}=
-  \begin{bmatrix}
-    \azul{\vect{x}_{conv}} & \morado{\delta} & \morado{\xi}
-  \end{bmatrix}^{T}.
-\end{equation}
-
-Como el marco \(dq\) gira con \(\morado{\hat{\omega}}\), los términos de
-acoplamiento pasan de \(\morado{\omega_s}\) a \(\morado{\hat{\omega}}\). En la
-ruta base sin LCL, la tensión de red vista desde el marco estimado es
-
-\begin{equation}
-  \verde{\vect{v}_s^{\hat{\theta}}}=
-  \verde{V_s}
-  \begin{bmatrix}
-    \cos\morado{\delta}\\
-    \sin\morado{\delta}
-  \end{bmatrix}.
-\end{equation}
-
-Si el PLL mide la red ideal, entonces
-\(\verde{v_{PLL,q}^{\hat{\theta}}}=\verde{V_s}\sin\morado{\delta}\). El estado
-extendido de la ruta base queda
-
-\begin{equation}
-  \azul{\vect{x}_{b,PLL}}=
-  \begin{bmatrix}
-    \rojo{i_s^d} & \rojo{i_s^q} &
-    \verde{v_{dc}} & \rojo{i_{PV}} &
-    \morado{\delta} & \morado{\xi}
-  \end{bmatrix}^{T}.
-\end{equation}
-
-El modelo AC se modifica como
-
-\begin{equation}
-  \cyan{L_s}\dot{\rojo{\vect{i}}}_s
-  =
-  \frac{\verde{v_{dc}}}{2}\azul{\vect{m}_r}
-  -\verde{\vect{v}_s^{\hat{\theta}}}
-  -\cyan{R_s}\rojo{\vect{i}_s}
-  -\cyan{L_s}\morado{\hat{\omega}}\mat{J}\rojo{\vect{i}_s},
-\end{equation}
-
-mientras que el enlace DC y el panel conservan la forma del modelo base. Las
-dos ecuaciones del PLL son
-
-\begin{equation}
-  \dot{\morado{\delta}}=
-  \morado{\omega_s}
-  -
-  \left(
-    \omega_0
-    +k_p\verde{V_s}\sin\morado{\delta}
-    +k_i\morado{\xi}
-  \right),
-  \qquad
-  \dot{\morado{\xi}}=\verde{V_s}\sin\morado{\delta}.
-\end{equation}
-
-Para pequeña señal, \(\sin\morado{\delta}\simeq\morado{\delta}\), y se obtiene
-
-\begin{equation}
-  \ddot{\morado{\delta}}
-  +k_p\verde{V_s}\dot{\morado{\delta}}
-  +k_i\verde{V_s}\morado{\delta}
-  \simeq
-  \dot{\Delta\morado{\omega_s}}.
-\end{equation}
-
-Por lo tanto, una parametrización nominal de segundo orden es
-
-\begin{equation}
-  k_p=\frac{2\morado{\zeta}\morado{\omega_n}}{\verde{V_s}},
-  \qquad
-  k_i=\frac{\morado{\omega_n}^2}{\verde{V_s}}.
-\end{equation}
-
-En la ruta con LCL, el estado extendido mínimo es
-
-\begin{equation}
-  \azul{\vect{x}_{LCL,PLL}}=
-  \begin{bmatrix}
-    \azul{\vect{x}_{LCL}}^T &
-    \morado{\delta} &
-    \morado{\xi}
-  \end{bmatrix}^{T},
-\end{equation}
-
-y todas las variables \(dq\) se interpretan en el marco estimado. El modelo LCL
-mantiene su estructura, pero reemplaza
-\(\morado{\omega_s}\) por \(\morado{\hat{\omega}}\) en los acoplamientos
-rotatorios y reemplaza \(\verde{\vect{v}_s}\) por
-\(\verde{\vect{v}_s^{\hat{\theta}}}\) en la rama de red:
-
-\begin{align}
-  \cyan{L_f}\dot{\rojo{\vect{i}}}_r &=
-  \frac{\verde{v_{dc}}}{2}\azul{\vect{m}_r}
-  -\verde{\vect{v}_{pcc}}
-  -\cyan{R_f}\rojo{\vect{i}_r}
-  -\cyan{L_f}\morado{\hat{\omega}}\mat{J}\rojo{\vect{i}_r},\\
-  \cyan{C_f}\dot{\verde{\vect{v}}}_{pcc} &=
-  \rojo{\vect{i}_r}-\rojo{\vect{i}_g}
-  -\cyan{C_f}\morado{\hat{\omega}}\mat{J}\verde{\vect{v}_{pcc}},\\
-  \cyan{L_g}\dot{\rojo{\vect{i}}}_g &=
-  \verde{\vect{v}_{pcc}}
-  -\verde{\vect{v}_s^{\hat{\theta}}}
-  -\cyan{R_g}\rojo{\vect{i}_g}
-  -\cyan{L_g}\morado{\hat{\omega}}\mat{J}\rojo{\vect{i}_g}.
-\end{align}
-
-El PLL puede medir red, PCC o PCC filtrado:
-
-\begin{equation}
-  \verde{\vect{v}_{PLL}^{\hat{\theta}}}
-  \in
-  \left\{
-    \verde{\vect{v}_s^{\hat{\theta}}},
-    \verde{\vect{v}_{pcc}^{\hat{\theta}}},
-    \verde{\vect{v}_{f}^{\hat{\theta}}}
-  \right\}.
-\end{equation}
-
-Para un filtro genérico de medición,
-
-\begin{equation}
-  \dot{\morado{\vect{x}_f}}=
-  \cyan{\mat{A}_f}\morado{\vect{x}_f}
-  +\cyan{\mat{B}_f}\verde{\vect{v}_m^{\hat{\theta}}},
-  \qquad
-  \verde{\vect{v}_{f}^{\hat{\theta}}}=
-  \cyan{\mat{C}_f}\morado{\vect{x}_f}
-  +\cyan{\mat{D}_f}\verde{\vect{v}_m^{\hat{\theta}}}.
-\end{equation}
-
-Antes de usar el PLL para conclusiones de control se debe decidir si mide
-tensión de red, tensión PCC o una señal filtrada. Para dejar esa decisión
-trazable, se comparan cinco señales de medición en \(q_s=5\,\mathrm{kVAr}\)
-capacitivo: tensión de red limpia, red filtrada, tensión PCC promedio, tensión
-PCC con rizado pequeño y PCC con rizado filtrado.
-
-El filtro nominal se modela como un primer orden aplicado a la variable de
-error del PLL:
-
-\begin{equation}
-  \dot{\verde{v}_{q,f}^{\hat{\theta}}}
-  =
-  \omega_f\left(
-  \verde{v_q^{\hat{\theta}}}
-  -
-  \verde{v}_{q,f}^{\hat{\theta}}
-  \right),
-  \qquad
-  \omega_f=2\pi\,500~\mathrm{rad/s}.
-\end{equation}
-
-Cuando el filtro está habilitado, el PLL usa
-\(\verde{v}_{q,f}^{\hat{\theta}}\) en la ley PI. Cuando no está habilitado, usa
-directamente \(\verde{v_q^{\hat{\theta}}}\).
-
-\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo SRF--PLL.}]
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/pll_srf')
-analyze_npp_pv_srf_pll
-\end{lstlisting}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\linewidth]{srf_pll_e12.png}
-  \caption{SRF--PLL nominal balanceado midiendo tensión de red,
-  red filtrada, tensión PCC promedio, tensión PCC con rizado y PCC con rizado
-  filtrado. Se muestran error de fase respecto de la señal medida, error de
-  frecuencia estimada, \(v_q^{\hat\theta}\) usado por el PLL y una ventana final
-  de la tensión de fase medida.}
-  \label{fig:e12-srf-pll}
-\end{figure}
-
-La lectura del caso nominal es directa: con tensión de red y con tensión PCC
-promedio el PLL converge a la fase de la señal medida con error estacionario
-prácticamente nulo. La tensión PCC tiene un desfase medio pequeño respecto de
-la red debido al LCL y al punto de operación; por eso no es equivalente medir
-red o PCC si luego se comparan ángulos absolutos. Cuando se agrega rizado, el
-ángulo medio sigue enganchado, pero aparecen componentes en
-\(\morado{\hat{\omega}}\) y \(v_q^{\hat\theta}\). Esta figura deja preparada la
-discusión de filtros y señales limpias para PLL. En el resumen CSV seleccionado, el
-caso \emph{PCC con rizado} deja
-\(\mathrm{rms}(\hat f-f_0)=0.36\,\mathrm{Hz}\), mientras que
-\emph{PCC rizado filtrado} baja a \(0.049\,\mathrm{Hz}\) usando el filtro de
-500 Hz. Esta validación sigue siendo nominal: no introduce todavía desbalances,
-red CIGRE ni eventos.
-
-\section{SRF--PLL en las rutas sin LCL y con LCL}
+\section{Medición de red, PCC y PCC filtrado}
 
 El SRF--PLL se interpreta de forma distinta según la ruta eléctrica usada como
 banco. En la ruta sin LCL, el PLL mide la tensión de red disponible en el
@@ -4845,97 +3952,9 @@ el contrato discreto para repetir la validación con
 \(T_{s,PLL}=20\,\mu\mathrm{s}\), error referencia menos estimado y señal de
 medición explícita.
 
-\section{Puerto común y catálogo inicial de PLLs}
 
-Para que el convertidor no quede amarrado a un único sincronizador, se fija un
-contrato común \code{pll\_out}. Cualquier PLL externo debe entregar
 
-\begin{equation}
-  \code{pll\_out}
-  =
-  \left\{
-  t,\,
-  \morado{\hat{\theta}}(t),\,
-  \morado{\hat{\omega}}(t),\,
-  \text{meta}
-  \right\}.
-\end{equation}
-
-Con esa traza se construye una fuente angular para el convertidor:
-
-\begin{equation}
-  \left(
-  \morado{\theta_{grid}},
-  \morado{\omega_{grid}}
-  \right)
-  \quad\text{y}\quad
-  \left(
-  \morado{\theta_{ctrl}},
-  \morado{\omega_{ctrl}}
-  \right).
-\end{equation}
-
-El primer par describe la red física o el escenario. El segundo par es el que ve
-el control. En condición ideal,
-\(\morado{\theta_{ctrl}}=\morado{\theta_{grid}}\) y
-\(\morado{\omega_{ctrl}}=\morado{\omega_{grid}}\). Con una traza externa, el
-control usa \(\morado{\theta_{ctrl}}\) para las transformaciones \(abc/dq\) y la
-modulación, y usa \(\morado{\omega_{ctrl}}\) en los términos de desacoplo
-cruzado:
-
-\begin{equation}
-  \verde{v_d^{ff}}
-  =
-  \cyan{R}\rojo{i_d}
-  -
-  \morado{\omega_{ctrl}}\cyan{L}\rojo{i_q},
-  \qquad
-  \verde{v_q^{ff}}
-  =
-  \cyan{R}\rojo{i_q}
-  +
-  \morado{\omega_{ctrl}}\cyan{L}\rojo{i_d}.
-\end{equation}
-
-\begin{lstlisting}[style=matlabstyle,caption={Verificación del contrato PLL/control.}]
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/pll_supervisor')
-analyze_npp_pv_pll_interface
-\end{lstlisting}
-
-Además del SRF--PLL nominal, el repositorio deja dos PLLs discretos acoplables en
-la carpeta de catálogo de PLLs: \code{RPLL} y \code{DSOGI-FLL}. Ambos usan
-\(\morado{T_{s,PLL}}=20\,\mu\mathrm{s}\), exportan \code{pll\_out} y se conectan
-al mismo contrato angular:
-
-\begin{lstlisting}[style=matlabstyle,caption={Acople nominal de dos PLLs del catálogo.}]
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/pll_catalog')
-analyze_npp_pv_pll_catalog_coupling
-\end{lstlisting}
-
-Las métricas exportadas usan la convención \emph{referencia menos estimado} para
-comparar error angular y error de frecuencia. En la corrida nominal seleccionada,
-\code{RPLL} queda con error angular de cola \(0.0018^\circ\) y error de
-frecuencia \(0.11\,\mathrm{Hz}\); \code{DSOGI-FLL} queda con error angular
-\(0.268^\circ\) y error de frecuencia \(0.00070\,\mathrm{Hz}\). Esta comparación
-solo demuestra acople e higiene de señal en el caso balanceado; no reemplaza
-todavía la validación con eventos, desbalance, CIGRE ni las familias DDSRF,
-FFDSOGI, DSOGI+RC o Pérez--RWF.
-
-La validación final de esta entrega conecta ese contrato angular al LCL con
-control normal cerrado. La salida seleccionada queda en
-\path{lcl_pll_coupling_summary.csv}. En ese resumen, \code{oracle} y
-\code{RPLL} pasan con \code{control\_angle\_ready=true}; además,
-\code{RPLL} usa \(\morado{T_{s,PLL}}=20\,\mu\mathrm{s}\) y mantiene el mismo
-régimen estacionario del caso ideal. \code{DSOGI-FLL} queda acoplable y con
-fase/frecuencia válidas, pero no se declara baseline cerrado porque en esta
-corrida no conserva \code{stationary\_core=true}.
-
-Por lo tanto, el catálogo de PLLs queda cerrado para esta versión con una
-decisión práctica: \code{RPLL} es la fuente angular nominal lista para control
-cerrado LCL; \code{DSOGI-FLL} queda como bloque disponible para continuar el
-estudio de filtros, desbalances y eventos.
-
-\chapter{Diseño integrado de controladores sobre LCL}
+\chapter{Diseño integrado de controladores con LCL}
 
 Este capítulo toma las herramientas desarrolladas en el manual y las ordena
 como un procedimiento de diseño de controladores. La planta principal de cierre
@@ -6651,7 +5670,638 @@ como decoración: si una nueva estrategia falla en modulación, estacionariedad,
 radio espectral discreto o validación conmutada, no queda aceptada aunque los
 polos continuos locales parezcan correctos.
 
-\chapter{Ruta de cierre y trabajo futuro}
+\chapter{Cierre del convertidor con LCL}
+El cierre con LCL exige que el promedio, el conmutado, el desacoplador, el observador, la lectura MIMO, el análisis no lineal y el PLL con PCC respeten la misma región admisible. La comparación nominal versus LCL se debe hacer sobre señales estacionarias y sobre figuras que separen claramente corriente del convertidor, corriente de red y tensión PCC.
+
+\part{Implementación, validación global y extensiones}
+
+\chapter{Uso del código}
+
+\section{Ejecución recomendada}
+
+El orden de uso recomendado es:
+
+\begin{lstlisting}[style=matlabstyle,caption={Orden recomendado de ejecución.}]
+cd('convertidores/npp-pv/matlab/converter')
+plot_npp_pv_operating_points
+run_lcda_npp_pv_base_benchmark
+
+cd('../filter/lcl')
+run_npp_pv_lcl_operating_points
+run_npp_pv_lcl_switched_benchmark
+\end{lstlisting}
+
+\section{Cambiar entre tercer armónico y min-max}
+
+En los scripts de figuras promedio y LCL se puede cambiar la línea de
+configuración:
+
+\begin{lstlisting}[style=matlabstyle]
+cfg.zero_sequence_mode = "third_harmonic";
+cfg.zero_sequence_mode = "minmax";
+\end{lstlisting}
+
+En el benchmark base se puede pasar como opción:
+
+\begin{lstlisting}[style=matlabstyle]
+opts = struct('zero_sequence_mode','minmax');
+report = run_lcda_npp_pv_base_benchmark(opts);
+\end{lstlisting}
+
+\section{Figuras que se deben conservar}
+
+Para cada punto conmutado se deben conservar, como mínimo:
+
+\begin{enumerate}
+  \item figura tipo benchmark: \(i_{dcp}\), \(i_{dcn}\), \(i_D\), \(p_s\), \(|q_s|\);
+  \item figura de voltajes AC del convertidor;
+  \item figura compacta de moduladoras, estados, corrientes y potencias;
+  \item si hay LCL, figura de separación \(\vect{i}_g\), \(\vect{i}_r\), \(\vect{v}_{pcc}\).
+\end{enumerate}
+
+\chapter{Validación global del manual}
+
+Antes de usar el convertidor para PLLs o casos de perturbación, se debe
+verificar:
+
+\begin{itemize}
+  \item el punto promedio existe y coincide con la referencia usada en el
+  conmutado;
+  \item el bus \(v_{dc}\) queda acotado y sin deriva lenta dominante;
+  \item las corrientes \(i_{dcp}\), \(i_{dcn}\) e \(i_D\) son pulsantes;
+  \item la potencia activa instantánea \(p_s\) mantiene textura PWM;
+  \item la reactiva media corresponde al punto de operación;
+  \item la corriente de red es balanceada en el caso nominal;
+  \item las figuras se toman en régimen, no durante el arranque numérico.
+\end{itemize}
+
+\section{Regla práctica}
+
+Si una extensión cambia las figuras estándar sin una razón física clara, la
+extensión no debe usarse todavía para concluir sobre PLLs o control. Primero se
+corrige el convertidor base, luego se sube de complejidad.
+
+En el benchmark base actual la validación se registra en el CSV seleccionado de
+estacionariedad. El caso conmutado nominal usa \(q_s=5\,\mathrm{kVAr}\)
+capacitivo, inyección de tercer armónico y marca \code{stationary\_core=true}.
+Ese archivo es la evidencia mínima que debe revisarse antes de reutilizar las
+figuras del capítulo conmutado.
+
+\section{Lectura comparativa de rutas}
+
+La evidencia seleccionada se debe leer por rutas, no como una competencia entre
+topologías. En la ruta sin LCL, los puntos \(\pm5\) y
+\(\pm2\,\mathrm{kVAr}\) son factibles con \(v_{dc}=650\,\mathrm{V}\), el
+conmutado se revisa en la ventana final de régimen, las corrientes DC deben ser
+pulsantes y la potencia debe conservar textura PWM. En esa ruta, el salto con
+\(\naranja{\mat{K}_d}\) queda en
+\(\max\|m\|_{fis}=1.114<2/\sqrt{3}\), el aumentado base es Hurwitz y existe
+\(\morado{\mat{P}}\succ0\) para el punto linealizado. La limitación es igual de
+importante que el resultado: sin LCL no existen señales separadas
+\(\rojo{i_r}/\rojo{i_g}/\verde{v_{pcc}}\), por lo que esta ruta no basta para
+concluir sobre mediciones PCC ni sobre señales filtradas para PLL.
+
+En la ruta con LCL se usan los mismos puntos nominales, pero ahora aparecen
+\(\rojo{\vect{i}_r}\), \(\rojo{\vect{i}_g}\), \(\verde{\vect{v}_{pcc}}\) e
+\(\rojo{i_{PV}}\) como señales diferenciadas. El LCL conmutado debe quedar
+estacionario y mostrar visualmente la separación red/convertidor/PCC. Con
+\(\naranja{\mat{K}_{d,LCL}}\), el máximo uso de modulación queda en \(1.116\)
+para el salto capacitivo y \(0.892\) para el inductivo, ambos dentro del dominio
+admisible. El aumentado LCL de once estados queda Hurwitz y se valida con
+certificado local en la ruta LCL. Por eso esta es la ruta natural antes de
+entrar a red débil, CIGRE o desbalance.
+
+La ruta SRF--PLL nominal no reemplaza ninguna validación eléctrica anterior. Su
+rol es entregar \(\morado{\hat{\theta}}\) y \(\morado{\hat{\omega}}\) usando la
+convención de error \emph{referencia menos estimado}. El SRF--PLL solo se
+acepta dentro de \(\Omega_{op}\), con señales balanceadas y sin declarar todavía
+desempeño ante eventos, desbalance o CIGRE.
+
+\section{Recorrido operativo común}
+
+Las pruebas locales de teoría se mantienen como perturbaciones chicas alrededor
+de un nodo, por ejemplo \(5\to4.5\,\mathrm{kVAr}\). Esa prueba sirve para leer
+linealización, polos, desacoplador y Lyapunov local sin mezclar cambios grandes
+de referencia. En paralelo, las rutas temporales se someten a un recorrido
+operativo separado:
+\[
+  \naranja{q_s}: 5\to2\to1\to-1\to-2\,\mathrm{kVAr}.
+\]
+El recorrido combina tramos de asentamiento, escalón y rampa. La intención no
+es reemplazar los análisis MIMO, de valores singulares o de lugar
+característico, porque esos son mapas locales o de frecuencia. La intención es
+exigir a las rutas cerradas una misma secuencia de uso, dentro de
+\(\Omega_{op}\), y registrar si durante el movimiento se respeta
+\(\|m\|_{fis}\le2/\sqrt{3}\), \(0\le m_b\le1\), el dominio del panel y el
+régimen eléctrico.
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del recorrido operativo común.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/operating_profiles')
+analyze_npp_pv_operating_profiles
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{operating_profiles_comparison.png}
+  \caption{Recorrido operativo común para rutas temporales. Se comparan la
+  linealización exacta entrada--salida base, el desacoplador base y el
+  desacoplador LCL ante una secuencia \(5\to2\to1\to-1\to-2\,\mathrm{kVAr}\)
+  con escalones y rampas.}
+  \label{fig:operating-profiles-comparison}
+\end{figure}
+
+La Figura~\ref{fig:operating-profiles-comparison} separa la lectura local de la
+lectura operativa. La linealización exacta entrada--salida base sigue la
+referencia con el menor rizado de cola en el último tramo
+\((0.056\,\mathrm{kVAr})\), lo que confirma que, para la salida
+\([\rojo{i_s^d},\rojo{i_s^q},\rojo{i_{PV}}]\), la matriz de desacoplo es
+directa y bien condicionada mientras \(\verde{v_{dc}}>0\). Sin embargo, esta
+ruta sigue siendo una ruta sin LCL: no entrega separación física entre
+\(\rojo{i_r}\), \(\rojo{i_g}\) y \(\verde{v_{pcc}}\), por lo que no debe usarse
+como cierre final para estudiar señales PCC o PLLs conectados al filtro.
+
+El desacoplador base tiene una respuesta más oscilatoria ante los saltos
+grandes, pero queda certificado en la validación operativa. Su máximo uso de
+modulación es \(1.114<2/\sqrt{3}\), la rama boost permanece en el intervalo
+admisible \([0.435,0.477]\) y el error de cola queda cerca de
+\(0.067\,\mathrm{kVAr}\). Esto refuerza la lectura de los capítulos del
+desacoplador: \(\naranja{\mat{K}_d}\) corrige el acoplamiento estático del
+punto de operación, pero no debe venderse como un compensador dinámico
+universal. Cuando la referencia se mueve por varios nodos, el control sigue
+siendo admisible, aunque aparece la dinámica propia del aumentado.
+
+El desacoplador LCL también queda certificado, pero su cola de reactiva es la
+mayor \((0.159\,\mathrm{kVAr})\). Esa diferencia es esperable: la referencia
+actúa sobre \(\rojo{i_g}\), mientras la entrada promedio modifica primero
+\(\rojo{i_r}\), luego \(\verde{v_{pcc}}\) y recién después la corriente de red.
+La ventaja de esta ruta no es ser la más rápida en esta prueba, sino ser la que
+conserva las señales físicas necesarias para el siguiente nivel del manual. Por
+eso, si el objetivo posterior es SRF--PLL, red no ideal o eventos en PCC, el LCL
+certificado es la base más honesta, siempre verificando de nuevo modulación,
+boost, panel y estacionariedad.
+
+Esta validación deja una regla de uso: las pruebas chicas como
+\(5\to4.5\,\mathrm{kVAr}\) se conservan para validar teoría local, mientras el
+recorrido \(5,2,1,-1,-2\,\mathrm{kVAr}\) se usa para comparar operación entre
+rutas temporales. Si una ruta pasa los polos pero falla este recorrido por
+saturación o por pérdida de régimen, la ruta no queda habilitada para PLLs ni
+para red no ideal.
+
+\section{Conclusión}
+
+Una ruta se acepta solo si pasa cuatro niveles: factibilidad de equilibrio,
+estabilidad local, respeto de actuadores y validación temporal. La estabilidad
+por polos o Lyapunov no basta si el transitorio exige
+\(\|\azul{\vect{m}}\|_{fis}>2/\sqrt{3}\), si \(\azul{m_b}\) sale de
+\([0,1]\), si \(\rojo{i_{PV}}\) abandona el dominio del panel o si el
+conmutado pierde régimen. Este criterio se aplica igual al desacoplador, al
+control de estados, al observador, a la linealización exacta y al PLL.
+
+\section{Ruta de lectura operativa}
+
+La segunda parte del manual no se lee como un catálogo independiente de
+módulos. Se lee como una ruta de validación operativa: primero se demuestra que
+el punto pertenece a \(\Omega_{op}\), luego se valida la ruta sin LCL, después
+la ruta con LCL y finalmente el SRF--PLL nominal sobre las señales disponibles.
+Cada capítulo debe declarar qué estado agrega, qué señal mide y qué supuesto
+nuevo introduce, pero ninguna conclusión puede salir del dominio físico de
+modulación, panel y boost.
+Cada capítulo también debe declarar qué afirmación queda prohibida con la
+evidencia disponible. Esta regla evita leer una simulación local como
+estabilidad global, un PLL enganchado como operación eléctrica segura o una
+matriz invertible como controlador realizable.
+
+La lectura operativa de la segunda parte parte con el dominio: región factible,
+enlace partido y modulación. Ese bloque no es un resultado decorativo, sino la
+validación que decide qué puntos se pueden usar para control.
+
+Luego viene la ruta sin LCL, formada por promedio base, conmutado base,
+linealización, análisis MIMO, desacoplador aumentado y Lyapunov local. Esa es
+la ruta base cerrada del manual, pero no tiene señales separadas de
+\(\rojo{i_r}\), \(\rojo{i_g}\) ni \(\verde{v_{pcc}}\).
+
+La ruta con LCL agrega el modelo \(dq\), la separación de
+\(\rojo{i_r}/\rojo{i_g}/\verde{v_{pcc}}\), el desacoplador LCL promedio y
+conmutado, y el aumentado de once estados. Esa es la ruta nominal para estudiar
+PLLs porque por primera vez existe una tensión PCC físicamente distinguible de
+la red ideal.
+
+El SRF--PLL queda como validación nominal de sincronización. El contrato
+\code{pll\_out}, el error referencia menos estimado y el catálogo discreto
+inicial con \(T_{s,PLL}=20\,\mu\mathrm{s}\) dejan preparado el acople, pero la
+discretización completa del control, los retardos, la saturación activa, CIGRE
+y el desbalance quedan fuera del cierre actual.
+
+\chapter{Marco continuo--digital y retardo}
+
+Antes de pasar a observadores, PLLs discretos o redes no ideales, se fija el
+contrato híbrido que une la planta continua, el controlador digital, el retardo
+y el modulador. La planta promedio se interpreta como
+
+\begin{equation}
+  \dot{\azul{\vect{x}}}(t)=
+  \vect{f}\bigl(\azul{\vect{x}}(t),\azul{\vect{u}}(t),\verde{\vect{p}}(t)\bigr),
+  \qquad
+  \azul{\vect{y}}(t)=
+  \vect{h}\bigl(\azul{\vect{x}}(t),\azul{\vect{u}}(t),\verde{\vect{p}}(t)\bigr).
+\end{equation}
+
+El controlador opera sobre muestras. Si \(\morado{T_s}\) es el periodo de
+control, la señal medida se lee como
+\(\azul{\vect{y}_s}[k]=\azul{\vect{y}}(k\morado{T_s})\), el error se define
+siempre como referencia menos medición,
+
+\begin{equation}
+  \morado{\vect{e}}[k]=
+  \rojo{\vect{r}}[k]-\azul{\vect{y}_s}[k],
+\end{equation}
+
+y el algoritmo digital se resume por
+
+\begin{equation}
+  \morado{\vect{z}_c}[k+1]=
+  \vect{f}_c\left(\morado{\vect{z}_c}[k],\morado{\vect{e}}[k]\right),
+  \qquad
+  \azul{\vect{v}}[k]=
+  \vect{h}_c\left(\morado{\vect{z}_c}[k],\morado{\vect{e}}[k]\right).
+\end{equation}
+
+El retentor de orden cero entrega una entrada constante entre dos muestras:
+
+\begin{equation}
+  \azul{\vect{v}}(t)=\azul{\vect{v}}[k],
+  \qquad
+  t\in[k\morado{T_s},(k+1)\morado{T_s}).
+\end{equation}
+
+Luego el actuador y el modulador convierten la señal de control en moduladoras
+físicas:
+
+\begin{equation}
+  \azul{\vect{v}}[k]
+  \longrightarrow
+  \azul{\vect{u}}[k]
+  \longrightarrow
+  \azul{\vect{m}^{dq}}[k]
+  \longrightarrow
+  \azul{\vect{m}^{abc}}(t)
+  \longrightarrow
+  \azul{\vect{s}}(t).
+\end{equation}
+
+Este último paso es donde aparece la condición física. El comando promedio
+\(\azul{\vect{m}_{cmd}}\) debe proyectarse, si es necesario, sobre la región de
+modulación admisible:
+
+\begin{equation}
+  \azul{\vect{m}_{sat}}=
+  \operatorname{sat}_{\morado{\Omega_m}}
+  \left(\azul{\vect{m}_{cmd}}\right),
+  \qquad
+  \sqrt{\frac{2}{3}}
+  \sqrt{\azul{m_d}^2+\azul{m_q}^2}
+  \le\frac{2}{\sqrt{3}},
+  \qquad
+  0\le\azul{m_b}\le1.
+\end{equation}
+
+Cuando el controlador contiene integradores, la saturación no basta como
+recorte algebraico. La forma mínima de antiwindup que debe incorporarse antes
+de eventos grandes es
+
+\begin{equation}
+  \dot{\morado{\vect{\eta}}}=
+  \rojo{\vect{r}}-\azul{\vect{y}}
+  +\naranja{\mat{K}_{aw}}
+  \left(\azul{\vect{m}_{sat}}-\azul{\vect{m}_{cmd}}\right),
+\end{equation}
+
+o, en discreto,
+
+\begin{equation}
+  \morado{\vect{\eta}}[k+1]=
+  \morado{\vect{\eta}}[k]
+  +\morado{T_s}\left(\rojo{\vect{r}}[k]-\azul{\vect{y}}[k]\right)
+  +\morado{T_s}\naranja{\mat{K}_{aw}}
+  \left(\azul{\vect{m}_{sat}}[k]-\azul{\vect{m}_{cmd}}[k]\right).
+\end{equation}
+
+Para una linealización continua
+
+\begin{equation}
+  \Delta\dot{\azul{\vect{x}}}=
+  \cyan{\mat{A}_c}\Delta\azul{\vect{x}}
+  +\cyan{\mat{B}_c}\Delta\azul{\vect{u}}
+  +\cyan{\mat{E}_c}\Delta\verde{\vect{p}},
+\end{equation}
+
+la discretización con retención de orden cero queda
+
+\begin{equation}
+  \Delta\azul{\vect{x}}[k+1]=
+  \cyan{\mat{A}_d}\Delta\azul{\vect{x}}[k]
+  +\cyan{\mat{B}_d}\Delta\azul{\vect{u}}[k]
+  +\cyan{\mat{E}_d}\Delta\verde{\vect{p}}[k],
+\end{equation}
+
+\begin{equation}
+  \cyan{\mat{A}_d}=e^{\cyan{\mat{A}_c}\morado{T_s}},
+  \qquad
+  \cyan{\mat{B}_d}=
+  \int_{0}^{\morado{T_s}}
+  e^{\cyan{\mat{A}_c}\tau}\cyan{\mat{B}_c}\,d\tau,
+  \qquad
+  \cyan{\mat{E}_d}=
+  \int_{0}^{\morado{T_s}}
+  e^{\cyan{\mat{A}_c}\tau}\cyan{\mat{E}_c}\,d\tau.
+\end{equation}
+
+Si existe un retardo computacional de una muestra, el modelo discreto se
+escribe como
+
+\begin{equation}
+  \Delta\azul{\vect{x}}[k+1]=
+  \cyan{\mat{A}_d}\Delta\azul{\vect{x}}[k]
+  +\cyan{\mat{B}_d}\Delta\azul{\vect{u}}[k-1],
+\end{equation}
+
+y se aumenta el estado con la entrada retenida:
+
+\begin{equation}
+  \azul{\vect{x}_a}[k]=
+  \begin{bmatrix}
+    \Delta\azul{\vect{x}}[k]\\
+    \Delta\azul{\vect{u}}[k-1]
+  \end{bmatrix},
+  \qquad
+  \azul{\vect{x}_a}[k+1]=
+  \begin{bmatrix}
+    \cyan{\mat{A}_d} & \cyan{\mat{B}_d}\\
+    \gris{\mat{0}} & \gris{\mat{0}}
+  \end{bmatrix}
+  \azul{\vect{x}_a}[k]
+  +
+  \begin{bmatrix}
+    \gris{\mat{0}}\\
+    \mat{I}
+  \end{bmatrix}
+  \Delta\azul{\vect{u}}[k].
+\end{equation}
+
+El criterio de estabilidad discreta se declara con el radio espectral,
+
+\begin{equation}
+  \rho\left(\cyan{\mat{A}_{cl,d}}\right)<1,
+\end{equation}
+
+y la certificación cuadrática local usa
+
+\begin{equation}
+  \cyan{\mat{A}_{cl,d}}^T\morado{\mat{P}}\cyan{\mat{A}_{cl,d}}
+  -\morado{\mat{P}}
+  =
+  -\morado{\mat{Q}},
+  \qquad
+  \morado{\mat{P}}\succ0,\quad \morado{\mat{Q}}\succ0.
+\end{equation}
+
+La lectura operacional es simple: los capítulos de desacoplador, observadores,
+ganancia programada, Lyapunov, linealización exacta y PLL aún validan control continuo nominal
+con evidencias conmutadas y una primera interfaz de PLL. La discretización
+completa, el retardo, la saturación dinámica y el antiwindup son la siguiente
+validación obligatoria antes de declarar robustez frente a eventos, red débil o
+CIGRE.
+
+\section{Conclusión}
+
+Este capítulo no cierra todavía la implementación digital del control; fija el
+contrato que toda implementación futura debe respetar. Un controlador diseñado
+en continuo debe declarar \(T_s\), retención, retardo, saturación y criterio
+discreto antes de pasar al conmutado o al PLL. Si
+\(\rho(\cyan{\mat{A}_{cl,d}})<1\) falla, el controlador no queda habilitado
+aunque \(\cyan{\mat{A}_{cl}}\) sea Hurwitz en continuo. Si
+\(\rho(\cyan{\mat{A}_{cl,d}})<1\) se cumple pero la modulación satura, la ruta
+tampoco queda certificada.
+
+\section{Mapa de rutas y herramientas}
+
+Para no perder trazabilidad cuando el repositorio crezca, se separan cuatro
+plantas de referencia. La ruta base usa
+\(\azul{\vect{x}_b}\) y sirve para control inicial. La ruta base con PLL agrega
+\(\morado{\delta}\) y \(\morado{\xi}\) para estudiar el marco angular sin
+separación PCC. La ruta LCL usa \(\azul{\vect{x}_{LCL}}\) y es la primera ruta
+física para distinguir \(\rojo{\vect{i}_r}\), \(\rojo{\vect{i}_g}\) y
+\(\verde{\vect{v}_{pcc}}\). La ruta LCL con PLL agrega el sincronizador sobre
+\(\verde{\vect{v}_s}\), \(\verde{\vect{v}_{pcc}}\) o una señal filtrada, y es
+la ruta natural para los estudios posteriores de sincronización.
+
+\begin{equation}
+\begin{array}{c|c|c|c}
+\text{Ruta} & \text{Estado} & \text{Salida regulada} & \text{Uso}\\
+\hline
+\text{Base} &
+\azul{\vect{x}_b} &
+[\rojo{i_s^d}\ \rojo{i_s^q}\ \rojo{i_{PV}}]^T &
+\text{control inicial}\\
+\text{Base+PLL} &
+[\azul{\vect{x}_b}^T\ \morado{\delta}\ \morado{\xi}]^T &
+[\rojo{i_s^d}\ \rojo{i_s^q}\ \rojo{i_{PV}}]^T &
+\text{sincronización nominal}\\
+\text{LCL} &
+\azul{\vect{x}_{LCL}} &
+[\rojo{i_g^d}\ \rojo{i_g^q}\ \rojo{i_{PV}}]^T &
+\text{red física}\\
+\text{LCL+PLL} &
+[\azul{\vect{x}_{LCL}}^T\ \morado{\delta}\ \morado{\xi}]^T &
+[\rojo{i_g^d}\ \rojo{i_g^q}\ \rojo{i_{PV}}]^T &
+\text{banco PLL/control}
+\end{array}
+\end{equation}
+
+Las herramientas del manual no demuestran lo mismo. Los polos y mapas
+\(\morado{\alpha}\) hablan de estabilidad local; AGR, valores singulares y
+condicionamiento hablan de acoplamiento MIMO; Lyapunov incremental revela una
+estructura disipativa local; el control de estados ubica polos alrededor de un
+equilibrio; el observador estima estados bajo un conjunto de mediciones; la
+linealización entrada--salida linealiza salidas, pero deja dinámica interna; la
+discretización mide el efecto de \(\morado{T_s}\) y retardo; y el PLL solo
+entrega un marco angular útil. Ninguna de estas herramientas reemplaza por sí
+sola la validación de modulación ni la validación conmutada.
+
+\chapter{Notas de implementación para la linealización exacta}
+Estas notas no se usan como cierre conmutado automático. Sirven para preparar observadores, saturación y discretización antes de declarar una candidata implementable.
+
+\section{Entrada--salida cuando se agrega PLL}
+
+Al agregar un PLL, la estructura de linealización entrada--salida sigue siendo
+válida, pero cambia el campo de deriva. En la ruta base,
+\(\azul{\vect{x}_{b,PLL}}\in\mathbb{R}^6\) y para
+\(\azul{\vect{y}}=[\rojo{i_s^d}\ \rojo{i_s^q}\ \rojo{i_{PV}}]^T\) los grados
+relativos siguen siendo \([1\ 1\ 1]^T\). La matriz de desacoplo conserva su
+forma principal,
+
+\begin{equation}
+  \morado{\mat{A}_{y,b,PLL}}(\azul{\vect{x}})=
+  \begin{bmatrix}
+    \frac{\verde{v_{dc}}}{2\cyan{L_s}} & 0 & 0\\
+    0 & \frac{\verde{v_{dc}}}{2\cyan{L_s}} & 0\\
+    0 & 0 & \frac{\verde{v_{dc}}}{\cyan{L_{dc}}}
+  \end{bmatrix},
+\end{equation}
+
+pero el vector de deriva reemplaza \(\morado{\omega_s}\) por
+\(\morado{\hat{\omega}}\) y \(\verde{\vect{v}_s}\) por
+\(\verde{\vect{v}_s^{\hat{\theta}}}\):
+
+\begin{equation}
+  \morado{\vect{b}_{b,PLL}}=
+  \begin{bmatrix}
+    \frac{-\verde{v_s^{d,\hat{\theta}}}-\cyan{R_s}\rojo{i_s^d}
+    +\morado{\hat{\omega}}\cyan{L_s}\rojo{i_s^q}}{\cyan{L_s}}\\[2mm]
+    \frac{-\verde{v_s^{q,\hat{\theta}}}-\cyan{R_s}\rojo{i_s^q}
+    -\morado{\hat{\omega}}\cyan{L_s}\rojo{i_s^d}}{\cyan{L_s}}\\[2mm]
+    \frac{\verde{v_{PV}}(\rojo{i_{PV}})-\verde{v_{dc}}}{\cyan{L_{dc}}}
+  \end{bmatrix}.
+\end{equation}
+
+La dinámica interna aumenta a tres estados naturales:
+\(\verde{v_{dc}}\), \(\morado{\delta}\) y \(\morado{\xi}\). En LCL con PLL, el
+estado tiene diez dimensiones y para
+\([\rojo{i_g^d}\ \rojo{i_g^q}\ \rojo{i_{PV}}]^T\) los grados relativos se
+mantienen como \([3\ 3\ 1]^T\). La matriz principal sigue siendo
+\(\morado{\mat{A}_{y,LCL,1}}\), pero el vector de deriva pasa a
+
+\begin{equation}
+  \morado{\vect{b}_{LCL,PLL}}=
+  \begin{bmatrix}
+    L_{\vect{f}_{LCL,PLL}}^3 h_{g,d}\\
+    L_{\vect{f}_{LCL,PLL}}^3 h_{g,q}\\
+    L_{\vect{f}_{LCL,PLL}} h_{PV}
+  \end{bmatrix}.
+\end{equation}
+
+La dimensión interna también queda en tres estados, asociados a
+\(\verde{v_{dc}}\), \(\morado{\delta}\) y \(\morado{\xi}\). Esta observación es
+la advertencia central: con PLL no basta con ver convergencia de
+\(\rojo{\vect{i}_g}\) o \(\rojo{i_{PV}}\); también se deben revisar error
+angular, frecuencia estimada, enlace DC, modulación y estacionariedad.
+
+\section{Implementación con observador}
+
+La ley exacta usa estados y funciones no lineales del estado. Por eso, cuando no
+se miden todas las variables, el observador deja de ser un accesorio y pasa a
+ser parte de la validez del controlador. Para el modelo base, una forma nominal
+es
+
+\begin{equation}
+  \dot{\hat{\azul{\vect{x}}}}_b=
+  \vect{f}_b(\hat{\azul{\vect{x}}}_b,\verde{\vect{p}})
+  +\mat{G}_b(\hat{\azul{\vect{x}}}_b)\azul{\vect{u}}
+  +\mat{L}_b
+  \left[
+    \rojo{\vect{y}_m}
+    -h_{m,b}(\hat{\azul{\vect{x}}}_b)
+  \right].
+\end{equation}
+
+La ley linealizante se aplica con estados estimados,
+
+\begin{equation}
+  \azul{\vect{u}}=
+  \morado{\alpha_b}(\hat{\azul{\vect{x}}}_b,\verde{\vect{p}})
+  +\morado{\beta_b}(\hat{\azul{\vect{x}}}_b,\verde{\vect{p}})
+  \morado{\vect{\nu}}.
+\end{equation}
+
+Para LCL se usa la misma idea, pero con medición rica
+\(\rojo{\vect{y}_{m,LCL}}=[\verde{v_{pcc}^d}\ \verde{v_{pcc}^q}\
+\rojo{i_g^d}\ \rojo{i_g^q}\ \verde{v_{dc}}\ \rojo{i_{PV}}]^T\):
+
+\begin{equation}
+  \dot{\hat{\azul{\vect{x}}}}_{LCL}=
+  \vect{f}_{LCL}(\hat{\azul{\vect{x}}}_{LCL},\verde{\vect{p}})
+  +\mat{G}_{LCL}(\hat{\azul{\vect{x}}}_{LCL})\azul{\vect{u}}
+  +\mat{L}_{LCL}
+  \left[
+    \rojo{\vect{y}_{m,LCL}}
+    -h_{m,LCL}(\hat{\azul{\vect{x}}}_{LCL})
+  \right].
+\end{equation}
+
+Esta sección no declara un control total de estados con LCL como resultado
+certificado. Declara el contrato mínimo: primero control exacto con estados
+completos, luego con observador, después con saturación y discretización, y
+recién ahí con PLL y señales PCC. Si el observador amplifica ruido o entrega
+derivadas inconsistentes, la cancelación exacta puede transformarse en una
+fuente de error aunque las ecuaciones ideales estén bien planteadas.
+
+\section{Compatibilidad con saturación y discretización}
+
+Toda ley exacta debe pasar por la misma validación de actuadores definida en el
+marco continuo--digital. En implementación, la señal linealizante produce una
+orden
+
+\begin{equation}
+  \azul{\vect{m}_{cmd}}=
+  \azul{\vect{m}_o}+\Delta\azul{\vect{m}},
+\end{equation}
+
+pero la planta solo recibe
+
+\begin{equation}
+  \azul{\vect{m}_{sat}}=
+  \operatorname{sat}_{\morado{\Omega_m}}
+  \left(
+    \azul{\vect{m}_{cmd}}
+  \right),
+  \qquad
+  \|\azul{\vect{m}_{sat}}\|_{fis}\le\frac{2}{\sqrt{3}},
+  \qquad
+  0\le\azul{m_b}\le1.
+\end{equation}
+
+Si se usan integradores o estados internos del controlador, debe existir
+antiwindup. En discreto, la forma mínima es
+
+\begin{equation}
+  \morado{\vect{\eta}}[k+1]
+  =
+  \morado{\vect{\eta}}[k]
+  +T_s\left(\rojo{\vect{r}}[k]-\rojo{\vect{y}}[k]\right)
+  +T_s\mat{K}_{aw}
+  \left(
+    \azul{\vect{m}_{sat}}[k]
+    -\azul{\vect{m}_{cmd}}[k]
+  \right).
+\end{equation}
+
+El diseño continuo tampoco puede saltar directo al conmutado final sin declarar
+muestreo. Para una dinámica linealizada en coordenadas
+\(\azul{\vect{z}}\),
+
+\begin{equation}
+  \dot{\azul{\vect{z}}}=
+  \cyan{\mat{A}_z}\azul{\vect{z}}
+  +\cyan{\mat{B}_z}\morado{\vect{\nu}},
+\end{equation}
+
+la implementación con retención de orden cero debe usar
+
+\begin{equation}
+  \azul{\vect{z}}[k+1]=
+  \cyan{\mat{A}_{z,d}}\azul{\vect{z}}[k]
+  +\cyan{\mat{B}_{z,d}}\morado{\vect{\nu}}[k],
+  \qquad
+  \rho(\cyan{\mat{A}_{cl,d}})<1.
+\end{equation}
+
+Si hay retardo computacional de una muestra, se aumenta el estado con
+\(\morado{\vect{\nu}}[k-1]\). Esta sección no implementa todavía el controlador
+exacto discreto completo; fija la condición para que una futura versión no
+confunda una cancelación continua ideal con una ley realizable por el NPP
+conmutado.
+
+\chapter{Trabajo futuro y conclusión global}
 
 El orden de avance queda dado por
 
