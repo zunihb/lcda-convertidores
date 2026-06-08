@@ -3079,6 +3079,32 @@ abandona el dominio del panel.
 
 \section{Linealización exacta de estados}
 
+La construcción sigue dos pasos. Primero se busca una transformación local
+\(\azul{\vect{z}}=\mat{T}(\azul{\vect{x}})\) que reorganice los estados en
+cadenas de integradores. Luego se aplica una transformación de entrada
+
+\begin{equation}
+  \azul{\vect{u}}=
+  \morado{\alpha}(\azul{\vect{x}},\verde{\vect{p}})
+  +\morado{\beta}(\azul{\vect{x}},\verde{\vect{p}})
+  \morado{\vect{\nu}},
+\end{equation}
+
+para obtener una dinámica lineal en \(\azul{\vect{z}}\). Esta operación no es
+una linealización alrededor de un punto: cancela términos no lineales usando el
+modelo y el estado instantáneo. Por lo mismo, solo tiene sentido dentro de una
+región donde \(\mat{T}\) sea invertible, la matriz de entrada no pierda rango y
+la orden resultante no saque al convertidor de \(\morado{\Omega_{ctrl}}\).
+
+En sistemas MIMO cuadrados se escoge un vector de funciones
+\(\morado{\vect{h}}(\azul{\vect{x}})\), se deriva cada componente hasta que
+aparezcan las entradas y se agrupan los términos de entrada en una matriz
+desacopladora. Si el grado relativo total coincide con el orden del modelo, no
+queda dinámica interna y la linealización es de estados. Si el grado relativo
+total es menor que el orden del modelo, la herramienta sigue siendo útil, pero
+solo como linealización entrada--salida y la dinámica interna debe estudiarse
+aparte.
+
 Como el modelo base tiene cuatro estados y tres entradas, no conviene intentar
 linealizar directamente
 \((\rojo{i_s^d},\rojo{i_s^q},\verde{v_{dc}},\rojo{i_{PV}})\) como cuatro salidas
@@ -3118,6 +3144,30 @@ Con esto se propone el cambio local
     \morado{\phi_b}
   \end{bmatrix}^{T}.
 \end{equation}
+
+Esta elección corresponde a
+\(\morado{\vect{h}_b}=[\rojo{i_s^d}\ \rojo{i_s^q}\ \morado{H_b}]^T\). Las dos
+corrientes tienen grado relativo uno, porque
+\(\azul{m_r^d}\) y \(\azul{m_r^q}\) aparecen en su primera derivada. La energía
+no tiene entrada directa en la primera derivada; las entradas promedio
+redistribuyen energía entre el lado AC, el enlace DC y el boost, pero no
+aparecen en \(L_{\vect{G}}\morado{H_b}\). La entrada aparece recién en
+\(L_{\vect{G}}L_{\vect{f}}\morado{H_b}\), de modo que el grado relativo de la
+energía es dos. Por lo tanto,
+
+\begin{equation}
+  \morado{\vect{r}_b}=
+  \begin{bmatrix}
+    1 & 1 & 2
+  \end{bmatrix}^{T},
+  \qquad
+  \morado{r_T}=1+1+2=4=n_b.
+\end{equation}
+
+Esta igualdad es la diferencia central respecto de la salida puramente
+eléctrica \([\rojo{i_s^d}\ \rojo{i_s^q}\ \rojo{i_{PV}}]^T\): con energía no
+queda dinámica interna; con salidas eléctricas sí queda una variable interna
+que debe vigilarse.
 
 La dinámica en las coordenadas \(\azul{\vect{z}_b}\) queda
 
@@ -3262,7 +3312,26 @@ directamente \(\verde{v_{dc}}\) ni potencia reactiva.
 
 Para que el cambio \(\azul{\vect{z}_b}=\mat{T}_b(\azul{\vect{x}})\) sea un
 difeomorfismo local, su Jacobiano también debe ser no singular. En esta
-formulación aparece la misma condición física:
+formulación se obtiene
+
+\begin{equation}
+  \frac{\partial \mat{T}_b}{\partial \azul{\vect{x}}}
+  =
+  \begin{bmatrix}
+    1 & 0 & 0 & 0\\
+    0 & 1 & 0 & 0\\
+    \cyan{L_s}\rojo{i_s^d} &
+    \cyan{L_s}\rojo{i_s^q} &
+    \cyan{C_{dc}}\verde{v_{dc}} &
+    \cyan{L_{dc}}\rojo{i_{PV}}\\
+    -\verde{v_s^d}-2\cyan{R_s}\rojo{i_s^d} &
+    -\verde{v_s^q}-2\cyan{R_s}\rojo{i_s^q} &
+    -\frac{2\verde{v_{dc}}}{\cyan{R_{dc}}} &
+    P'_{PV}(\rojo{i_{PV}})
+  \end{bmatrix}.
+\end{equation}
+
+Al tomar su determinante aparece la misma condición física:
 
 \begin{equation}
   \det\left(
@@ -3279,6 +3348,46 @@ formulación aparece la misma condición física:
 Por eso esta linealización exacta de estados queda como marco de diseño y
 auditoría, mientras la primera simulación cerrada se hace con linealización
 entrada--salida sobre variables eléctricas medibles.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{exact_state_constructive_audit_e11.png}
+  \caption{Auditoría constructiva de la linealización exacta de estados. Se
+  evalúan \(\morado{\Gamma_b}(\rojo{i_{PV}})\), el condicionamiento de
+  \(\morado{\mat{E}_{z,b}}\), el margen de modulación y el rango numérico de
+  \(\partial\mat{T}_{LCL}/\partial\azul{\vect{x}}\) en
+  \(q_s=\{-5,-2,2,5\}\,\mathrm{kVAr}\).}
+  \label{fig:e11-state-constructive}
+\end{figure}
+
+La Figura~\ref{fig:e11-state-constructive} muestra que la condición
+\(\morado{\Gamma_b}\neq0\) no queda cerca de perderse en el rango nominal
+analizado. En el barrido base, \(\morado{\Gamma_b}\) permanece alrededor de
+\(7.0\times10^3\), \(\kappa(\morado{\mat{E}_{z,b}})\) se mantiene cerca de
+\(9.0\times10^2\) y la modulación queda bajo \(2/\sqrt{3}\). En el caso LCL,
+el Jacobiano numérico de \(\mat{T}_{LCL}\) conserva rango ocho en los cuatro
+puntos \(\pm2\) y \(\pm5\,\mathrm{kVAr}\). La lectura no es una garantía
+global: certifica que la construcción local no pierde rango en esos nodos y
+que vale la pena usarla como herramienta promedio.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{exact_state_base_simulation_e11.png}
+  \caption{Simulación promedio de la linealización exacta de estados del modelo
+  base. Se usa
+  \(\azul{\vect{z}_b}=[\rojo{i_s^d}\ \rojo{i_s^q}\ \morado{H_b}\
+  \morado{\phi_b}]^T\), con salto local \(q_s=5\to4.5\,\mathrm{kVAr}\).}
+  \label{fig:e11-state-base-sim}
+\end{figure}
+
+La Figura~\ref{fig:e11-state-base-sim} confirma que la forma energética puede
+asignar una dinámica lineal promedio sin dinámica interna. La energía converge
+al nuevo valor de referencia, \(\morado{\phi_b}\) vuelve a cero, el duty del
+boost se mantiene entre \(0.4541\) y \(0.4547\), y la norma de modulación máxima
+queda en \(1.113<1.155\). Por eso esta simulación queda aceptada como prueba
+promedio local de la construcción de estados. No se declara aún como cierre
+conmutado, porque la ley depende de estados continuos y de una cancelación
+exacta que todavía debe pasar por saturación, discretización y observador.
 
 \section{Linealización exacta entrada--salida}
 
@@ -3689,6 +3798,27 @@ es alto, porque exige derivadas o estimaciones de \(\dot{\rojo{i}}_g\),
 \(\ddot{\rojo{i}}_g\), una estimación consistente de energía y una cancelación
 precisa de términos del filtro; por eso no reemplaza todavía al desacoplador
 LCL certificado.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{exact_state_lcl_constructive_e11.png}
+  \caption{Auditoría promedio de la linealización exacta de estados con LCL.
+  Se muestran \(\rojo{i_g^d}\), \(\rojo{i_g^q}\),
+  \(\morado{H_{LCL}}\), uso de modulación, \(\verde{v_{dc}}\),
+  \(\rojo{i_{PV}}\), \(|\morado{\Gamma_b}|\), rango local y
+  condicionamiento de \(\morado{\mat{E}_{z,LCL}}\).}
+  \label{fig:e11-state-lcl}
+\end{figure}
+
+La Figura~\ref{fig:e11-state-lcl} deja la extensión LCL en su lugar correcto.
+En los puntos \(q_s=\{-5,-2,2,5\}\,\mathrm{kVAr}\), el cambio de coordenadas
+conserva rango ocho y la modulación se mantiene bajo el límite de tercer
+armónico. La energía total cambia poco entre \(\pm2\,\mathrm{kVAr}\) y sube en
+los extremos de \(\pm5\,\mathrm{kVAr}\), como se espera al aumentar la corriente
+de red. Esta evidencia habilita la formulación como diseño promedio y como
+auditoría matemática; no la transforma todavía en una ley conmutada aceptada,
+porque las derivadas de tercer orden de \(\rojo{\vect{i}_g}\) son sensibles a
+rizado, observador, discretización y saturación.
 
 \section{Extensión entrada--salida con LCL}
 
