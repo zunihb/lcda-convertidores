@@ -1025,23 +1025,6 @@ queda estacionario en el caso nominal, pero la norma de modulación llega a
 de existencia para este punto nominal, sino una mejora de margen y textura de
 respuesta antes de pasar a retardos, PLL y redes no ideales.
 
-\begin{table}[H]
-\centering
-\small
-\begin{tabular}{@{}lcccc@{}}
-\toprule
-Caso conmutado LCL & \(q_s^\star\) final & Control & \(\overline{q_s}\) final & \(\max\|m\|_{fis}\) \\
-\midrule
-Capacitivo & \(2\,\mathrm{kVAr}\) & con \(\mat{K}_d\) & \(2.036\,\mathrm{kVAr}\) & \(1.116\) \\
-Capacitivo & \(2\,\mathrm{kVAr}\) & \(\mat{K}_d=\mat{I}\) & \(2.000\,\mathrm{kVAr}\) & \(1.155\) \\
-Inductivo & \(-2\,\mathrm{kVAr}\) & con \(\mat{K}_d\) & \(-2.083\,\mathrm{kVAr}\) & \(0.892\) \\
-Inductivo & \(-2\,\mathrm{kVAr}\) & \(\mat{K}_d=\mat{I}\) & \(-1.999\,\mathrm{kVAr}\) & \(1.155\) \\
-\bottomrule
-\end{tabular}
-\caption{Resumen de la comparación conmutada del desacoplador sobre LCL. Todas las filas pasan la compuerta \code{stationary\_core}; el desacoplador reduce la exigencia de modulación en el caso inductivo y deja una respuesta menos exigida antes de acoplar PLLs o retardos digitales.}
-\label{tab:lcl-decoupler-switched-summary}
-\end{table}
-
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.92\textwidth]{lcl_decoupler_switched_task_detail.png}
@@ -1097,46 +1080,33 @@ figuras del capítulo conmutado.
 
 \section{Lectura comparativa de rutas}
 
-La Tabla~\ref{tab:route-acceptance-summary} resume cómo se debe leer la
-evidencia seleccionada. La comparación no busca decidir que una ruta reemplaza
-a la otra: la ruta sin LCL fija el comportamiento mínimo del convertidor, la
-ruta con LCL agrega señales físicas separadas para control y PLL, y la ruta
-SRF--PLL solo valida sincronización nominal balanceada.
+La evidencia seleccionada se debe leer por rutas, no como una competencia entre
+topologías. En la ruta sin LCL, los puntos \(\pm5\) y
+\(\pm2\,\mathrm{kVAr}\) son factibles con \(v_{dc}=650\,\mathrm{V}\), el
+conmutado se revisa en la ventana final de régimen, las corrientes DC deben ser
+pulsantes y la potencia debe conservar textura PWM. En esa ruta, el salto con
+\(\naranja{\mat{K}_d}\) queda en
+\(\max\|m\|_{fis}=1.114<2/\sqrt{3}\), el aumentado base es Hurwitz y existe
+\(\morado{\mat{P}}\succ0\) para el punto linealizado. La limitación es igual de
+importante que el resultado: sin LCL no existen señales separadas
+\(\rojo{i_r}/\rojo{i_g}/\verde{v_{pcc}}\), por lo que esta ruta no basta para
+concluir sobre mediciones PCC ni sobre señales filtradas para PLL.
 
-\begin{table}[H]
-\centering
-\small
-\begin{tabular}{@{}p{0.18\textwidth}p{0.23\textwidth}p{0.23\textwidth}p{0.23\textwidth}@{}}
-\toprule
-Criterio & Sin LCL & Con LCL & SRF--PLL nominal \\
-\midrule
-Promedio &
-Puntos \(\pm5,\pm2\,\mathrm{kVAr}\) factibles; \(v_{dc}=650\,\mathrm{V}\). &
-Mismos puntos con \(i_r\), \(i_g\), \(v_{pcc}\) y \(i_{PV}\). &
-Señal de red o PCC balanceada; no modifica el equilibrio eléctrico. \\
-Conmutado &
-Ventana final en régimen, corrientes DC pulsantes y potencia con textura PWM. &
-LCL conmutado estacionario; separación red/convertidor/PCC visible. &
-No reemplaza la validación conmutada; solo entrega \(\hat\theta\) y
-\(\hat\omega\). \\
-Modulación &
-El salto con \(K_d\) queda en \(\max\|m\|_{fis}=1.114<2/\sqrt{3}\). &
-Con \(K_{d,LCL}\): \(1.116\) capacitivo y \(0.892\) inductivo. &
-Debe usar solo puntos dentro de \(\Omega_{op}\). \\
-Lyapunov local &
-Aumentado base Hurwitz; \(P\succ0\) en el punto linealizado. &
-Aumentado LCL de once estados Hurwitz y certificado local en la ruta LCL. &
-El bloque PLL nominal es estable y se audita separado del certificado de planta. \\
-Lectura de límite &
-No hay \(i_r/i_g/v_{pcc}\); no basta para estudiar señales de PLL filtradas. &
-Es la ruta natural antes de red débil, CIGRE o desbalance. &
-Error = referencia menos estimado; todavía no declara desempeño ante eventos. \\
-\bottomrule
-\end{tabular}
-\caption{Conclusiones mínimas que deben acompañar cada ruta antes de usarla
-para análisis posteriores.}
-\label{tab:route-acceptance-summary}
-\end{table}
+En la ruta con LCL se usan los mismos puntos nominales, pero ahora aparecen
+\(\rojo{\vect{i}_r}\), \(\rojo{\vect{i}_g}\), \(\verde{\vect{v}_{pcc}}\) e
+\(\rojo{i_{PV}}\) como señales diferenciadas. El LCL conmutado debe quedar
+estacionario y mostrar visualmente la separación red/convertidor/PCC. Con
+\(\naranja{\mat{K}_{d,LCL}}\), el máximo uso de modulación queda en \(1.116\)
+para el salto capacitivo y \(0.892\) para el inductivo, ambos dentro del dominio
+admisible. El aumentado LCL de once estados queda Hurwitz y se valida con
+certificado local en la ruta LCL. Por eso esta es la ruta natural antes de
+entrar a red débil, CIGRE o desbalance.
+
+La ruta SRF--PLL nominal no reemplaza ninguna validación eléctrica anterior. Su
+rol es entregar \(\morado{\hat{\theta}}\) y \(\morado{\hat{\omega}}\) usando la
+convención de error \emph{referencia menos estimado}. El SRF--PLL solo se
+acepta dentro de \(\Omega_{op}\), con señales balanceadas y sin declarar todavía
+desempeño ante eventos, desbalance o CIGRE.
 
 \part{Ruta de validación operativa}
 
@@ -1893,42 +1863,25 @@ menos de \(5\cdot10^{-4}\) para los puntos capacitivo/inductivo, y el
 condicionamiento baja desde \(336/219\) hasta \(1.11/1.09\). Esto confirma que
 el desacoplador es correcto como compensador estático.
 
-\begin{table}[H]
-  \centering
-  \small
-  \begin{tabular}{@{}p{0.22\textwidth}p{0.25\textwidth}p{0.43\textwidth}@{}}
-    \toprule
-    Lectura del gráfico & Evidencia numérica & Conclusión de control \\
-    \midrule
-    Baja frecuencia &
-    \(\lambda_{off}\) con \(\naranja{\mat{K}_d}<5\cdot10^{-4}\) y
-    \(\kappa\simeq1.1\). &
-    El desacoplador deja una planta casi diagonal en continua; por eso el
-    integrador diagonal de E7 queda justificado. \\
-    Región dinámica cercana a \(1\,\mathrm{Hz}\) &
-    \(\lambda_{off}\) con \(\naranja{\mat{K}_d}\approx9.24/9.77\) y
-    \(\kappa\approx314/219\). &
-    El desacoplo estático no se conserva al aumentar frecuencia; subir
-    \(k_c\) sin revisar polos y saturación puede amplificar acoplamientos. \\
-    Frecuencia de red &
-    A \(50\,\mathrm{Hz}\), \(\kappa\) con \(\naranja{\mat{K}_d}>2000\). &
-    \(\naranja{\mat{K}_d}\) no debe interpretarse como compensador dinámico ni
-    como filtro de rizado; el PLL y el LCL deben analizarse por separado. \\
-    Lugar característico &
-    Las trayectorias se alejan de la zona de baja frecuencia al cerrar con
-    \(\naranja{\mat{K}_d}\). &
-    La validación relevante no termina en \(\cyan{\mat{H}}(0)^{-1}\): debe
-    seguir con E7, E9 y la respuesta temporal promedio/conmutada. \\
-    \bottomrule
-  \end{tabular}
-  \caption{Conclusiones operativas de la Figura~\ref{fig:e6-mimo-frequency}.}
-  \label{tab:e6-mimo-conclusions}
-\end{table}
+En baja frecuencia, la lectura de la Figura~\ref{fig:e6-mimo-frequency} es
+favorable: con \(\naranja{\mat{K}_d}\), \(\lambda_{off}<5\cdot10^{-4}\) y
+\(\kappa\simeq1.1\). Esto deja una planta casi diagonal en continua y justifica
+usar el integrador diagonal de E7. Sin embargo, esa conclusión no se puede
+extrapolar a toda la dinámica. Cerca de \(1\,\mathrm{Hz}\),
+\(\lambda_{off}\) con \(\naranja{\mat{K}_d}\) sube a aproximadamente
+\(9.24/9.77\) y \(\kappa\) vuelve a \(314/219\), de modo que subir
+\(\naranja{k_c}\) sin revisar polos, saturación y respuesta temporal puede
+amplificar acoplamientos.
 
-Por tanto, E6 no dice que \(\naranja{\mat{K}_d}\) desacopla toda la dinámica;
-dice que corrige el acoplamiento estático del punto de operación. La mejora real
-se exige después en la respuesta temporal, en la norma de modulación, en la
-estabilidad local y en la comparación promedio--conmutada.
+A frecuencia de red la advertencia es todavía más clara: a \(50\,\mathrm{Hz}\),
+el condicionamiento con \(\naranja{\mat{K}_d}\) supera \(2000\). Por tanto, E6
+no dice que \(\naranja{\mat{K}_d}\) desacopla toda la dinámica; dice que corrige
+el acoplamiento estático del punto de operación. La mejora real debe exigirse
+después en E7, E9, la respuesta temporal, la norma de modulación, la estabilidad
+local y la comparación promedio--conmutada. Además, las trayectorias del lugar
+característico se alejan de la zona de baja frecuencia al cerrar con
+\(\naranja{\mat{K}_d}\), por lo que \(\cyan{\mat{H}}(0)^{-1}\) es solo el punto
+de partida del control, no una validación dinámica completa.
 
 \chapter{E7: Desacoplador estático e integral diagonal}
 
@@ -2012,38 +1965,25 @@ analyze_npp_pv_decoupler_integral
   \label{fig:e7-decoupler-integral}
 \end{figure}
 
-\begin{table}[H]
-\centering
-\small
-\begin{tabular}{@{}p{0.26\textwidth}p{0.28\textwidth}p{0.36\textwidth}@{}}
-\toprule
-Indicador sin LCL & Resultado & Lectura \\
-\midrule
-\(\kappa(\cyan{\mat{H}}_0)\) & \(336.45\) & La planta base está muy mal
-condicionada en continua; el desacoplador es necesario para usar integradores
-diagonales. \\
-\(\|\cyan{\mat{H}}_0\naranja{\mat{K}_d}-\gris{\mat{I}}\|_\infty\) &
-\(1.83\cdot10^{-15}\) & El desacoplo estático queda numéricamente exacto en
-el punto de operación. \\
-\(\naranja{k_c}=3\naranja{k_{cr}}/4\) & \(87.30\,\mathrm{s}^{-1}\),
-\(\morado{\alpha}=-0.0213\) & El aumentado es Hurwitz y pasa Lyapunov con
-\(\lambda_{\min}(\morado{\mat{P}})=5.29\cdot10^{-3}\). \\
-Uso de modulación & con \(\naranja{\mat{K}_d}\): \(1.114\); sin
-\(\naranja{\mat{K}_d}\): \(1.372\) & Con desacoplador queda bajo
-\(2/\sqrt{3}=1.155\); sin desacoplador sale del rango físico de modulación. \\
-\bottomrule
-\end{tabular}
-\caption{Conclusiones de la simulación E7 sin LCL para el salto
-\(q_s=5\to2\,\mathrm{kVAr}\).}
-\label{tab:e7-base-conclusions}
-\end{table}
+La conclusión del caso base es directa. La planta sin LCL está muy mal
+condicionada en continua, con \(\kappa(\cyan{\mat{H}}_0)=336.45\), por lo que
+el desacoplador es necesario si se quiere usar un integrador diagonal. El
+desacoplo estático queda numéricamente exacto en el punto de operación, ya que
+\(\|\cyan{\mat{H}}_0\naranja{\mat{K}_d}-\gris{\mat{I}}\|_\infty
+=1.83\cdot10^{-15}\). Con
+\(\naranja{k_c}=3\naranja{k_{cr}}/4=87.30\,\mathrm{s}^{-1}\), el aumentado
+queda Hurwitz, \(\morado{\alpha}=-0.0213\), y la prueba de Lyapunov entrega
+\(\lambda_{\min}(\morado{\mat{P}})=5.29\cdot10^{-3}\).
 
-La conclusión del caso base es directa: el desacoplador no solo mejora la
-textura del transitorio, sino que evita que el control normal pida una
-modulación no realizable durante el salto capacitivo. Por eso el análisis sin
-LCL se acepta como primera compuerta, pero no basta para estudiar PLLs, porque
-no separa \(\rojo{\vect{i}_r}\), \(\rojo{\vect{i}_g}\) ni
-\(\verde{\vect{v}_{pcc}}\).
+El resultado más importante para la ruta sin LCL es el margen de modulación.
+Con \(\naranja{\mat{K}_d}\), el salto queda en
+\(\max\|m\|_{fis}=1.114\), bajo el límite \(2/\sqrt{3}=1.155\). Sin
+\(\naranja{\mat{K}_d}\), la misma prueba llega a \(1.372\), fuera del rango
+físico de modulación. Por eso el desacoplador no solo mejora la textura del
+transitorio: evita que el control normal pida una modulación no realizable
+durante el salto capacitivo. Esta ruta se acepta como primera compuerta, pero
+no basta para estudiar PLLs porque no separa \(\rojo{\vect{i}_r}\),
+\(\rojo{\vect{i}_g}\) ni \(\verde{\vect{v}_{pcc}}\).
 
 \section{Caso con LCL}
 
@@ -2129,53 +2069,34 @@ analyze_npp_pv_lcl_decoupler_switched
   \label{fig:e7-lcl-decoupler-switched}
 \end{figure}
 
-\begin{table}[H]
-\centering
-\small
-\begin{tabular}{@{}p{0.18\textwidth}p{0.24\textwidth}p{0.24\textwidth}p{0.24\textwidth}@{}}
-\toprule
-Caso LCL & Promedio con \(\mat{K}_{d,LCL}\) & Promedio sin desacoplador &
-Lectura \\
-\midrule
-Capacitivo \(5\to2\) & \(\morado{\alpha}=-0.0213\),
-\(\max\|m\|=1.114\), error cola \(5.26\cdot10^{-5}\) &
-\(\max\|m\|=1.236\), error cola \(2.09\cdot10^{-2}\) &
-El desacoplador mantiene el salto dentro del rango de modulación; sin
-desacoplador se excede el límite físico. \\
-Inductivo \(-5\to-2\) & \(\morado{\alpha}=-0.0213\),
-\(\max\|m\|=0.897\), error cola \(2.62\cdot10^{-4}\) &
-\(\max\|m\|=1.081\), error cola \(2.39\cdot10^{-2}\) &
-Ambos quedan bajo el límite de modulación, pero el desacoplador reduce
-acoplamiento y error final. \\
-\bottomrule
-\end{tabular}
-\caption{Conclusiones del modelo promedio LCL con control normal.}
-\label{tab:e7-lcl-average-conclusions}
-\end{table}
+En el modelo promedio LCL, el salto capacitivo \(5\to2\,\mathrm{kVAr}\) queda
+localmente estable con \(\morado{\alpha}=-0.0213\). Con
+\(\naranja{\mat{K}_{d,LCL}}\), la modulación máxima es \(1.114\) y el error de
+cola queda en \(5.26\cdot10^{-5}\); sin desacoplador, la modulación sube a
+\(1.236\) y el error de cola queda en \(2.09\cdot10^{-2}\). La lectura es que
+el desacoplador mantiene el salto capacitivo dentro del rango físico de
+modulación, mientras que el caso sin desacoplador excede el límite.
 
-\begin{table}[H]
-\centering
-\small
-\begin{tabular}{@{}p{0.18\textwidth}p{0.25\textwidth}p{0.25\textwidth}p{0.22\textwidth}@{}}
-\toprule
-Caso conmutado & Con \(\mat{K}_{d,LCL}\) & Sin desacoplador & Conclusión \\
-\midrule
-Capacitivo & \(\overline{q_s}=2.036\,\mathrm{kVAr}\),
-\(\max\|m\|=1.116\), \code{stationary\_core}=1 &
-\(\overline{q_s}=2.000\,\mathrm{kVAr}\), \(\max\|m\|=1.155\),
-\code{stationary\_core}=1 &
-Ambos cierran, pero sin desacoplador opera prácticamente sobre el límite de
-modulación. \\
-Inductivo & \(\overline{q_s}=-2.083\,\mathrm{kVAr}\),
-\(\max\|m\|=0.892\), \code{stationary\_core}=1 &
-\(\overline{q_s}=-1.999\,\mathrm{kVAr}\), \(\max\|m\|=1.155\),
-\code{stationary\_core}=1 &
-El desacoplador deja mucho más margen de modulación para el mismo caso nominal. \\
-\bottomrule
-\end{tabular}
-\caption{Conclusiones de la validación LCL conmutada.}
-\label{tab:e7-lcl-switched-conclusions}
-\end{table}
+En el salto inductivo \(-5\to-2\,\mathrm{kVAr}\), el promedio LCL también queda
+con \(\morado{\alpha}=-0.0213\). Con \(\naranja{\mat{K}_{d,LCL}}\), el máximo
+uso de modulación es \(0.897\) y el error de cola queda en
+\(2.62\cdot10^{-4}\); sin desacoplador, la modulación llega a \(1.081\) y el
+error de cola a \(2.39\cdot10^{-2}\). En este caso ambos quedan bajo el límite
+de modulación, pero el desacoplador reduce el acoplamiento y mejora el error
+final.
+
+La validación conmutada confirma que el cierre no es solo una propiedad del
+modelo promedio. En el caso capacitivo con
+\(\naranja{\mat{K}_{d,LCL}}\), la potencia reactiva final queda en
+\(\overline{q_s}=2.036\,\mathrm{kVAr}\), la norma máxima de modulación en
+\(1.116\) y \code{stationary\_core}=1. Sin desacoplador, el caso también cierra
+con \(\overline{q_s}=2.000\,\mathrm{kVAr}\), pero opera prácticamente sobre el
+límite, con \(\max\|m\|=1.155\). En el caso inductivo, el desacoplador deja
+\(\overline{q_s}=-2.083\,\mathrm{kVAr}\), \(\max\|m\|=0.892\) y
+\code{stationary\_core}=1; sin desacoplador, la potencia queda en
+\(-1.999\,\mathrm{kVAr}\), pero la modulación vuelve a \(1.155\). Así, el LCL
+conmutado muestra que el desacoplador deja más margen de modulación para el
+mismo caso nominal.
 
 La conclusión con LCL es más fina que en el caso base. El desacoplador sigue
 siendo estático, por lo que no elimina la resonancia del filtro ni reemplaza el
@@ -2669,44 +2590,24 @@ con la señal ideal balanceada. En la ruta con LCL, el PLL puede medir
 sentido físico porque el filtro separa la tensión de red, la tensión PCC y las
 corrientes \(\rojo{\vect{i}_r}\), \(\rojo{\vect{i}_g}\).
 
-\begin{table}[H]
-\centering
-\small
-\begin{tabular}{@{}p{0.18\textwidth}p{0.26\textwidth}p{0.24\textwidth}p{0.20\textwidth}@{}}
-\toprule
-Ruta PLL & Señal medida & Resultado nominal & Límite de lectura \\
-\midrule
-Sin LCL &
-\(\verde{\vect{v}_s}\) limpia o filtrada. &
-Error de fase de cola prácticamente nulo y
-\(\mathrm{rms}(\hat f-f_0)<10^{-9}\,\mathrm{Hz}\). &
-No distingue PCC ni corriente del convertidor; no concluye sobre señales
-filtradas por LCL. \\
-Con LCL, red &
-\(\verde{\vect{v}_s}\) como referencia física. &
-Sirve como caso ideal para comparar el desfase de PCC. &
-No representa lo que vería un PLL conectado al PCC. \\
-Con LCL, PCC &
-\(\verde{\vect{v}_{pcc}}\) promedio o con rizado. &
-El PCC promedio engancha; con rizado aparece
-\(\mathrm{rms}(\hat f-f_0)=0.36\,\mathrm{Hz}\). El filtro de \(500\,\mathrm{Hz}\)
-baja esa métrica a \(0.049\,\mathrm{Hz}\). &
-Sigue siendo nominal balanceado; no hay armónicos impuestos por la red,
-desbalance ni CIGRE. \\
-\bottomrule
-\end{tabular}
-\caption{Lectura del SRF--PLL según la ruta eléctrica usada como banco de
-medición. En todos los casos el error se reporta como referencia menos
-estimado.}
-\label{tab:srf-pll-routes}
-\end{table}
+Sin LCL, la lectura del SRF--PLL es deliberadamente simple: el PLL mide
+\(\verde{\vect{v}_s}\), limpia o filtrada, y el error de fase de cola queda
+prácticamente nulo, con \(\mathrm{rms}(\hat f-f_0)<10^{-9}\,\mathrm{Hz}\). Esta
+prueba sirve para verificar sincronización ideal del convertidor base, pero no
+distingue PCC ni corriente del convertidor y, por lo mismo, no permite concluir
+sobre señales filtradas por LCL.
 
-Esta separación evita mezclar dos preguntas. Sin LCL, el PLL sirve como prueba
-de sincronización ideal del convertidor base. Con LCL, el PLL empieza a medir
-una señal físicamente distinta: \(\verde{\vect{v}_{pcc}}\) puede tener desfase y
-rizado respecto de \(\verde{\vect{v}_s}\), por lo que se debe reportar el error
-angular, el error de frecuencia y la señal \(v_q^{\hat{\theta}}\) junto con las
-variables eléctricas del filtro.
+Con LCL, la medición de red \(\verde{\vect{v}_s}\) se usa como referencia
+física para comparar el desfase de PCC, pero no representa directamente lo que
+vería un PLL conectado al PCC. Cuando el PLL mide
+\(\verde{\vect{v}_{pcc}}\), el PCC promedio engancha correctamente; si se agrega
+rizado, aparece \(\mathrm{rms}(\hat f-f_0)=0.36\,\mathrm{Hz}\), y el filtro de
+\(500\,\mathrm{Hz}\) baja esa métrica a \(0.049\,\mathrm{Hz}\). Esta separación
+evita mezclar dos preguntas: sin LCL se valida sincronización ideal, mientras
+que con LCL se evalúa una señal físicamente distinta que puede tener desfase y
+rizado respecto de \(\verde{\vect{v}_s}\). En todos los casos el error se
+reporta como referencia menos estimado, y la prueba sigue siendo nominal
+balanceada: no incluye armónicos impuestos por la red, desbalance ni CIGRE.
 
 \section{Puerto común y catálogo inicial de PLLs}
 
@@ -2992,35 +2893,31 @@ registro liviano de evidencia. Para mantener la comparación de rutas, el cierre
 se lee como una superposición controlada: la ruta sin LCL certifica el
 convertidor base; la ruta con LCL habilita señales separadas de red/PCC; y el
 SRF--PLL nominal se acopla después de que esas dos rutas ya están en régimen.
-La lectura resumida del cierre sin MPC es:
+La ruta sin LCL deja como evidencia el promedio base, el conmutado base, la
+comparación tercer armónico/min--max, la linealización, el análisis MIMO, el
+desacoplador aumentado y la prueba de Lyapunov local. Esa ruta debe mantener
+estacionariedad y margen de modulación cada vez que se cambie el punto de
+operación.
 
-\begin{table}[H]
-\centering
-\small
-\begin{tabular}{@{}p{0.18\textwidth}p{0.34\textwidth}p{0.34\textwidth}@{}}
-\toprule
-Capa & Evidencia disponible & Pendiente antes del modelo total \\
-\midrule
-Ruta sin LCL & Promedio base, conmutado base, tercer armónico/min--max,
-linealización, MIMO, desacoplador aumentado y Lyapunov local. & Mantener
-estacionariedad y margen de modulación ante cada nuevo punto. \\
-Ruta con LCL & Separación \(i_g\), \(i_r\), \(v_{pcc}\) en promedio y
-conmutado; desacoplador LCL promedio/conmutado y aumentado de once estados. &
-Ajustar amortiguamiento, red débil y medición PCC antes de CIGRE. \\
-Ruta SRF--PLL & SRF--PLL nominal midiendo red/PCC, contrato \code{pll\_out},
-catálogo \code{RPLL}/\code{DSOGI-FLL} con \(T_{s,PLL}=20\,\mu\mathrm{s}\) y
-compuerta LCL cerrada con fuente angular. & Desbalance, eventos, CIGRE y nuevos
-miembros del catálogo. \\
-Criterio local & MIMO, desacoplador, ganancia programada, Lyapunov local del
-aumentado y búsqueda de \(P\) común en la grilla. & Certificar matriz común o
-reducir región antes de afirmar estabilidad sobre trayectorias entre nodos. \\
-Cierre sin MPC & Simulación por capas del LCL promedio con control normal,
-PLL nominal auditado y certificado de Lyapunov local del aumentado. &
-Repetir el mismo cierre con retardos digitales, saturación dura y eventos. \\
-\bottomrule
-\end{tabular}
-\caption{Lectura de integración de la entrega actual: cierre por capas sin control predictivo.}
-\end{table}
+La ruta con LCL agrega la separación de \(\rojo{i_g}\), \(\rojo{i_r}\) y
+\(\verde{v_{pcc}}\) en promedio y conmutado. También incluye el desacoplador LCL
+promedio/conmutado y el aumentado de once estados. Antes de usarla en CIGRE o
+red débil, todavía falta revisar amortiguamiento, medición PCC y sensibilidad
+de la señal que alimenta al PLL.
+
+La ruta SRF--PLL queda como gate nominal: usa medición red/PCC, el contrato
+\code{pll\_out}, el catálogo \code{RPLL}/\code{DSOGI-FLL} con
+\(T_{s,PLL}=20\,\mu\mathrm{s}\), y la compuerta LCL cerrada con fuente angular.
+No se declaran todavía desbalance, eventos, CIGRE ni nuevos miembros del
+catálogo.
+
+El criterio local combina MIMO, desacoplador, ganancia programada, Lyapunov
+local del aumentado y búsqueda de \(\morado{\mat{P}}\) común sobre la grilla.
+La matriz común debe certificarse, o bien se debe reducir la región, antes de
+afirmar estabilidad sobre trayectorias entre nodos. El cierre sin MPC, por
+ahora, es una simulación por capas del LCL promedio con control normal, PLL
+nominal auditado y certificado de Lyapunov local del aumentado; retardos
+digitales, saturación dura y eventos quedan para la siguiente compuerta.
 
 \begin{lstlisting}[style=matlabstyle,caption={Ejecución del cierre unificado sin MPC.}]
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/unified_layers')
