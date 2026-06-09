@@ -32,6 +32,8 @@ profile_summary = local_profile_summary_table(profile, cfg);
 constructive = local_constructive_state_audit(cfg);
 state_sim = local_simulate_exact_state_base(op1, op2, cfg);
 state_summary = local_exact_state_summary_table(state_sim, cfg);
+exact_io_sweep = local_exact_io_qs_sweep(cfg);
+exact_lcl_sweep = local_exact_lcl_qs_sweep(cfg);
 
 writetable(summary, fullfile(out_dir, 'exact_linearization_summary.csv'));
 writetable(summary, fullfile(selected_csv_dir, ...
@@ -56,6 +58,14 @@ writetable(state_summary, fullfile(out_dir, ...
     'exact_state_base_simulation_summary.csv'));
 writetable(state_summary, fullfile(selected_csv_dir, ...
     'exact_state_base_simulation_summary.csv'));
+writetable(exact_io_sweep, fullfile(out_dir, ...
+    'exact_io_qs_sweep.csv'));
+writetable(exact_io_sweep, fullfile(selected_csv_dir, ...
+    'exact_io_qs_sweep.csv'));
+writetable(exact_lcl_sweep, fullfile(out_dir, ...
+    'exact_lcl_qs_sweep.csv'));
+writetable(exact_lcl_sweep, fullfile(selected_csv_dir, ...
+    'exact_lcl_qs_sweep.csv'));
 
 fig = local_plot_e11(op1, op2, sim, summary, cfg);
 local_save_selected(fig, fig_dir, selected_fig_dir, ...
@@ -75,6 +85,12 @@ local_save_selected(fig_state, fig_dir, selected_fig_dir, ...
 fig_lcl_state = local_plot_exact_state_lcl_constructive(constructive, cfg);
 local_save_selected(fig_lcl_state, fig_dir, selected_fig_dir, ...
     'exact_state_lcl_constructive_e11.png');
+fig_io_sweep = local_plot_exact_io_qs_sweep(exact_io_sweep, cfg);
+local_save_selected(fig_io_sweep, fig_dir, selected_fig_dir, ...
+    'exact_io_qs_sweep_e11.png');
+fig_lcl_sweep = local_plot_exact_lcl_qs_sweep(exact_lcl_sweep, cfg);
+local_save_selected(fig_lcl_sweep, fig_dir, selected_fig_dir, ...
+    'exact_lcl_qs_sweep_e11.png');
 
 fprintf('Extension E11 generada en:\n  %s\n', fig_dir);
 disp(summary);
@@ -109,6 +125,9 @@ cfg.profile_tail_s = 0.040;
 cfg.ky = diag([90, 90, 80]);
 cfg.ky_vdc = diag([90, 90, 10]);
 cfg.ky_pq = diag([90, 90, 80]);
+cfg.qs_sweep_kvar = (-8:0.25:6.5).';
+cfg.det_tol = 1e-9;
+cfg.cond_max = 1e8;
 cfg.k_state_d = 45;
 cfg.k_state_q = 45;
 cfg.zeta_H = 0.85;
@@ -631,6 +650,107 @@ for k = 1:numel(cases)
         "panel_internal_dissipative");
     audit = [audit; row]; %#ok<AGROW>
 end
+end
+
+function sweep = local_exact_io_qs_sweep(cfg)
+qs_kvar = cfg.qs_sweep_kvar;
+n = numel(qs_kvar);
+cond_ay = nan(n, 1);
+det_abs = nan(n, 1);
+mnorm = nan(n, 1);
+mb = nan(n, 1);
+alpha_int = nan(n, 1);
+feasible_op = false(n, 1);
+invertible = false(n, 1);
+accepted = false(n, 1);
+ipv = nan(n, 1);
+vdc = nan(n, 1);
+
+for k = 1:n
+    try
+        op = local_operating_point_from_qs(1e3*qs_kvar(k), cfg);
+        [Ay, ~] = local_decoupling_terms(op.x, cfg);
+        cond_ay(k) = cond(Ay);
+        det_abs(k) = abs(det(Ay));
+        mnorm(k) = op.mnorm;
+        mb(k) = op.m(3);
+        ipv(k) = op.x(4);
+        vdc(k) = op.x(3);
+        alpha_int(k) = local_exact_io_internal_alpha(op, cfg);
+        feasible_op(k) = op.feasible;
+        invertible(k) = isfinite(det_abs(k)) && det_abs(k) > cfg.det_tol && ...
+            isfinite(cond_ay(k)) && cond_ay(k) < cfg.cond_max;
+        accepted(k) = feasible_op(k) && invertible(k) && alpha_int(k) < 0 && ...
+            mnorm(k) <= cfg.m_fis_max && mb(k) >= 0 && mb(k) <= 1;
+    catch
+    end
+end
+
+sweep = table(qs_kvar, cond_ay, det_abs, mnorm, mb, alpha_int, ...
+    ipv, vdc, feasible_op, invertible, accepted, ...
+    'VariableNames', {'qs_kvar','cond_Ay','abs_det_Ay','mnorm_fis', ...
+    'mb','alpha_Aint','ipv_a','vdc_v','feasible_op','invertible_Ay', ...
+    'accepted'});
+end
+
+function alpha_int = local_exact_io_internal_alpha(op, cfg)
+x0 = op.x;
+h = max(1e-4, 1e-6*abs(x0(3)));
+f_plus = local_exact_io_internal_vdc_rhs(x0(3) + h, op, cfg);
+f_minus = local_exact_io_internal_vdc_rhs(x0(3) - h, op, cfg);
+alpha_int = (f_plus - f_minus)/(2*h);
+end
+
+function f_vdc = local_exact_io_internal_vdc_rhs(vdc, op, cfg)
+x = [op.x(1); op.x(2); vdc; op.x(4)];
+y = [x(1); x(2); x(4)];
+[Ay, b] = local_decoupling_terms(x, cfg);
+v = -cfg.ky*(y - op.y);
+u = Ay\(v - b);
+dx = local_plant_rhs(x, u, cfg);
+f_vdc = dx(3);
+end
+
+function sweep = local_exact_lcl_qs_sweep(cfg)
+qs_kvar = cfg.qs_sweep_kvar;
+n = numel(qs_kvar);
+cond_Ez = nan(n, 1);
+rank_T = nan(n, 1);
+cond_T = nan(n, 1);
+mnorm = nan(n, 1);
+mb = nan(n, 1);
+H_lcl = nan(n, 1);
+gamma_b = nan(n, 1);
+ipv = nan(n, 1);
+feasible_op = false(n, 1);
+accepted = false(n, 1);
+
+for k = 1:n
+    try
+        op = local_lcl_operating_point_e11(1e3*qs_kvar(k), cfg);
+        Jt = local_lcl_transform_jacobian(op.x, cfg);
+        Ez = local_exact_state_lcl_decoupling(op.x, cfg);
+        cond_Ez(k) = cond(Ez);
+        rank_T(k) = rank(Jt, 1e-7);
+        cond_T(k) = cond(Jt);
+        mnorm(k) = op.mnorm;
+        mb(k) = op.m(3);
+        H_lcl(k) = local_lcl_energy(op.x, cfg);
+        gamma_b(k) = local_gamma_b(op.x(8), cfg);
+        ipv(k) = op.x(8);
+        feasible_op(k) = op.mnorm <= cfg.m_fis_max && op.m(3) >= 0 && ...
+            op.m(3) <= 1 && op.x(8) > 0 && op.x(8) < cfg.Ipv_max;
+        accepted(k) = feasible_op(k) && rank_T(k) == 8 && ...
+            isfinite(cond_Ez(k)) && cond_Ez(k) < cfg.cond_max && ...
+            isfinite(cond_T(k)) && abs(gamma_b(k)) > cfg.det_tol;
+    catch
+    end
+end
+
+sweep = table(qs_kvar, cond_Ez, rank_T, cond_T, mnorm, mb, H_lcl, ...
+    gamma_b, ipv, feasible_op, accepted, 'VariableNames', ...
+    {'qs_kvar','cond_Ez_LCL','rank_T_LCL','cond_T_LCL','mnorm_fis', ...
+    'mb','H_LCL_j','gamma_b','ipv_a','feasible_op','accepted'});
 end
 
 function op = local_lcl_operating_point_e11(Qs, cfg)
@@ -1269,6 +1389,186 @@ local_style_axes();
 sgtitle(sprintf(['Extension E11 - Linealizacion exacta local, ', ...
     '$q_s$ %.1f $\\rightarrow$ %.1f kVAr'], op1.Qs/1e3, op2.Qs/1e3), ...
     'FontWeight','bold', 'Interpreter','latex');
+end
+
+function fig = local_plot_exact_io_qs_sweep(sweep, cfg)
+c = local_palette();
+fig = figure('Name','E11 barrido exacto entrada-salida', 'Color','w', ...
+    'Position',[80 80 1320 900]);
+tiledlayout(3, 2, 'Padding','compact', 'TileSpacing','compact');
+q = sweep.qs_kvar;
+
+nexttile; hold on; box on;
+semilogy(q, sweep.cond_Ay, 'Color', c.blue, 'LineWidth', 1.25);
+local_shade_rejected(q, sweep.accepted, c);
+grid on;
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+ylabel('$\kappa(A_y)$ [-]', 'Interpreter','latex');
+title('Condicionamiento de la matriz desacopladora', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+semilogy(q, sweep.abs_det_Ay, 'Color', c.orange, 'LineWidth', 1.25);
+local_shade_rejected(q, sweep.accepted, c);
+grid on;
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+ylabel('$|\det(A_y)|$', 'Interpreter','latex');
+title('Invertibilidad local', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+plot(q, sweep.mnorm_fis, 'Color', c.red, 'LineWidth', 1.25);
+yline(cfg.m_fis_max, '--', 'Color', c.gray, 'LineWidth', 1.0);
+local_shade_rejected(q, sweep.accepted, c);
+grid on;
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+ylabel('$\Vert m\Vert_{fis}$ [-]', 'Interpreter','latex');
+title('Uso de modulacion', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+plot(q, sweep.mb, 'Color', c.green, 'LineWidth', 1.25);
+yline(0, ':', 'Color', c.gray, 'LineWidth', 0.9);
+yline(1, ':', 'Color', c.gray, 'LineWidth', 0.9);
+local_shade_rejected(q, sweep.accepted, c);
+grid on;
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+ylabel('$m_b$ [-]', 'Interpreter','latex');
+title('Rango de boost', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+plot(q, sweep.alpha_Aint, 'Color', c.blue, 'LineWidth', 1.25);
+yline(0, '--', 'Color', c.gray, 'LineWidth', 1.0);
+local_shade_rejected(q, sweep.accepted, c);
+grid on;
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+ylabel('$\alpha(A_{int})$ [1/s]', 'Interpreter','latex');
+title('Amortiguamiento local de la dinamica interna', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+stairs(q, sweep.accepted, 'Color', c.green, 'LineWidth', 1.4);
+ylim([-0.1 1.1]);
+yticks([0 1]);
+yticklabels({'rechazada','aceptada'});
+grid on;
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+ylabel('decision', 'Interpreter','latex');
+title('Region aceptada por compuertas fisicas', 'Interpreter','latex');
+local_style_axes();
+
+sgtitle(['Barrido de linealizacion exacta ', ...
+    'entrada--salida nominal'], 'FontWeight','bold', 'Interpreter','latex');
+end
+
+function fig = local_plot_exact_lcl_qs_sweep(sweep, cfg)
+c = local_palette();
+fig = figure('Name','E11 barrido exacto LCL', 'Color','w', ...
+    'Position',[85 85 1320 900]);
+tiledlayout(3, 2, 'Padding','compact', 'TileSpacing','compact');
+q = sweep.qs_kvar;
+
+nexttile; hold on; box on;
+semilogy(q, sweep.cond_Ez_LCL, 'Color', c.orange, 'LineWidth', 1.25);
+local_shade_rejected(q, sweep.accepted, c);
+grid on;
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+ylabel('$\kappa(E_{z,LCL})$ [-]', 'Interpreter','latex');
+title('Condicionamiento de la ley LCL', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+plot(q, sweep.rank_T_LCL, 'Color', c.blue, 'LineWidth', 1.25);
+ylim([0 9]);
+local_shade_rejected(q, sweep.accepted, c);
+grid on;
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+ylabel('$\mathrm{rank}(\partial T_{LCL}/\partial x)$', ...
+    'Interpreter','latex');
+title('Rango del cambio de coordenadas', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+plot(q, sweep.mnorm_fis, 'Color', c.red, 'LineWidth', 1.25);
+yline(cfg.m_fis_max, '--', 'Color', c.gray, 'LineWidth', 1.0);
+local_shade_rejected(q, sweep.accepted, c);
+grid on;
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+ylabel('$\Vert m\Vert_{fis}$ [-]', 'Interpreter','latex');
+title('Uso de modulacion LCL', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+plot(q, sweep.mb, 'Color', c.green, 'LineWidth', 1.25);
+yline(0, ':', 'Color', c.gray, 'LineWidth', 0.9);
+yline(1, ':', 'Color', c.gray, 'LineWidth', 0.9);
+local_shade_rejected(q, sweep.accepted, c);
+grid on;
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+ylabel('$m_b$ [-]', 'Interpreter','latex');
+title('Rango de boost', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+plot(q, sweep.H_LCL_j, 'Color', c.blue, 'LineWidth', 1.25);
+local_shade_rejected(q, sweep.accepted, c);
+grid on;
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+ylabel('$H_{LCL}$ [J]', 'Interpreter','latex');
+title('Energia total almacenada', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; box on;
+semilogy(q, sweep.cond_T_LCL, 'Color', c.orange, 'LineWidth', 1.15);
+local_shade_rejected(q, sweep.accepted, c);
+grid on;
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+ylabel('$\kappa(\partial T_{LCL}/\partial x)$ [-]', ...
+    'Interpreter','latex');
+title('Condicionamiento de la transformacion', 'Interpreter','latex');
+local_style_axes();
+
+sgtitle('Barrido de linealizacion exacta LCL', ...
+    'FontWeight','bold', 'Interpreter','latex');
+end
+
+function local_shade_rejected(q, accepted, c)
+yl = ylim;
+if isempty(yl) || any(~isfinite(yl)) || yl(1) == yl(2)
+    yl = [0 1];
+end
+bad = ~accepted | isnan(q);
+if any(bad)
+    intervals = local_boolean_intervals(q, bad);
+    for k = 1:size(intervals, 1)
+        p = patch([intervals(k, 1), intervals(k, 2), intervals(k, 2), intervals(k, 1)], ...
+            [yl(1), yl(1), yl(2), yl(2)], c.red, ...
+            'FaceAlpha',0.07, 'EdgeColor','none', 'HandleVisibility','off');
+        try
+            uistack(p, 'bottom');
+        catch
+        end
+    end
+end
+ylim(yl);
+end
+
+function intervals = local_boolean_intervals(q, flag)
+q = q(:);
+flag = flag(:);
+idx = find(flag & isfinite(q));
+if isempty(idx)
+    intervals = zeros(0, 2);
+    return;
+end
+dq = median(diff(unique(q(isfinite(q)))));
+if isempty(dq) || ~isfinite(dq) || dq <= 0
+    dq = 0.25;
+end
+starts = idx([true; diff(idx) > 1]);
+ends = idx([diff(idx) > 1; true]);
+intervals = [q(starts)-0.5*dq, q(ends)+0.5*dq];
 end
 
 function fig = local_plot_output_choices(audit, cfg)
