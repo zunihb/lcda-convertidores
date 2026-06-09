@@ -4,8 +4,9 @@
 % Flujo de lectura:
 %   1) Linealiza el modelo promedio en q_s = 5 kVAr capacitivo.
 %   2) Calcula H0, Kd = inv(H0), k_cr y polos del sistema aumentado.
-%   3) Simula el salto nominal q_s = 5 kVAr -> 2 kVAr.
-%   4) Compara respuesta con Kd y sin Kd para evidenciar el desacoplo.
+%   3) Barre el LGR aumentado para q_s = {-5,-2,2,5} kVAr.
+%   4) Simula el salto nominal q_s = 5 kVAr -> 2 kVAr.
+%   5) Compara respuesta con Kd y sin Kd para evidenciar el desacoplo.
 
 clear; close all; clc;
 
@@ -37,16 +38,29 @@ Acl_100 = local_closed_loop_matrix(A, B, C, D, Kd, kcr);
 
 sim_dec = local_simulate_closed_loop("con Kd", Kd, kc, op1, op2, cfg);
 sim_no = local_simulate_closed_loop("sin Kd", eye(3), kc, op1, op2, cfg);
+lgr = local_decoupler_lgr_sweep(cfg);
 
 summary = local_summary_table(op1, op2, H0, Kd, kcr, kc, Acl_075, ...
     Acl_100, lyap_ok, lyap_min_eig_p, sim_dec, sim_no, cfg);
 writetable(summary, fullfile(out_dir, 'decoupler_integral_summary.csv'));
 writetable(summary, fullfile(selected_csv_dir, ...
     'decoupler_integral_summary.csv'));
+writetable(lgr.summary, fullfile(out_dir, ...
+    'decoupler_augmented_lgr_summary.csv'));
+writetable(lgr.poles, fullfile(out_dir, ...
+    'decoupler_augmented_lgr_poles.csv'));
+writetable(lgr.summary, fullfile(selected_csv_dir, ...
+    'decoupler_augmented_lgr_summary.csv'));
+writetable(lgr.poles, fullfile(selected_csv_dir, ...
+    'decoupler_augmented_lgr_poles.csv'));
 
 fig = local_plot_e7(scan, kcr, kc, A, Acl_075, Acl_100, sim_dec, sim_no, cfg);
 local_save_selected(fig, fig_dir, selected_fig_dir, ...
     'decoupler_integral_e7.png');
+
+fig_lgr = local_plot_decoupler_lgr(lgr, cfg);
+local_save_selected(fig_lgr, fig_dir, selected_fig_dir, ...
+    'decoupler_augmented_lgr_kd.png');
 
 fprintf('Extension E7 generada en:\n  %s\n', fig_dir);
 disp(summary);
@@ -74,6 +88,9 @@ cfg.tail_s = 0.050;
 cfg.max_step = 1e-4;
 cfg.rel_tol = 1e-8;
 cfg.abs_tol = 1e-9;
+cfg.lgr_qs_kvar = [-5 -2 2 5];
+cfg.lgr_points = 280;
+cfg.lgr_fraction_marks = [0.2 0.5 0.8];
 end
 
 function op = local_operating_point_from_qs(Qs, cfg)
@@ -156,6 +173,72 @@ end
 function Acl = local_closed_loop_matrix(A, B, C, D, Kmap, kc)
 Acl = [ A,        B*Kmap;
        -kc*C,    -kc*D*Kmap ];
+end
+
+function lgr = local_decoupler_lgr_sweep(cfg)
+qs_cases = cfg.lgr_qs_kvar(:);
+cases = repmat(struct('qs_kvar', nan, 'A', [], 'B', [], 'C', [], ...
+    'D', [], 'Kd', [], 'kcr', nan), numel(qs_cases), 1);
+
+qs_col = [];
+kc_col = [];
+ratio_col = [];
+kcr_col = [];
+pole_index_col = [];
+pole_real_col = [];
+pole_imag_col = [];
+
+summary_rows = cell(numel(qs_cases), 1);
+
+for i = 1:numel(qs_cases)
+    qs_kvar = qs_cases(i);
+    op = local_operating_point_from_qs(qs_kvar*1e3, cfg);
+    [A, B, C, D] = local_linearize_plant(op, cfg);
+    H0 = -C*(A\B) + D;
+    Kd = H0\eye(3);
+    [kcr, ~] = local_find_kcrit(A, B, C, D, Kd);
+    if ~isfinite(kcr) || kcr <= 0
+        error('No se encontro kcr valido para q_s = %.2f kVAr.', qs_kvar);
+    end
+
+    cases(i).qs_kvar = qs_kvar;
+    cases(i).A = A;
+    cases(i).B = B;
+    cases(i).C = C;
+    cases(i).D = D;
+    cases(i).Kd = Kd;
+    cases(i).kcr = kcr;
+
+    ratios = linspace(0, 1, cfg.lgr_points).';
+    for j = 1:numel(ratios)
+        ratio = ratios(j);
+        kc = ratio*kcr;
+        poles = eig(local_closed_loop_matrix(A, B, C, D, Kd, kc));
+        n_poles = numel(poles);
+        qs_col = [qs_col; repmat(qs_kvar, n_poles, 1)]; %#ok<AGROW>
+        kc_col = [kc_col; repmat(kc, n_poles, 1)]; %#ok<AGROW>
+        ratio_col = [ratio_col; repmat(ratio, n_poles, 1)]; %#ok<AGROW>
+        kcr_col = [kcr_col; repmat(kcr, n_poles, 1)]; %#ok<AGROW>
+        pole_index_col = [pole_index_col; (1:n_poles).']; %#ok<AGROW>
+        pole_real_col = [pole_real_col; real(poles)]; %#ok<AGROW>
+        pole_imag_col = [pole_imag_col; imag(poles)]; %#ok<AGROW>
+    end
+
+    alpha_02 = local_spectral_abscissa(A, B, C, D, Kd, 0.2*kcr);
+    alpha_05 = local_spectral_abscissa(A, B, C, D, Kd, 0.5*kcr);
+    alpha_08 = local_spectral_abscissa(A, B, C, D, Kd, 0.8*kcr);
+    alpha_075 = local_spectral_abscissa(A, B, C, D, Kd, 0.75*kcr);
+    summary_rows{i} = {qs_kvar, kcr, alpha_02, alpha_05, ...
+        alpha_075, alpha_08, cond(H0), norm(H0*Kd - eye(3), inf)};
+end
+
+lgr.poles = table(qs_col, kc_col, ratio_col, kcr_col, pole_index_col, ...
+    pole_real_col, pole_imag_col, 'VariableNames', {'qs_kvar','kc', ...
+    'kc_over_kcr','kcr','pole_index','pole_real','pole_imag'});
+lgr.summary = cell2table(vertcat(summary_rows{:}), 'VariableNames', ...
+    {'qs_kvar','kcr','alpha_02kcr','alpha_05kcr','alpha_075kcr', ...
+    'alpha_08kcr','cond_h0','h0kd_error_inf'});
+lgr.cases = cases;
 end
 
 function [ok, min_eig_p] = local_lyapunov_hurwitz_check(Acl)
@@ -341,6 +424,54 @@ local_style_axes();
 
 sgtitle('Extension E7 - Desacoplador estatico e integral diagonal', ...
     'FontWeight','bold');
+end
+
+function fig = local_plot_decoupler_lgr(lgr, cfg)
+c = local_palette();
+fig = figure('Name','LGR aumentado con Kd', 'Color','w', ...
+    'Position',[70 70 1280 900]);
+tiledlayout(2, 2, 'Padding','compact', 'TileSpacing','compact');
+
+for i = 1:numel(lgr.cases)
+    case_i = lgr.cases(i);
+    nexttile; hold on; grid on; box on;
+    rows = lgr.poles.qs_kvar == case_i.qs_kvar;
+    scatter(lgr.poles.pole_real(rows), lgr.poles.pole_imag(rows), 12, ...
+        lgr.poles.kc_over_kcr(rows), 'filled', 'MarkerFaceAlpha', 0.55, ...
+        'MarkerEdgeColor', 'none', 'HandleVisibility', 'off');
+    colormap(turbo);
+    caxis([0 1]);
+    xline(0, '--', 'Color', c.ref, 'LineWidth', 1.1, ...
+        'HandleVisibility','off');
+    yline(0, ':', 'Color', c.neutral, 'HandleVisibility','off');
+
+    for j = 1:numel(cfg.lgr_fraction_marks)
+        frac = cfg.lgr_fraction_marks(j);
+        poles = eig(local_closed_loop_matrix(case_i.A, case_i.B, ...
+            case_i.C, case_i.D, case_i.Kd, frac*case_i.kcr));
+        plot(real(poles), imag(poles), local_fraction_marker(j), ...
+            'Color', c.ref, 'MarkerFaceColor', 'w', 'MarkerSize', 7, ...
+            'LineWidth', 1.2, 'DisplayName', ...
+            sprintf('%.1f k_{cr}', frac));
+    end
+
+    title(sprintf('q_s = %+g kVAr, k_{cr}=%.2f s^{-1}', ...
+        case_i.qs_kvar, case_i.kcr));
+    xlabel('Re\{\lambda\} [1/s]');
+    ylabel('Im\{\lambda\} [rad/s]');
+    legend('Location','best');
+    local_style_axes();
+end
+
+cb = colorbar;
+cb.Layout.Tile = 'east';
+cb.Label.String = 'k_c/k_{cr}';
+sgtitle('LGR del sistema aumentado con K_d', 'FontWeight','bold');
+end
+
+function marker = local_fraction_marker(idx)
+markers = {'o','s','d','^','v'};
+marker = markers{min(idx, numel(markers))};
 end
 
 function [ipv, ok] = local_low_current_pv_solution(Ppv_req, cfg)
