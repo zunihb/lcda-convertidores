@@ -2234,19 +2234,10 @@ un mapa \(p_s\)-\(q_s\), el paso en \(p_s\) debe declararse aparte en
   \label{fig:e8-state-observer-operating-points}
 \end{figure}
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\linewidth]{state_observer_q_sweep.png}
-  \caption{Barrido reactivo del observador nominal con paso
-  \(0.25\,\mathrm{kVAr}\). Se muestra la región factible del corte
-  \(p_s=0\), la norma física de modulación, la rama FV seleccionada, las
-  abscisas espectrales y el condicionamiento de observabilidad.}
-  \label{fig:e8-state-observer-q-sweep}
-\end{figure}
-
-Las Figuras~\ref{fig:e8-state-observer-operating-points} y
-\ref{fig:e8-state-observer-q-sweep} muestran que el observador converge en los
-cuatro puntos, pero también separan una advertencia importante. En los puntos
+La Figura~\ref{fig:e8-state-observer-operating-points} muestra que el
+observador converge en los cuatro puntos, mientras la auditoría de respaldo de
+la Figura~\ref{fig:e8-state-observer-q-sweep} del apéndice separa una
+advertencia importante. En los puntos
 inductivos \(-5\) y \(-2\,\mathrm{kVAr}\), el salto local queda dentro del
 límite de modulación. En los puntos capacitivos \(2\) y
 \(5\,\mathrm{kVAr}\), el mismo cierre de estados empuja la trayectoria al borde
@@ -2664,18 +2655,8 @@ Por eso esta linealización exacta de estados queda como marco de diseño y
 auditoría, mientras la primera simulación cerrada se hace con linealización
 entrada--salida sobre variables eléctricas medibles.
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\linewidth]{exact_state_constructive_audit_e11.png}
-  \caption{Auditoría constructiva de la linealización exacta de estados. Se
-  evalúan \(\morado{\Gamma_b}(\rojo{i_{PV}})\), el condicionamiento de
-  \(\morado{\mat{E}_{z,b}}\), el margen de modulación y el rango numérico de
-  \(\partial\mat{T}_{LCL}/\partial\azul{\vect{x}}\) en
-  \(q_s=\{-5,-2,2,5\}\,\mathrm{kVAr}\).}
-  \label{fig:e11-state-constructive}
-\end{figure}
-
-La Figura~\ref{fig:e11-state-constructive} muestra que la condición
+La auditoría numérica respaldada en la
+Figura~\ref{fig:e11-state-constructive} del apéndice muestra que la condición
 \(\morado{\Gamma_b}\neq0\) no queda cerca de perderse en el rango nominal
 analizado. En el barrido base, \(\morado{\Gamma_b}\) permanece alrededor de
 \(7.0\times10^3\), \(\kappa(\morado{\mat{E}_{z,b}})\) se mantiene cerca de
@@ -2861,19 +2842,9 @@ perfil completo termina dentro de la validación, con
 \(\rojo{i_{PV}}\) como primera candidata no lineal; no demuestra todavía
 robustez con saturación activa, conmutado cerrado ni PLL acoplado.
 
-\setcounter{figure}{5}
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\linewidth]{exact_io_qs_sweep_e11.png}
-  \caption{Auditoría multipunto de la linealización exacta entrada--salida
-  nominal. Se acepta solo donde la matriz desacopladora es invertible, la
-  dinámica interna permanece localmente amortiguada y las entradas son
-  físicamente realizables.}
-  \label{fig:e11-exact-io-sweep}
-\end{figure}
-
-La Figura~\ref{fig:e11-exact-io-sweep} transforma el recorrido anterior en una
-auditoría sistemática sobre \(q_s\), con paso
+La auditoría sistemática respaldada en la
+Figura~\ref{fig:e11-exact-io-sweep} del apéndice transforma el recorrido
+anterior en un barrido sobre \(q_s\), con paso
 \(0.25\,\mathrm{kVAr}\). En este barrido, la matriz
 \(\morado{\mat{A}_y}\) no es el factor limitante: su condición se mantiene en
 \(\kappa(\morado{\mat{A}_y})=1.67\) y
@@ -2889,7 +2860,7 @@ amortiguada en toda la región aceptada, con
 \(\alpha(\morado{\mat{A}_{int}})\approx -2.13\times10^{-2}\,\mathrm{s^{-1}}\).
 El boost queda en un rango estrecho, aproximadamente
 \(0.452\le\azul{m_b}\le0.459\), por lo que el rechazo no aparece por duty sino
-por modulación AC. Esta figura deja una regla operativa simple: para esta
+por modulación AC. Esta lectura deja una regla operativa simple: para esta
 salida exacta, el borde de diseño nominal no se decide por invertibilidad
 matemática, sino por \(\|\azul{\vect{m}}\|_{fis}\) y por la factibilidad física
 del punto de operación.
@@ -4146,18 +4117,10 @@ Figura~\ref{fig:e8-state-observer-lcl}; solo indica dónde el equilibrio LCL,
 el desacoplador estático, el integrador de salida y el observador tienen
 sentido físico antes de aplicar una trayectoria.
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\linewidth]{state_observer_lcl_q_sweep.png}
-  \caption{Barrido reactivo del observador LCL con paso
-  \(0.25\,\mathrm{kVAr}\). Se muestra la factibilidad por modulación, las
-  entradas promedio, la rama FV, las abscisas espectrales del modelo LCL y los
-  condicionamientos asociados a \(\mat{H}_0\) y al observador.}
-  \label{fig:e8-state-observer-lcl-q-sweep}
-\end{figure}
-
-La Figura~\ref{fig:e8-state-observer-lcl-q-sweep} conserva la misma frontera
-práctica que aparece en el convertidor nominal: en el corte \(p_s=0\), la
+La auditoría LCL respaldada en la
+Figura~\ref{fig:e8-state-observer-lcl-q-sweep} del apéndice conserva la misma
+frontera práctica que aparece en el convertidor nominal: en el corte
+\(p_s=0\), la
 grilla con paso \(0.25\,\mathrm{kVAr}\) queda factible aproximadamente desde
 \(-12\) hasta \(6.25\,\mathrm{kVAr}\). El límite capacitivo lo impone la
 modulación, no la observabilidad. Los rangos de observabilidad y las ganancias
@@ -4431,20 +4394,9 @@ gráfica original se conserva en el apéndice como evidencia secundaria; la
 decisión de diseño queda en esta tabla y en la validación con saturación,
 discretización y conmutación.
 
-\setcounter{figure}{1}
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\linewidth]{exact_lcl_qs_sweep_e11.png}
-  \caption{Barrido de linealización exacta LCL sobre el rango nominal. Se
-  muestran \(\kappa(\morado{\mat{E}_{z,LCL}})\), rango de
-  \(\partial\morado{T}_{LCL}/\partial\azul{\vect{x}}\), uso de modulación,
-  duty del boost, energía \(\morado{H_{LCL}}\) y condicionamiento de la
-  transformación contra \(q_s\).}
-  \label{fig:e11-exact-lcl-sweep}
-\end{figure}
-
-La Figura~\ref{fig:e11-exact-lcl-sweep} repite la auditoría, ahora con la
-energía LCL y el cambio de coordenadas completo. El rango de
+La auditoría respaldada en la Figura~\ref{fig:e11-exact-lcl-sweep} del
+apéndice repite el barrido con la energía LCL y el cambio de coordenadas
+completo. El rango de
 \(\partial\morado{T}_{LCL}/\partial\azul{\vect{x}}\) se mantiene en ocho dentro
 de la región aceptada, por lo que el cambio local no pierde dimensión. La
 condición de \(\morado{\mat{E}_{z,LCL}}\) queda alta, del orden de
@@ -7451,11 +7403,59 @@ recorrido operativo multipunto:
 \end{itemize}
 
 \section{Auditorías gráficas complementarias}
+\label{app:auditorias-exactas}
 
 Las auditorías de barras se conservan solo como respaldo visual de los scripts.
 La decisión de diseño se lee en las tablas del cuerpo principal, porque una
 barra de rango o condicionamiento no muestra por sí sola si una candidata exige
 modulación imposible, duty fuera de rango o una dinámica interna riesgosa.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{exact_state_constructive_audit_e11.png}
+  \caption{Evidencia gráfica complementaria de la linealización exacta de
+  estados. Se muestran indicadores escalares de difeomorfismo, condicionamiento
+  y margen de modulación; la lectura principal queda en el texto del capítulo.}
+  \label{fig:e11-state-constructive}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{state_observer_q_sweep.png}
+  \caption{Evidencia gráfica complementaria del barrido reactivo del observador
+  nominal. La figura respalda la frontera de modulación, rama FV,
+  condicionamiento y abscisas espectrales, pero la aceptación se decide por las
+  simulaciones temporales y el texto del capítulo.}
+  \label{fig:e8-state-observer-q-sweep}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{exact_io_qs_sweep_e11.png}
+  \caption{Evidencia gráfica complementaria de la auditoría multipunto de
+  linealización exacta entrada--salida nominal. La tabla de candidatas y la
+  lectura de factibilidad física tienen prioridad sobre esta figura de
+  indicadores escalares.}
+  \label{fig:e11-exact-io-sweep}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{state_observer_lcl_q_sweep.png}
+  \caption{Evidencia gráfica complementaria del barrido reactivo del observador
+  LCL. Se conserva para trazabilidad del script, mientras el cuerpo principal
+  mantiene solo la conclusión operativa.}
+  \label{fig:e8-state-observer-lcl-q-sweep}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{exact_lcl_qs_sweep_e11.png}
+  \caption{Evidencia gráfica complementaria del barrido de linealización exacta
+  LCL. La decisión técnica queda en la tabla de candidatas y en la validación
+  discreta/conmutada.}
+  \label{fig:e11-exact-lcl-sweep}
+\end{figure}
 
 \begin{figure}[H]
   \centering
