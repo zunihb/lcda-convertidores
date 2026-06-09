@@ -2799,6 +2799,39 @@ perfil completo termina dentro de la validación, con
 \(\rojo{i_{PV}}\) como primera candidata no lineal; no demuestra todavía
 robustez con saturación activa, conmutado cerrado ni PLL acoplado.
 
+\setcounter{figure}{5}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{exact_io_qs_sweep_e11.png}
+  \caption{Auditoría multipunto de la linealización exacta entrada--salida
+  nominal. Se acepta solo donde la matriz desacopladora es invertible, la
+  dinámica interna permanece localmente amortiguada y las entradas son
+  físicamente realizables.}
+  \label{fig:e11-exact-io-sweep}
+\end{figure}
+
+La Figura~\ref{fig:e11-exact-io-sweep} transforma el recorrido anterior en una
+auditoría sistemática sobre \(q_s\), con paso
+\(0.25\,\mathrm{kVAr}\). En este barrido, la matriz
+\(\morado{\mat{A}_y}\) no es el factor limitante: su condición se mantiene en
+\(\kappa(\morado{\mat{A}_y})=1.67\) y
+\(|\det(\morado{\mat{A}_y})|\approx6.10\times10^{12}\). La compuerta que cierra
+la región es física. La norma de modulación crece hacia el extremo capacitivo y
+la última muestra aceptada queda en \(q_s=6.25\,\mathrm{kVAr}\), con
+\(\|\azul{\vect{m}}\|_{fis}=1.152<1.155\). En \(6.5\,\mathrm{kVAr}\) la
+modulación sale del límite de tercer armónico y el punto se rechaza, aunque la
+matriz de desacoplo siga siendo invertible.
+
+La dinámica interna asociada a \(\verde{v_{dc}}\) permanece localmente
+amortiguada en toda la región aceptada, con
+\(\alpha(\morado{\mat{A}_{int}})\approx -2.13\times10^{-2}\,\mathrm{s^{-1}}\).
+El boost queda en un rango estrecho, aproximadamente
+\(0.452\le\azul{m_b}\le0.459\), por lo que el rechazo no aparece por duty sino
+por modulación AC. Esta figura deja una regla operativa simple: para esta
+salida exacta, el borde de diseño nominal no se decide por invertibilidad
+matemática, sino por \(\|\azul{\vect{m}}\|_{fis}\) y por la factibilidad física
+del punto de operación.
+
 Una salida alternativa es
 
 \begin{equation}
@@ -4271,6 +4304,37 @@ que el controlador dependa de derivadas crudas de tercer orden. La auditoría
 gráfica original se conserva en el apéndice como evidencia secundaria; la
 decisión de diseño queda en esta tabla y en la validación con saturación,
 discretización y conmutación.
+
+\setcounter{figure}{1}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{exact_lcl_qs_sweep_e11.png}
+  \caption{Barrido de linealización exacta LCL sobre el rango nominal. Se
+  muestran \(\kappa(\morado{\mat{E}_{z,LCL}})\), rango de
+  \(\partial\morado{T}_{LCL}/\partial\azul{\vect{x}}\), uso de modulación,
+  duty del boost, energía \(\morado{H_{LCL}}\) y condicionamiento de la
+  transformación contra \(q_s\).}
+  \label{fig:e11-exact-lcl-sweep}
+\end{figure}
+
+La Figura~\ref{fig:e11-exact-lcl-sweep} repite la auditoría, ahora con la
+energía LCL y el cambio de coordenadas completo. El rango de
+\(\partial\morado{T}_{LCL}/\partial\azul{\vect{x}}\) se mantiene en ocho dentro
+de la región aceptada, por lo que el cambio local no pierde dimensión. La
+condición de \(\morado{\mat{E}_{z,LCL}}\) queda alta, del orden de
+\(5.7\times10^5\), y la condición de la transformación queda del orden de
+\(2.5\times10^8\). Esto no invalida la formulación, pero explica por qué no se
+debe interpretar como una ley conmutada robusta sin filtrado, observador y
+antiwindup.
+
+El borde operativo vuelve a aparecer por modulación. El barrido LCL acepta
+desde \(-8.0\) hasta \(6.25\,\mathrm{kVAr}\), con
+\(\|\azul{\vect{m}}\|_{fis,\max}=1.153<1.155\), y rechaza
+\(6.5\,\mathrm{kVAr}\). El duty del boost permanece en el mismo orden que el
+modelo base y la energía \(\morado{H_{LCL}}\) cambia suavemente con \(q_s\).
+Por lo tanto, la candidata LCL es matemáticamente consistente como análisis
+promedio local, pero su condicionamiento obliga a mantenerla como herramienta
+de diseño y no como cierre conmutado automático.
 
 \subsection*{Validación discreta y conmutada de la candidata LCL}
 
@@ -7229,6 +7293,8 @@ recorrido operativo multipunto:
   \item \path{operating_profile_base_exact_io.png}
   \item \path{operating_profile_base_decoupler.png}
   \item \path{operating_profile_lcl_decoupler.png}
+  \item \path{exact_io_qs_sweep_e11.png}
+  \item \path{exact_lcl_qs_sweep_e11.png}
 \end{itemize}
 
 \section{Auditorías gráficas complementarias}
