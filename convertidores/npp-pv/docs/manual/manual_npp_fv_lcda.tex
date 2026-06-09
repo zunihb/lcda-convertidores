@@ -71,6 +71,7 @@
 \newcommand{\mat}[1]{\boldsymbol{#1}}
 \newcommand{\rojo}[1]{\textcolor{eqred}{#1}}
 \newcommand{\azul}[1]{\textcolor{eqblue}{#1}}
+\newcommand{\azuloscuro}[1]{\textcolor{dieBlue}{#1}}
 \newcommand{\verde}[1]{\textcolor{eqgreen}{#1}}
 \newcommand{\morado}[1]{\textcolor{eqpurple}{#1}}
 \newcommand{\cyan}[1]{\textcolor{eqcyan}{#1}}
@@ -320,25 +321,82 @@ Esta imagen fija el circuito de referencia usado por el paquete.
 
 Las señales que deben mantenerse en todas las figuras son:
 
-\begin{itemize}
-  \item \(\vect{i}_{s}^{abc}\): corrientes AC del lado de red o salida.
-  \item \(\vect{v}_{s}^{abc}\): tensiones de red.
-  \item \(\vect{v}_{r}^{abc}\): tensión aplicada por el convertidor.
-  \item \(v_{dc1}\), \(v_{dc2}\): tensiones del enlace DC partido.
-  \item \(i_{dcp}\), \(i_{dcn}\): corrientes de rama DC del inversor.
-  \item \(i_D\): corriente de diodo de la rama boost.
-  \item \(v_{PV}\), \(i_{PV}\): tensión y corriente del panel.
-  \item \(p_s\), \(q_s\): potencias instantáneas de red.
-\end{itemize}
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.28\textwidth}p{0.62\textwidth}}
+\toprule
+Señal & Lectura física \\
+\midrule
+\(\rojo{\vect{i}_{s}^{abc}}\) & Corrientes AC del lado de red o salida. \\
+\(\verde{\vect{v}_{s}^{abc}}\) & Tensiones de red. \\
+\(\verde{\vect{v}_{r}^{abc}}\) & Tensión aplicada por el convertidor. \\
+\(\verde{v_{dc1}}\), \(\verde{v_{dc2}}\) & Tensiones del enlace DC partido. \\
+\(\rojo{i_{dcp}}\), \(\rojo{i_{dcn}}\) & Corrientes de rama DC del inversor. \\
+\(\rojo{i_D}\) & Corriente de diodo de la rama boost. \\
+\(\verde{v_{PV}}\), \(\rojo{i_{PV}}\) & Tensión y corriente del panel. \\
+\(\naranja{p_s}\), \(\naranja{q_s}\) & Potencias instantáneas de red. \\
+\bottomrule
+\end{tabular}
+\caption{Señales mínimas del circuito NPP FV.}
+\label{tab:minimum-signals}
+\end{table}
 
 \section{Convención visual de ecuaciones}
 
 Las ecuaciones del manual siguen la misma convención de color usada en el
 desarrollo del benchmark. \rojo{rojo} para corrientes, \verde{verde} para
-tensiones, \azul{azul} para moduladoras y estados de conmutación, \cyan{cyan}
-para parámetros eléctricos, \morado{morado} para portadoras o frecuencias de
-conmutación y \naranja{naranjo} para potencias. Los vectores se escriben con
-\(\vect{\cdot}\), manteniendo notación en negrita para objetos vectoriales.
+tensiones, \azul{azul} para moduladoras, \azuloscuro{azul oscuro} para estados
+de conmutación, \cyan{cyan} para parámetros eléctricos, \morado{morado} para
+portadoras o frecuencias de conmutación y \naranja{naranjo} para potencias. Los
+vectores se escriben con \(\vect{\cdot}\), manteniendo notación en negrita para
+objetos vectoriales. La Tabla~\ref{tab:visual-convention} fija esta lectura
+para que los capítulos nominal, LCL, DC y PLL usen la misma puerta visual.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.34\textwidth}p{0.24\textwidth}p{0.30\textwidth}}
+\toprule
+Familia & Color & Señales o componentes \\
+\midrule
+Corrientes &
+\rojo{rojo} &
+\(\rojo{i_s}\), \(\rojo{i_r}\), \(\rojo{i_g}\), \(\rojo{i_c}\),
+\(\rojo{i_{PV}}\), \(\rojo{i_D}\) \\
+Tensiones &
+\verde{verde} &
+\(\verde{v_s}\), \(\verde{v_r}\), \(\verde{v_{pcc}}\),
+\(\verde{v_{dc}}\), \(\verde{v_{PV}}\) \\
+Moduladoras &
+\azul{azul} &
+\(\azul{m_r^d}\), \(\azul{m_r^q}\), \(\azul{m_b}\),
+\(\azul{m^{abc}}\) \\
+Estados de conmutación &
+\azuloscuro{azul oscuro} &
+\(\azuloscuro{s_{rp}}\), \(\azuloscuro{s_{rn}}\),
+\(\azuloscuro{s_b}\) \\
+Parámetros eléctricos &
+\cyan{cyan} &
+\(\cyan{L_s}\), \(\cyan{L_f}\), \(\cyan{L_g}\), \(\cyan{L_{dc}}\),
+\(\cyan{C_f}\), \(\cyan{C_{dc}}\), \(\cyan{R_s}\), \(\cyan{R_f}\),
+\(\cyan{R_g}\), \(\cyan{R_{dc}}\) \\
+Portadoras y frecuencias &
+\morado{morado} &
+\(\morado{f_{sw,r}}\), \(\morado{f_{sw,b}}\),
+\(\morado{\omega_{res}}\) \\
+Potencias &
+\naranja{naranjo} &
+\(\naranja{p_s}\), \(\naranja{q_s}\), \(\naranja{p_{PV}}\) \\
+Restricciones y límites &
+\gris{negro/gris} &
+\(\gris{\|\vect{m}\|_{\mathrm{fis}}\le 2/\sqrt{3}}\),
+\(\gris{0\le m_b\le1}\) \\
+\bottomrule
+\end{tabular}
+\caption{Convención visual de señales y componentes.}
+\label{tab:visual-convention}
+\end{table}
 
 \section{Panel fotovoltaico}
 
