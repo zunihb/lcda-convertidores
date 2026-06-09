@@ -3247,7 +3247,71 @@ red débil, desbalance, armónicos externos ni CIGRE; esas lecturas pertenecen a
 bloque LCL y a extensiones posteriores.
 
 \chapter{Cierre del convertidor nominal sin LCL}
-El convertidor nominal queda cerrado cuando el punto promedio es factible, el modelo conmutado reproduce las señales estándar, el enlace DC no deriva, las moduladoras respetan la norma física y las herramientas de control se interpretan localmente dentro de la región admisible. Este cierre no reemplaza el análisis LCL: solo fija la planta base sobre la cual se agrega el filtro y, después, el PLL en PCC.
+
+\section{Simulaciones que quedan aceptadas para el convertidor nominal}
+
+El cierre nominal no depende de una sola figura. Queda formado por una cadena de
+simulaciones y auditorías que parten en el equilibrio promedio, pasan por la
+conmutación y terminan en herramientas locales de control y sincronización. En
+esta versión se aceptan como evidencia del convertidor nominal:
+
+\begin{enumerate}
+  \item modelo promedio en \(q_s=\pm5\,\mathrm{kVAr}\) y
+  \(q_s=\pm2\,\mathrm{kVAr}\);
+  \item modelo conmutado en \(q_s=+5\,\mathrm{kVAr}\) y
+  \(q_s=-5\,\mathrm{kVAr}\);
+  \item barrido de \(\naranja{q_s}\) y mapa de factibilidad
+  \((\naranja{p_s},\naranja{q_s})\);
+  \item migración de polos y lugar geométrico local del equilibrio;
+  \item análisis MIMO nominal en frecuencia;
+  \item desacoplador nominal en modelo promedio;
+  \item desacoplador nominal en modelo conmutado;
+  \item observador nominal en \(q_s=\pm5\,\mathrm{kVAr}\) y
+  \(q_s=\pm2\,\mathrm{kVAr}\);
+  \item linealización exacta nominal con recorrido multipunto;
+  \item SRF--PLL nominal con error angular inicial.
+\end{enumerate}
+
+Con el convertidor nominal sin LCL se cierra la primera planta del manual. En
+esta planta, la corriente AC se representa como una corriente única del lado de
+red, el enlace DC se modela mediante \(\verde{v_{dc}}\), y el panel FV se
+mantiene en la rama de baja corriente. El rango admisible no se define por los
+cuatro puntos nominales. Se define por la intersección entre modulación, boost,
+panel FV y potencia requerida. Por eso los puntos \(\pm5\,\mathrm{kVAr}\) y
+\(\pm2\,\mathrm{kVAr}\) son puntos de diseño y comparación, no límites
+absolutos de operación.
+
+La validación conmutada es obligatoria porque el modelo promedio no contiene
+rizado, selección de estados NPP ni eventos ciclo a ciclo. Por eso el
+convertidor nominal solo queda aceptado cuando el punto promedio también
+conserva régimen en el modelo conmutado, con
+\(\azul{\|\vect{m}\|_{\mathrm{fis}}}\le2/\sqrt{3}\),
+\(0\le\azul{m_b}\le1\), enlace DC acotado y corriente FV dentro del dominio del
+panel. Esta condición separa la estabilidad matemática del equilibrio de la
+realizabilidad física del inversor y de la rama boost.
+
+El análisis MIMO justifica el desacoplador estático como herramienta local de
+baja frecuencia. No debe interpretarse como un compensador dinámico global. La
+validación conmutada del desacoplador nominal es la prueba que decide si el
+desacoplo calculado en promedio sigue siendo realizable por el NPP, con sus
+portadoras, saturación de moduladora, corrientes pulsantes y balance del enlace
+DC.
+
+El observador y la linealización exacta se conservan como herramientas locales.
+El observador se acepta si reconstruye estados sin exigir una modulación no
+realizable. La linealización exacta se acepta como auditoría matemática y como
+primera candidata entrada--salida solo cuando su matriz desacopladora, su
+dinámica interna y sus entradas respetan el dominio físico. En esta lectura, una
+matriz invertible no basta. También deben permanecer admisibles
+\(\azul{\vect{m}}\), \(\azul{m_b}\), \(\rojo{i_{PV}}\) y
+\(\verde{v_{dc}}\).
+
+Con esto, el convertidor nominal queda cerrado como planta base. Recién después
+tiene sentido agregar LCL, porque el LCL no corrige errores del modelo base.
+Solo agrega separación física entre corriente del convertidor,
+\(\rojo{\vect{i}_r}\), tensión PCC, \(\verde{\vect{v}_{pcc}}\), y corriente de
+red, \(\rojo{\vect{i}_g}\). Si el nominal no pasa esta compuerta, el filtro LCL
+solo trasladaría el problema a una planta más grande.
 
 \part{Convertidor NPP FV con filtro LCL}
 
