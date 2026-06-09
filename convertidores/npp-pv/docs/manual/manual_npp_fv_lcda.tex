@@ -1350,16 +1350,18 @@ el número de eventos del inversor en la ventana final queda alrededor de
 \subsection{Espectro armónico}
 
 Para cerrar la lectura PWM se agrega el espectro armónico de la corriente AC y
-de las corrientes DC pulsantes. La componente \(h=0\) no se grafica; el eje
-parte en \(h=1=10^0\) y se usa escala logarítmica. La corriente AC se normaliza
-respecto de su fundamental; las corrientes DC pulsantes se normalizan respecto
-del máximo componente armónico distinto de DC de cada señal. Así se evita que
-la componente media oculte las bandas de conmutación.
+de las corrientes DC pulsantes. Para el espectro armónico se elimina la
+componente continua y se grafica desde el armónico fundamental \(h=1\). El eje
+horizontal usa escala logarítmica con marcas principales en \(h=1\), \(h=10\)
+y \(h=100\). No se muestran valores \(h<1\). La corriente AC se normaliza
+respecto de su fundamental. Las corrientes DC pulsantes se normalizan respecto
+del máximo componente armónico distinto de DC, para que la componente media no
+oculte las bandas de conmutación.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.98\textwidth]{pwm_harmonic_spectrum_cap_ind.png}
-  \caption{Espectros armónicos normalizados para \(q_s=5\,\mathrm{kVAr}\) capacitivo e inductivo. Se muestran corriente AC de fase \(a\), corriente DC positiva pulsante \(i_{dcp}\) y corriente de diodo \(i_D\).}
+  \caption{Espectro armónico normalizado para \(q_s=5\,\mathrm{kVAr}\) capacitivo. Se muestran \(i_s^a\), \(i_{dcp}\) e \(i_D\), con eje horizontal \(h=1\) a \(h=100\) y marcas principales en \(1\), \(10\) y \(100\).}
   \label{fig:pwm-harmonic-spectrum}
 \end{figure}
 

@@ -108,7 +108,7 @@ cfg.zoom_s = 0.02;
 cfg.principle_window_s = 2e-3;
 cfg.spec_tail_s = 0.20;
 cfg.spec_fs = 100e3;
-cfg.spec_hmax = 180;
+cfg.spec_hmax = 100;
 end
 
 function op = local_operating_point_from_qs(Qs, cfg)
@@ -520,57 +520,60 @@ end
 function fig = local_plot_harmonic_spectra(cases, ops, modes, cfg)
 c = local_palette();
 fig = figure('Name','Espectros armonicos PWM', 'Color','w', ...
-    'Position',[60 40 1280 930]);
-tiledlayout(3, 2, 'TileSpacing','compact', 'Padding','compact');
-for i_op = 1:numel(ops)
-    nexttile(i_op); hold on; grid on; box on;
-    for i_mode = 1:numel(modes)
-        data = cases{i_op, i_mode};
-        [h, mag] = local_harmonic_spectrum(data.tr.t, data.tr.ia, ...
-            data.cfg.fs, cfg.spec_fs, cfg.spec_tail_s, "fundamental");
-        local_log_spectrum(h, mag, local_mode_color(i_mode, c));
-    end
-    ylabel('$|I_h|/|I_1|$ [\%]', 'Interpreter','latex');
-    title("Corriente AC fase a - " + ops(i_op).label);
-    legend({'3er armonico','min--max'}, 'Location','southwest');
-    local_style_axes();
+    'Position',[80 60 1180 900]);
+tiledlayout(3, 1, 'TileSpacing','compact', 'Padding','compact');
+i_op = 1;
 
-    nexttile(i_op + 2); hold on; grid on; box on;
-    for i_mode = 1:numel(modes)
-        data = cases{i_op, i_mode};
-        [h, mag] = local_harmonic_spectrum(data.tr.t, data.tr.idcp, ...
-            data.cfg.fs, cfg.spec_fs, cfg.spec_tail_s, "max");
-        local_log_spectrum(h, mag, local_mode_color(i_mode, c));
-    end
-    ylabel('$|I_{dcp,h}|/\max |I_{dcp,h}|$ [\%]', 'Interpreter','latex');
-    title('Corriente DC positiva pulsante');
-    local_style_axes();
-
-    nexttile(i_op + 4); hold on; grid on; box on;
-    for i_mode = 1:numel(modes)
-        data = cases{i_op, i_mode};
-        [h, mag] = local_harmonic_spectrum(data.tr.t, data.tr.iD, ...
-            data.cfg.fs, cfg.spec_fs, cfg.spec_tail_s, "max");
-        local_log_spectrum(h, mag, local_mode_color(i_mode, c));
-    end
-    ylabel('$|I_{D,h}|/\max |I_{D,h}|$ [\%]', 'Interpreter','latex');
-    xlabel('Orden armonico $h=f/f_s$', 'Interpreter','latex');
-    title('Corriente de diodo de la rama boost');
-    local_style_axes();
+nexttile; hold on; grid on; box on;
+for i_mode = 1:numel(modes)
+    data = cases{i_op, i_mode};
+    [h, mag] = local_harmonic_spectrum(data.tr.t, data.tr.ia, ...
+        data.cfg.fs, cfg.spec_fs, cfg.spec_tail_s, "fundamental");
+    local_log_spectrum(h, mag, local_mode_color(i_mode, c), cfg);
 end
+ylabel('$|I_h|/|I_1|$ [\%]', 'Interpreter','latex');
+title('(a) Corriente AC fase a: $i_s^a$', 'Interpreter','latex');
+legend({'3er armonico','min--max'}, 'Location','southwest');
+local_style_axes();
+
+nexttile; hold on; grid on; box on;
+for i_mode = 1:numel(modes)
+    data = cases{i_op, i_mode};
+    [h, mag] = local_harmonic_spectrum(data.tr.t, data.tr.idcp, ...
+        data.cfg.fs, cfg.spec_fs, cfg.spec_tail_s, "max");
+    local_log_spectrum(h, mag, local_mode_color(i_mode, c), cfg);
+end
+ylabel('$|I_{dcp,h}|/\max |I_{dcp,h}|$ [\%]', 'Interpreter','latex');
+title('(b) Corriente DC positiva pulsante: $i_{dcp}$', 'Interpreter','latex');
+local_style_axes();
+
+nexttile; hold on; grid on; box on;
+for i_mode = 1:numel(modes)
+    data = cases{i_op, i_mode};
+    [h, mag] = local_harmonic_spectrum(data.tr.t, data.tr.iD, ...
+        data.cfg.fs, cfg.spec_fs, cfg.spec_tail_s, "max");
+    local_log_spectrum(h, mag, local_mode_color(i_mode, c), cfg);
+end
+ylabel('$|I_{D,h}|/\max |I_{D,h}|$ [\%]', 'Interpreter','latex');
+xlabel('Orden armonico $h=f/f_s$', 'Interpreter','latex');
+title('(c) Corriente de diodo de la rama boost: $i_D$', 'Interpreter','latex');
+local_style_axes();
+
 for ax = findall(fig, 'Type', 'axes').'
     xlim(ax, [1 cfg.spec_hmax]);
     ylim(ax, [1e-3 2e2]);
+    xticks(ax, [1 10 100]);
+    xticklabels(ax, {'1','10','100'});
 end
+sgtitle("Espectro armonico normalizado - " + ops(i_op).label, ...
+    'FontWeight','bold');
 end
 
-function local_log_spectrum(h, mag, color)
-idx = h >= 1 & h <= max(h) & mag > 0 & isfinite(mag);
-semilogy(h(idx), mag(idx), '.', 'Color', color, 'MarkerSize', 5);
+function local_log_spectrum(h, mag, color, cfg)
+idx = h >= 1 & h <= cfg.spec_hmax & mag > 0 & isfinite(mag);
+semilogy(h(idx), mag(idx), '.-', 'Color', color, 'MarkerSize', 4, ...
+    'LineWidth', 0.65);
 set(gca, 'XScale','log', 'YScale','log');
-xticks([1 10 100]);
-xticklabels({'$10^0$','$10^1$','$10^2$'});
-set(gca, 'TickLabelInterpreter','latex');
 end
 
 function [h_order, mag_pct] = local_harmonic_spectrum(t, x, fs_grid, fs_spec, tail_s, norm_mode)
@@ -598,7 +601,7 @@ else
     ref = max(ref, eps);
 end
 mag_pct = 100*amp/ref;
-valid_plot = h_order >= 1 & h_order <= 180;
+valid_plot = h_order >= 1 & h_order <= 100;
 h_order = h_order(valid_plot);
 mag_pct = mag_pct(valid_plot);
 end
