@@ -36,17 +36,26 @@ L = local_design_observer(A, C, poles_cl, cfg);
 poles_obs = eig(A - L*C);
 
 sim = local_simulate_observer_loop(A, B, C, Kx, Ki, L, op1, op2, cfg);
+sweep = local_observer_pole_sweep(A, B, C, Kx, Ki, poles_cl, op1, op2, cfg);
 summary = local_summary_table(op1, op2, A, B, C, Kx, Ki, Kaug, scale_aug, L, ...
     poles_cl, poles_obs, rank_ctrb, rank_obsv, sim, cfg);
 writetable(summary, fullfile(out_dir, 'state_observer_summary.csv'));
 writetable(summary, fullfile(selected_csv_dir, 'state_observer_summary.csv'));
+writetable(sweep.summary, fullfile(out_dir, 'observer_pole_sweep_nominal_summary.csv'));
+writetable(sweep.summary, fullfile(selected_csv_dir, ...
+    'observer_pole_sweep_nominal_summary.csv'));
 
 fig = local_plot_e8(A, poles_cl, poles_obs, sim, op1, op2, cfg);
 local_save_selected(fig, fig_dir, selected_fig_dir, ...
     'state_observer_e8.png');
 
+fig = local_plot_observer_pole_sweep(A, poles_cl, sweep, cfg);
+local_save_selected(fig, fig_dir, selected_fig_dir, ...
+    'observer_pole_sweep_nominal.png');
+
 fprintf('Extension E8 generada en:\n  %s\n', fig_dir);
 disp(summary);
+disp(sweep.summary);
 
 function cfg = local_default_config()
 cfg.Ls = 15e-3;
@@ -72,6 +81,8 @@ cfg.max_step = 1e-4;
 cfg.rel_tol = 1e-8;
 cfg.abs_tol = 1e-9;
 cfg.xhat0_error = [0.01; -0.01; 0.20; 0.002];
+cfg.observer_alpha_list = [3 5 8 10];
+cfg.observer_alpha_nominal = 5;
 end
 
 function op = local_operating_point_from_qs(Qs, cfg)
@@ -156,18 +167,32 @@ if cfg.m_fis_max <= 0
 end
 end
 
-function L = local_design_observer(A, C, poles_cl, ~)
-real_parts = sort(real(poles_cl));
-slowest = min(-real_parts(real_parts < -1e-6));
-if isempty(slowest) || ~isfinite(slowest)
-    slowest = 20;
+function L = local_design_observer(A, C, poles_cl, cfg)
+[L, ~] = local_design_observer_alpha(A, C, poles_cl, cfg.observer_alpha_nominal);
 end
-obs_speed = max(5*slowest, 80);
-poles_desired = -obs_speed*[1.0, 1.35, 1.8, 2.35];
-L = place(A', C', poles_desired).';
+
+function [L, poles_desired] = local_design_observer_alpha(A, C, poles_cl, alpha)
+lambda_dom = local_dominant_control_pole(poles_cl);
+shape = [1.00, 1.25, 1.60, 2.10];
+poles_desired = alpha*real(lambda_dom)*shape;
+scale_x = diag([10, 10, 650, 1]);
+As = scale_x\A*scale_x;
+Cs = C*scale_x;
+Ls = place(As', Cs', poles_desired).';
+L = scale_x*Ls;
 if any(~isfinite(L), 'all')
     error('El observador genero valores no finitos.');
 end
+end
+
+function lambda_dom = local_dominant_control_pole(poles_cl)
+stable = poles_cl(real(poles_cl) < -1e-8);
+if isempty(stable)
+    lambda_dom = -6;
+    return;
+end
+[~, idx] = max(real(stable));
+lambda_dom = stable(idx);
 end
 
 function sim = local_simulate_observer_loop(A, B, C, Kx, Ki, L, op1, op2, cfg)
@@ -254,6 +279,75 @@ sim.tail_tracking_error = mean(vecnorm(y(tail, :) - yref(tail, :), 2, 2), ...
 sim.tail_observer_error = mean(observer_error_norm(tail), 'omitnan');
 sim.max_mnorm = max(mnorm, [], 'omitnan');
 sim.final_qs_kvar = qs(end)/1e3;
+end
+
+function sweep = local_observer_pole_sweep(A, B, C, Kx, Ki, poles_cl, op1, op2, cfg)
+alphas = cfg.observer_alpha_list(:);
+n = numel(alphas);
+sims = cell(n, 1);
+summary = table();
+for k = 1:n
+    alpha = alphas(k);
+    [L, poles_desired] = local_design_observer_alpha(A, C, poles_cl, alpha);
+    sim = local_simulate_observer_loop(A, B, C, Kx, Ki, L, op1, op2, cfg);
+    sims{k} = sim;
+    poles_obs = eig(A - L*C);
+    ts_ex_s = local_settling_time(sim.t, sim.observer_error_norm, 0.02);
+    overshoot_ex = local_overshoot_ratio(sim.observer_error_norm);
+    eig_condition = local_eig_condition(A - L*C);
+    alpha_observer = max(real(poles_obs));
+    L_inf_norm = norm(L, inf);
+    max_mnorm = sim.max_mnorm;
+    accepted = sim.tail_observer_error < sim.tail_tracking_error && ...
+        max_mnorm <= cfg.m_fis_max + 1e-9 && eig_condition < 1e6;
+    summary = [summary; table(alpha, alpha_observer, L_inf_norm, ...
+        ts_ex_s, overshoot_ex, eig_condition, max_mnorm, ...
+        sim.tail_tracking_error, sim.tail_observer_error, accepted, ...
+        {poles_desired(:).'}, 'VariableNames', {'alpha_o', ...
+        'alpha_observer','L_inf_norm','ts_ex_s','overshoot_ex', ...
+        'eig_condition','max_mnorm_fis','tail_tracking_error', ...
+        'tail_observer_error','accepted','poles_desired'})]; %#ok<AGROW>
+end
+sweep.alphas = alphas;
+sweep.sims = sims;
+sweep.summary = summary;
+end
+
+function ts = local_settling_time(t, y, frac)
+t = t(:);
+y = y(:);
+valid = isfinite(t) & isfinite(y);
+t = t(valid);
+y = y(valid);
+if isempty(t) || isempty(y)
+    ts = NaN;
+    return;
+end
+y0 = max(y(1), eps);
+tol = frac*y0;
+idx = find(y > tol, 1, 'last');
+if isempty(idx)
+    ts = 0;
+elseif idx == numel(t)
+    ts = NaN;
+else
+    ts = t(idx + 1);
+end
+end
+
+function ov = local_overshoot_ratio(y)
+y = y(:);
+y = y(isfinite(y));
+if numel(y) < 2
+    ov = NaN;
+    return;
+end
+ov = max(y)/max(y(1), eps);
+end
+
+function cnd = local_eig_condition(A)
+[V, ~] = eig(A);
+cnd = cond(V);
 end
 
 function summary = local_summary_table(op1, op2, A, B, C, Kx, Ki, Kaug, scale_aug, L, ...
@@ -345,6 +439,104 @@ sgtitle(sprintf(['Extension E8 - Control de estados y observador local ' ...
     '(%s -> %s)'], op1.label, op2.label), 'FontWeight','bold');
 end
 
+function fig = local_plot_observer_pole_sweep(A, poles_cl, sweep, cfg)
+c = local_palette();
+fig = figure('Name','Barrido de rapidez del observador nominal', 'Color','w', ...
+    'Position',[60 50 1320 980]);
+tiledlayout(3, 2, 'Padding','compact', 'TileSpacing','compact');
+
+nexttile; hold on; grid on; box on;
+plot(real(eig(A)), imag(eig(A)), 's', 'Color', c.neutral, ...
+    'MarkerFaceColor', c.neutral, 'MarkerSize', 5, 'DisplayName','planta');
+plot(real(poles_cl), imag(poles_cl), 'o', 'Color', c.mod, ...
+    'MarkerFaceColor', c.mod, 'MarkerSize', 5, 'DisplayName','estado+I');
+for k = 1:numel(sweep.alphas)
+    sim = sweep.sims{k}; %#ok<NASGU>
+    alpha = sweep.alphas(k);
+    poles_obs = sweep.summary.poles_desired{k};
+    plot(real(poles_obs), imag(poles_obs), 'x', 'LineWidth', 1.3, ...
+        'MarkerSize', 7, 'DisplayName', sprintf('$\\alpha=%g$', alpha));
+end
+xline(0, '--', 'Color', c.ref, 'HandleVisibility','off');
+yline(0, ':', 'Color', c.neutral, 'HandleVisibility','off');
+xlabel('Re\{\lambda\}');
+ylabel('Im\{\lambda\} [rad/s]');
+title('Polos de $A-LC$', 'Interpreter','latex');
+legend('Interpreter','latex', 'Location','best');
+local_style_axes();
+
+nexttile; hold on; grid on; box on;
+for k = 1:numel(sweep.alphas)
+    sim = sweep.sims{k};
+    semilogy(sim.t*1e3, sim.observer_error_norm, 'LineWidth', 1.25, ...
+        'DisplayName', sprintf('$\\alpha=%g$', sweep.alphas(k)));
+end
+xline(cfg.t_step*1e3, ':', 'Color', c.ref, 'HandleVisibility','off');
+xlabel('t [ms]');
+ylabel('$\|e_x(t)\|_2$', 'Interpreter','latex');
+title('Error de estimacion');
+legend('Interpreter','latex', 'Location','best');
+local_style_axes();
+
+nexttile; hold on; grid on; box on;
+[~, idx_nom] = min(abs(sweep.alphas - cfg.observer_alpha_nominal));
+sim = sweep.sims{idx_nom};
+tms = sim.t*1e3;
+plot(tms, sim.y_abs(:, 1), 'Color', c.curr, 'LineWidth', 1.2);
+plot(tms, sim.yhat(:, 1) + sim.y_abs(1, 1), '--', 'Color', c.curr, 'LineWidth', 1.0);
+plot(tms, sim.y_abs(:, 2), 'Color', c.mod, 'LineWidth', 1.2);
+plot(tms, sim.yhat(:, 2) + sim.y_abs(1, 2), '--', 'Color', c.mod, 'LineWidth', 1.0);
+plot(tms, sim.y_abs(:, 3), 'Color', c.pv, 'LineWidth', 1.2);
+plot(tms, sim.yhat(:, 3) + sim.y_abs(1, 3), '--', 'Color', c.pv, 'LineWidth', 1.0);
+xlabel('t [ms]');
+ylabel('salidas');
+title('Estimadas vs reales, $\alpha=5$', 'Interpreter','latex');
+legend({'$i_s^d$','$\hat{i}_s^d$','$i_s^q$','$\hat{i}_s^q$', ...
+    '$i_{PV}$','$\hat{i}_{PV}$'}, 'Interpreter','latex', 'Location','best', ...
+    'NumColumns', 2);
+local_style_axes();
+
+nexttile; hold on; grid on; box on;
+for k = 1:numel(sweep.alphas)
+    sim = sweep.sims{k};
+    plot(sim.t*1e3, sim.mnorm, 'LineWidth', 1.2, ...
+        'DisplayName', sprintf('$\\alpha=%g$', sweep.alphas(k)));
+end
+yline(cfg.m_fis_max, ':', 'Color', c.ref, 'LineWidth', 1.2, ...
+    'DisplayName','limite');
+xlabel('t [ms]');
+ylabel('$\|m\|_{fis}$', 'Interpreter','latex');
+title('Modulacion durante el salto');
+legend('Interpreter','latex', 'Location','best');
+local_style_axes();
+
+nexttile([1 2]); axis off;
+rows = min(height(sweep.summary), 4);
+txt = "Tabla de seleccion:  ";
+txt = txt + "$\alpha$ \quad $t_s(e_x)$ [ms] \quad sobrepaso \quad $\kappa(V_o)$ \quad $\max\|m\|_{fis}$";
+text(0.02, 0.86, txt, 'Interpreter','latex', 'FontName','Times New Roman', ...
+    'FontSize', 11);
+y0 = 0.64;
+for k = 1:rows
+    row = sweep.summary(k, :);
+    ts_ms = 1e3*row.ts_ex_s;
+    if row.accepted
+        status = 'aceptado';
+    else
+        status = 'borde';
+    end
+    line = sprintf(['$%g\\quad %.2f\\quad %.2f\\quad %.2g\\quad %.3f' ...
+        '\\quad \\mathrm{%s}$'], row.alpha_o, ts_ms, row.overshoot_ex, ...
+        row.eig_condition, row.max_mnorm_fis, status);
+    text(0.06, y0 - 0.16*(k-1), line, 'Interpreter','latex', ...
+        'FontName','Times New Roman', 'FontSize', 10);
+end
+text(0.02, 0.08, ['Criterio: escoger el observador mas rapido que no castigue ' ...
+    'modulacion ni condicionamiento.'], 'Interpreter','none', ...
+    'FontName','Times New Roman', 'FontSize', 10);
+sgtitle('Seleccion de polos del observador nominal', 'FontWeight','bold');
+end
+
 function Co = local_ctrb(A, B)
 n = size(A, 1);
 Co = B;
@@ -406,6 +598,7 @@ end
 function c = local_palette()
 c.mod = [0.00 0.45 0.95];
 c.curr = [0.93 0.12 0.12];
+c.pv = [0.20 0.55 0.15];
 c.ref = [0.10 0.10 0.10];
 c.neutral = [0.40 0.40 0.40];
 end
