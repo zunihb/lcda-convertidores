@@ -5,7 +5,8 @@
 %   1) Calcula equilibrios promedio balanceados.
 %   2) Linealiza el modelo promedio base en cada equilibrio.
 %   3) Barre q_s, v_dc y R_dc para revisar polos y abscisa espectral.
-%   4) Exporta una figura compacta para el manual LCDA.
+%   4) Genera una migracion de polos sobre el rango factible de q_s.
+%   5) Exporta figuras compactas para el manual LCDA.
 
 clear; close all; clc;
 
@@ -35,6 +36,7 @@ writetable(nominal_summary, fullfile(selected_csv_dir, ...
 qs_scan = local_scan_qs(cfg);
 vdc_scan = local_scan_vdc(cfg);
 rdc_scan = local_scan_rdc(cfg);
+pole_migration = local_pole_migration_qs(cfg);
 
 writetable(qs_scan, fullfile(out_dir, 'linearization_qs_scan.csv'));
 writetable(vdc_scan, fullfile(out_dir, 'linearization_vdc_scan.csv'));
@@ -45,11 +47,19 @@ writetable(vdc_scan, fullfile(selected_csv_dir, ...
     'linearization_vdc_scan.csv'));
 writetable(rdc_scan, fullfile(selected_csv_dir, ...
     'linearization_rdc_scan.csv'));
+writetable(pole_migration, fullfile(out_dir, ...
+    'linearization_pole_migration_qs.csv'));
+writetable(pole_migration, fullfile(selected_csv_dir, ...
+    'linearization_pole_migration_qs.csv'));
 
 fig = local_plot_e5(nominal_ops, nominal_summary, qs_scan, vdc_scan, ...
     rdc_scan, cfg);
 local_save_selected(fig, fig_dir, selected_fig_dir, ...
     'linearization_stability_e5.png');
+
+fig_migration = local_plot_pole_migration(pole_migration, cfg);
+local_save_selected(fig_migration, fig_dir, selected_fig_dir, ...
+    'linearization_pole_migration_qs.png');
 
 fprintf('Extension E5 generada en:\n  %s\n', fig_dir);
 disp(nominal_summary);
@@ -73,10 +83,11 @@ cfg.Vpv_max = 360;
 cfg.Ipv_max = 8;
 cfg.k_pv = 50;
 cfg.m_fis_max = 2/sqrt(3);
-cfg.qs_grid = linspace(-5e3, 5e3, 201).';
+cfg.qs_grid = (-12e3:0.25e3:12e3).';
 cfg.vdc_grid = linspace(600, 720, 181).';
 cfg.rdc_grid = linspace(1200, 4000, 181).';
 cfg.qs_cases = [5e3, -5e3];
+cfg.qs_marker_kvar = [-5 -2 2 5];
 end
 
 function op = local_operating_point_from_refs(Ps, Qs, Vdc, cfg)
@@ -205,6 +216,38 @@ scan = table(qs_kvar, feasible, alpha_plant, dominant_freq_hz, ...
     mnorm_fis);
 end
 
+function migration = local_pole_migration_qs(cfg)
+qs_kvar_col = [];
+pole_index_col = [];
+pole_real_col = [];
+pole_imag_col = [];
+alpha_plant_col = [];
+mnorm_fis_col = [];
+
+for k = 1:numel(cfg.qs_grid)
+    op = local_operating_point_from_refs(cfg.Ps_ref, cfg.qs_grid(k), ...
+        cfg.Vdc_ref, cfg);
+    if ~op.feasible
+        continue;
+    end
+    A = local_linearize_plant(op, cfg);
+    poles = eig(A);
+    n_poles = numel(poles);
+    alpha_k = max(real(poles));
+    qs_kvar_col = [qs_kvar_col; repmat(op.Qs/1e3, n_poles, 1)]; %#ok<AGROW>
+    pole_index_col = [pole_index_col; (1:n_poles).']; %#ok<AGROW>
+    pole_real_col = [pole_real_col; real(poles)]; %#ok<AGROW>
+    pole_imag_col = [pole_imag_col; imag(poles)]; %#ok<AGROW>
+    alpha_plant_col = [alpha_plant_col; repmat(alpha_k, n_poles, 1)]; %#ok<AGROW>
+    mnorm_fis_col = [mnorm_fis_col; repmat(op.mnorm, n_poles, 1)]; %#ok<AGROW>
+end
+
+migration = table(qs_kvar_col, pole_index_col, pole_real_col, ...
+    pole_imag_col, alpha_plant_col, mnorm_fis_col, 'VariableNames', ...
+    {'qs_kvar','pole_index','pole_real','pole_imag','alpha_plant', ...
+    'mnorm_fis'});
+end
+
 function scan = local_scan_vdc(cfg)
 rows = cell(numel(cfg.qs_cases)*numel(cfg.vdc_grid), 1);
 row = 0;
@@ -312,6 +355,44 @@ local_style_axes();
 
 sgtitle('Extension E5 - Linealizacion parametrica y estabilidad local', ...
     'FontWeight','bold');
+end
+
+function fig = local_plot_pole_migration(migration, cfg)
+c = local_palette();
+fig = figure('Name','Migracion de polos nominal sobre q_s', 'Color','w', ...
+    'Position',[90 90 1080 760]);
+hold on; grid on; box on;
+
+scatter(migration.pole_real, migration.pole_imag, 26, ...
+    migration.qs_kvar, 'filled', 'MarkerFaceAlpha', 0.72, ...
+    'MarkerEdgeColor', 'none', 'HandleVisibility', 'off');
+colormap(turbo);
+cb = colorbar;
+cb.Label.String = 'q_s [kVAr]';
+xline(0, '--', 'Color', c.ref, 'LineWidth', 1.2, ...
+    'DisplayName','Re\{\lambda\}=0');
+yline(0, ':', 'Color', c.aux, 'HandleVisibility','off');
+
+markers = {'o','s','^','d'};
+for k = 1:numel(cfg.qs_marker_kvar)
+    qs = cfg.qs_marker_kvar(k);
+    op = local_operating_point_from_refs(cfg.Ps_ref, qs*1e3, ...
+        cfg.Vdc_ref, cfg);
+    if ~op.feasible
+        continue;
+    end
+    A = local_linearize_plant(op, cfg);
+    poles = eig(A);
+    plot(real(poles), imag(poles), markers{k}, 'Color', c.ref, ...
+        'MarkerFaceColor', 'w', 'MarkerSize', 8, 'LineWidth', 1.4, ...
+        'DisplayName', sprintf('q_s = %+g kVAr', qs));
+end
+
+xlabel('Re\{\lambda\} [1/s]');
+ylabel('Im\{\lambda\} [rad/s]');
+title('Migracion de polos del equilibrio nominal');
+legend('Location','southoutside', 'NumColumns', 3);
+local_style_axes();
 end
 
 function local_plot_grouped_scan(scan, xvar, c)

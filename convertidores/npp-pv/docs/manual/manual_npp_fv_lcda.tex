@@ -1509,10 +1509,30 @@ analyze_npp_pv_linearization_stability
   \label{fig:e5-linearization-stability}
 \end{figure}
 
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{linearization_pole_migration_qs.png}
+  \caption{Migración de polos del modelo promedio nominal sobre el rango
+  factible de potencia reactiva. El barrido no certifica estabilidad global;
+  solo muestra estabilidad local de cada equilibrio linealizado.}
+  \label{fig:e5-pole-migration}
+\end{figure}
+
 En la corrida seleccionada, los puntos
 \(q_s=\pm 5\,\mathrm{kVAr}\) y \(q_s=\pm 2\,\mathrm{kVAr}\) son Hurwitz. La
 abscisa espectral queda negativa en el barrido nominal de \(q_s\), con peor
-caso cercano a \(-1.03\,\mathrm{s}^{-1}\).
+caso cercano a \(-0.79\,\mathrm{s}^{-1}\) al extender el corte factible.
+
+La Figura~\ref{fig:e5-pole-migration} abre el barrido completo de
+\(\naranja{q_s}\) sobre el corte factible con \(p_s=0\) y paso
+\(0.25\,\mathrm{kVAr}\). El color indica el punto reactivo usado para calcular
+\(\cyan{\mat{A}}(\naranja{q_s})\), mientras que los marcadores resaltan
+\(q_s=\{-5,-2,2,5\}\,\mathrm{kVAr}\), que son los puntos usados después para
+MIMO, desacoplador y observador. La lectura que importa no es la forma del
+dibujo por sí sola, sino que cada equilibrio linealizado permanece en el
+semiplano izquierdo dentro de la región aceptada. Esa evidencia permite seguir
+con control local; no reemplaza la prueba conmutada ni valida trayectorias
+entre equilibrios.
 
 
 \section{Conclusión}
@@ -1710,6 +1730,35 @@ analyze_npp_pv_decoupler_switched
   \(\naranja{\mat{K}_d}\).}
   \label{fig:e7-decoupler-integral}
 \end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{decoupler_augmented_lgr_kd.png}
+  \caption{LGR del sistema aumentado con \(\naranja{\mat{K}_d}\). Para
+  \(q_s\in\{-5,-2,2,5\}\,\mathrm{kVAr}\), se grafican los polos de
+  \(\cyan{\mat{A}_{aug}}(\naranja{q_s},\naranja{k_c})\) al variar
+  \(\naranja{k_c}\) desde \(0\) hasta \(\naranja{k_{cr}}\). Se marcan
+  \(0.2\naranja{k_{cr}}\), \(0.5\naranja{k_{cr}}\) y
+  \(0.8\naranja{k_{cr}}\) para mostrar cómo se escoge la ganancia integral
+  antes de validar el promedio y el conmutado.}
+  \label{fig:e7-decoupler-lgr}
+\end{figure}
+
+\paragraph{Lectura del LGR aumentado.}
+La Figura~\ref{fig:e7-decoupler-lgr} muestra que el parámetro
+\(\naranja{k_c}\) no se eligió por tanteo. En
+\(\naranja{k_c}=0\), el aumentado conserva los tres polos integradores en el
+origen; al aumentar \(\naranja{k_c}\), esos polos migran hacia el semiplano
+izquierdo junto con los modos eléctricos de la planta. El valor
+\(\naranja{k_{cr}}\) marca la frontera local donde la abscisa espectral vuelve
+a tocar el eje imaginario, por lo que el diseño debe quedar antes de esa
+frontera y dentro de \(\morado{\Omega_{ctrl}}\). Las marcas
+\(0.2\), \(0.5\) y \(0.8\,\naranja{k_{cr}}\) muestran el compromiso: valores
+bajos son lentos, valores muy altos se acercan al borde de estabilidad y pueden
+castigar la modulación. Por eso la simulación temporal usa
+\(\naranja{k_c}=3\naranja{k_{cr}}/4\): es suficientemente rápida para cerrar
+el error de cola, pero todavía deja margen antes de la pérdida local de
+estabilidad.
 
 \paragraph{Conclusión del caso base.}
 El desacoplador estático queda aceptado como primer cierre nominal de la ruta
