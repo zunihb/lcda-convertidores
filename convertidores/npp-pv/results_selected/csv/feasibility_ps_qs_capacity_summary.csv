@@ -1,0 +1,2 @@
+vdc_v,ps_min_kw,ps_max_kw,qs_min_kvar_at_ps0,qs_max_kvar_at_ps0,feasible_fraction,m_fis_max,ipv_mpp_a,p_mpp_kw
+650,-2.5,2.5,-12,6.3,0.297742039459175,1.15470053837925,6.74041292674538,1.80351287641942

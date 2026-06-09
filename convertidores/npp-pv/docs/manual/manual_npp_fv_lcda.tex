@@ -508,6 +508,8 @@ se resuelven las corrientes de red, las moduladoras promedio y la corriente de
 panel requerida. Un punto se considera factible si respeta el dominio del panel
 FV, el rango del convertidor DC--DC y el límite de modulación del inversor NPP.
 
+\section{Cálculo del equilibrio factible}
+
 El punto de equilibrio queda definido por
 
 \begin{equation}
@@ -600,6 +602,79 @@ Para inyección de tercer armónico,
 \begin{equation}
   \azul{m_{\mathrm{fis},\max}}=\frac{2}{\sqrt{3}}.
 \end{equation}
+
+\section{Mapa máximo de operación \texorpdfstring{\((p_s-q_s)\)}{(ps-qs)}}
+
+Los puntos \(\pm 5\ \mathrm{kVAr}\) y \(\pm 2\ \mathrm{kVAr}\) no definen por sí
+solos la capacidad del convertidor. Para cada par \((\naranja{p_s},\naranja{q_s})\),
+primero se calculan las corrientes de red mediante
+
+\begin{equation}
+  \begin{bmatrix}
+    \rojo{i_s^d}\\
+    \rojo{i_s^q}
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    \verde{v_s^d} & \verde{v_s^q}\\
+    \verde{v_s^q} & -\verde{v_s^d}
+  \end{bmatrix}^{-1}
+  \begin{bmatrix}
+    \naranja{p_s}\\
+    \naranja{q_s}
+  \end{bmatrix}.
+\end{equation}
+
+Luego se obtiene el voltaje requerido por el convertidor,
+
+\begin{equation}
+  \verde{v_r^d}
+  =
+  \verde{v_s^d}+\cyan{R_s}\rojo{i_s^d}
+  -\morado{\omega_s}\cyan{L_s}\rojo{i_s^q},
+  \qquad
+  \verde{v_r^q}
+  =
+  \verde{v_s^q}+\cyan{R_s}\rojo{i_s^q}
+  +\morado{\omega_s}\cyan{L_s}\rojo{i_s^d},
+\end{equation}
+
+y la norma física de modulación,
+
+\begin{equation}
+  \azul{|m|_{\mathrm{fis}}}
+  =
+  \sqrt{\frac{2}{3}}\,
+  \frac{2}{\verde{v_{dc}}}
+  \sqrt{(\verde{v_r^d})^2+(\verde{v_r^q})^2}.
+\end{equation}
+
+El par \((\naranja{p_s},\naranja{q_s})\) se acepta solo si cumple
+simultáneamente el límite de modulación, el dominio del panel FV, el rango del
+boost y la potencia disponible del panel. En este mapa, el barrido se realiza
+con \(\verde{v_{dc}}=650\ \mathrm{V}\), la rama FV de baja corriente y la
+inyección de tercer armónico. Por eso los puntos usados en control deben leerse
+como puntos de diseño dentro de una región admisible mayor, no como frontera
+absoluta del convertidor.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{feasibility_ps_qs_capacity_map.png}
+  \caption{Mapa de factibilidad del convertidor NPP FV nominal para \(v_{dc}=650\ \mathrm{V}\). La región aceptada corresponde a puntos que cumplen simultáneamente modulación, panel FV, boost y potencia disponible. Los puntos \(\pm5\ \mathrm{kVAr}\) y \(\pm2\ \mathrm{kVAr}\) se usan como puntos de diseño, no como límites absolutos de operación.}
+  \label{fig:ps-qs-capacity-map}
+\end{figure}
+
+La lectura cuantitativa del mapa confirma por qué el punto
+\(+5\ \mathrm{kVAr}\) es exigente: queda bajo el límite con tercer armónico,
+pero cerca de \(\azul{2/\sqrt{3}}\). En \(p_s=0\) y
+\(\verde{v_{dc}}=650\ \mathrm{V}\), el barrido MATLAB acepta
+aproximadamente desde \(-12.0\ \mathrm{kVAr}\) hasta
+\(+6.3\ \mathrm{kVAr}\) dentro de la malla seleccionada. Los contornos
+\(\azul{m_b=0}\) y \(\azul{m_b=1}\) se auditan como restricciones del boost;
+para la rama FV de baja corriente usada en el manual no cruzan el dominio
+graficado, porque \(m_b\) queda alrededor de \(0.45\)--\(0.59\).
+
+\section{Mapa complementario \texorpdfstring{\((q_s-v_{dc})\)}{(qs-vdc)}}
 
 Esta extensión debe producir mapas de factibilidad contra \(\naranja{q_s}\),
 \(\verde{v_{dc}}\), \(\cyan{R_s}\), \(\cyan{R_{dc}}\), \(\verde{V_s}\) e

@@ -9,8 +9,13 @@ clear; close all; clc;
 root_dir = fileparts(mfilename('fullpath'));
 out_dir = fullfile(root_dir, 'outputs', 'feasibility_region');
 fig_dir = fullfile(out_dir, 'figures');
+repo_dir = fullfile(root_dir, '..', '..', '..');
+selected_fig_dir = fullfile(repo_dir, 'results_selected', 'figures');
+selected_csv_dir = fullfile(repo_dir, 'results_selected', 'csv');
 local_mkdir(out_dir);
 local_mkdir(fig_dir);
+local_mkdir(selected_fig_dir);
+local_mkdir(selected_csv_dir);
 
 cfg = local_default_config();
 qs_grid = linspace(-8e3, 8e3, 321);
@@ -47,10 +52,20 @@ writetable(points, fullfile(out_dir, 'feasibility_nominal_points.csv'));
 
 fig = local_plot_feasibility(QS, VDC, feasible, mnorm, ipv, mb, points, cfg);
 local_export(fig, fullfile(fig_dir, 'feasibility_qs_vdc_map.png'));
+local_export(fig, fullfile(selected_fig_dir, 'feasibility_qs_vdc_map.png'));
+
+[PQ, QQ, pq] = local_scan_ps_qs_capacity(cfg);
+pq_summary = local_pq_summary(PQ, QQ, pq, cfg);
+writetable(pq_summary, fullfile(out_dir, 'feasibility_ps_qs_capacity_summary.csv'));
+writetable(pq_summary, fullfile(selected_csv_dir, 'feasibility_ps_qs_capacity_summary.csv'));
+fig_pq = local_plot_ps_qs_capacity(PQ, QQ, pq, cfg);
+local_export(fig_pq, fullfile(fig_dir, 'feasibility_ps_qs_capacity_map.png'));
+local_export(fig_pq, fullfile(selected_fig_dir, 'feasibility_ps_qs_capacity_map.png'));
 
 fprintf('Mapa de factibilidad E1 generado en:\n  %s\n', fig_dir);
 disp(summary);
 disp(points);
+disp(pq_summary);
 
 function cfg = local_default_config()
 cfg.Rs = 0.5;
@@ -210,6 +225,105 @@ xlabel('q_s [kVAr]'); ylabel('v_{dc} [V]');
 local_style_axes();
 
 sgtitle('Extension E1 - Region de factibilidad NPP FV', 'FontWeight','bold');
+end
+
+function [PS, QS, data] = local_scan_ps_qs_capacity(cfg)
+ps_grid = linspace(-2.5e3, 2.5e3, 401);
+qs_grid = linspace(-12e3, 10e3, 441);
+[PS, QS] = meshgrid(ps_grid, qs_grid);
+data.feasible = false(size(PS));
+data.mnorm = nan(size(PS));
+data.ppv_req = nan(size(PS));
+data.mb = nan(size(PS));
+data.ipv = nan(size(PS));
+data.failure_code = strings(size(PS));
+for k = 1:numel(PS)
+    op = local_equilibrium_from_refs(PS(k), QS(k), 650, cfg);
+    data.feasible(k) = op.feasible;
+    data.mnorm(k) = op.mnorm;
+    data.ppv_req(k) = op.Ppv_req;
+    data.mb(k) = op.Mb;
+    data.ipv(k) = op.Ipv;
+    data.failure_code(k) = op.failure_code;
+end
+end
+
+function summary = local_pq_summary(PS, QS, data, cfg)
+q_at_p0 = QS(:, abs(PS(1,:)) == min(abs(PS(1,:))));
+feas_at_p0 = data.feasible(:, abs(PS(1,:)) == min(abs(PS(1,:))));
+if any(feas_at_p0)
+    q_valid = q_at_p0(feas_at_p0);
+    qs_min = min(q_valid)/1e3;
+    qs_max = max(q_valid)/1e3;
+else
+    qs_min = nan;
+    qs_max = nan;
+end
+[ipv_mpp, p_mpp] = local_pv_mpp(cfg);
+summary = table;
+summary.vdc_v = 650;
+summary.ps_min_kw = min(PS(:))/1e3;
+summary.ps_max_kw = max(PS(:))/1e3;
+summary.qs_min_kvar_at_ps0 = qs_min;
+summary.qs_max_kvar_at_ps0 = qs_max;
+summary.feasible_fraction = nnz(data.feasible)/numel(data.feasible);
+summary.m_fis_max = cfg.m_fis_max;
+summary.ipv_mpp_a = ipv_mpp;
+summary.p_mpp_kw = p_mpp/1e3;
+end
+
+function fig = local_plot_ps_qs_capacity(PS, QS, data, cfg)
+[~, p_mpp] = local_pv_mpp(cfg);
+fig = figure('Name','Mapa p-q NPP FV nominal', 'Color','w', ...
+    'Position',[100 100 1050 760]);
+ax = axes(fig); hold(ax, 'on'); box(ax, 'on');
+valid_rgb = [0.63 0.88 0.66];
+invalid_rgb = [0.92 0.92 0.92];
+contourf(ax, PS/1e3, QS/1e3, double(data.feasible), ...
+    [-0.5 0.5 1.5], 'LineStyle','none');
+colormap(ax, [invalid_rgb; valid_rgb]);
+clim(ax, [-0.5 1.5]);
+contour(ax, PS/1e3, QS/1e3, data.mnorm, [1 1], ...
+    'Color',[0.10 0.35 0.85], 'LineWidth',1.25, 'LineStyle','--');
+contour(ax, PS/1e3, QS/1e3, data.mnorm, [cfg.m_fis_max cfg.m_fis_max], ...
+    'Color',[0 0 0], 'LineWidth',1.6);
+contour(ax, PS/1e3, QS/1e3, data.ppv_req, [p_mpp p_mpp], ...
+    'Color',[0.88 0.45 0.05], 'LineWidth',1.5);
+if min(data.mb(:), [], 'omitnan') <= 0 && max(data.mb(:), [], 'omitnan') >= 0
+    contour(ax, PS/1e3, QS/1e3, data.mb, [0 0], ...
+        'Color',[0.20 0.55 0.20], 'LineWidth',1.2, 'LineStyle',':');
+end
+if min(data.mb(:), [], 'omitnan') <= 1 && max(data.mb(:), [], 'omitnan') >= 1
+    contour(ax, PS/1e3, QS/1e3, data.mb, [1 1], ...
+        'Color',[0.45 0.20 0.55], 'LineWidth',1.2, 'LineStyle',':');
+end
+pts = [0 5; 0 2; 0 -2; 0 -5];
+h_pts = scatter(ax, pts(:,1), pts(:,2), 52, 'w', 'filled', ...
+    'MarkerEdgeColor','k', 'LineWidth',1.0);
+text(ax, pts(:,1)+0.06, pts(:,2), {'(0,5)','(0,2)','(0,-2)','(0,-5)'}, ...
+    'FontName','Times New Roman', 'FontSize',9, 'Color','k');
+xlabel(ax, 'p_s [kW]');
+ylabel(ax, 'q_s [kVAr]');
+title(ax, 'Mapa máximo de operación nominal a v_{dc}=650 V');
+grid(ax, 'on');
+set(ax, 'FontName','Times New Roman', 'FontSize',11, 'LineWidth',0.9);
+h_valid = patch(ax, nan, nan, valid_rgb, 'EdgeColor','none');
+h_invalid = patch(ax, nan, nan, invalid_rgb, 'EdgeColor','none');
+h_m1 = plot(ax, nan, nan, '--', 'Color',[0.10 0.35 0.85], 'LineWidth',1.25);
+h_mmax = plot(ax, nan, nan, '-', 'Color',[0 0 0], 'LineWidth',1.6);
+h_pmpp = plot(ax, nan, nan, '-', 'Color',[0.88 0.45 0.05], 'LineWidth',1.5);
+h_mb0 = plot(ax, nan, nan, ':', 'Color',[0.20 0.55 0.20], 'LineWidth',1.2);
+h_mb1 = plot(ax, nan, nan, ':', 'Color',[0.45 0.20 0.55], 'LineWidth',1.2);
+legend(ax, [h_valid h_invalid h_m1 h_mmax h_pmpp h_mb0 h_mb1 h_pts], ...
+    {'región aceptada', 'no válida', '||m||_{fis}=1', ...
+    '||m||_{fis}=2/sqrt(3)', 'P_{PV}=P_{MPP}', ...
+    'm_b=0', 'm_b=1', 'puntos de diseño'}, ...
+    'Location','southoutside', 'NumColumns',2);
+end
+
+function [ipv_mpp, p_mpp] = local_pv_mpp(cfg)
+ipv_mpp = fminbnd(@(i) -local_pv_power(i, cfg), 0, 0.999999*cfg.Ipv_max);
+p_mpp = local_pv_power(ipv_mpp, cfg);
 end
 
 function local_plot_points(points)
