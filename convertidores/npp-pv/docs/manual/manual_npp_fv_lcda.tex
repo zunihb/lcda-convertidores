@@ -2020,11 +2020,73 @@ analyze_npp_pv_state_observer
 La matriz de controlabilidad aumentada debe evaluarse con escalamiento físico:
 sin escalar queda numéricamente mal condicionada por mezclar amperes, volts y
 estados integrales; con escalamiento, el rango coincide con el orden aumentado.
-La corrida seleccionada mantiene la norma de modulación bajo el límite de tercer
-armónico y muestra convergencia rápida del observador. Esta prueba es local
-alrededor del punto de \(5\,\mathrm{kVAr}\), por lo que no sustituye las
+La corrida seleccionada deja la norma de modulación en el borde del límite de
+tercer armónico y muestra convergencia rápida del observador. Esta prueba es
+local alrededor del punto de \(5\,\mathrm{kVAr}\), por lo que no sustituye las
 validaciones promedio y conmutadas de los capítulos de factibilidad,
 enlace DC, modulación y LCL.
+
+\section{Selección de polos del observador}
+
+El observador no debe diseñarse con polos arbitrarios. Primero se define la
+dinámica dominante del lazo de control,
+
+\begin{equation}
+  \azul{\lambda_c}=\lambda(\cyan{\mat{A}_{cl}}),
+\end{equation}
+
+donde \(\cyan{\mat{A}_{cl}}\) corresponde al sistema aumentado con
+integradores. Luego se propone una familia de observadores
+
+\begin{equation}
+  \morado{\lambda_o}(\naranja{\alpha})
+  =
+  \naranja{\alpha}\,\azul{\lambda_{c,\mathrm{dom}}},
+  \qquad
+  \naranja{\alpha}\in\{3,5,8,10\},
+\end{equation}
+
+o una distribución Butterworth equivalente con frecuencia
+\(\omega_o=\naranja{\alpha}\omega_c\). El valor final de
+\(\naranja{\alpha}\) se acepta solo si el error de estimación converge más
+rápido que la salida regulada, no amplifica el rizado de conmutación, mantiene
+realizable la modulación y conserva buen condicionamiento numérico. Por defecto
+se prueba \(\naranja{\alpha}=5\); si la respuesta estimada es lenta, se sube a
+\(\naranja{\alpha}=8\); si aparece ruido, sobreoscilación o sensibilidad
+numérica, se baja a \(\naranja{\alpha}=3\).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{observer_pole_sweep_nominal.png}
+  \caption{Barrido de rapidez del observador nominal. Se comparan los polos de
+  \(\cyan{\mat{A}}-\morado{\mat{L}}\cyan{\mat{C}}\) para
+  \(\naranja{\alpha}\in\{3,5,8,10\}\), el error
+  \(\|\morado{\vect{e}_x}(t)\|_2\), las salidas estimadas y reales para
+  \(\naranja{\alpha}=5\), la norma de modulación durante el salto y una tabla
+  de tiempo de asentamiento, sobrepaso, condicionamiento y esfuerzo de
+  modulación.}
+  \label{fig:e8-observer-pole-sweep}
+\end{figure}
+
+La Figura~\ref{fig:e8-observer-pole-sweep} separa dos efectos que no deben
+mezclarse. Al aumentar \(\naranja{\alpha}\), el error de estimación cae más
+rápido: el asentamiento baja desde \(330.3\,\mathrm{ms}\) con
+\(\naranja{\alpha}=3\) hasta \(96.9\,\mathrm{ms}\) con
+\(\naranja{\alpha}=10\). Sin embargo, la norma de modulación se mantiene cerca
+del mismo borde, entre \(1.157\) y \(1.158\), porque el esfuerzo principal lo
+impone el control de estados con integrador y no la rapidez del observador. Por
+eso el barrido no certifica automáticamente el control de estados como cierre
+final; solo permite escoger \(\morado{\mat{L}}\) de manera razonada dentro de
+la prueba local.
+
+Con estos números se conserva \(\naranja{\alpha}=5\) como diseño nominal. Es
+suficientemente más rápido que la salida regulada, reduce el error de
+observación hasta el orden de \(10^{-10}\) en cola y evita duplicar la norma de
+\(\morado{\mat{L}}\) respecto de diseños más agresivos como
+\(\naranja{\alpha}=8\) o \(\naranja{\alpha}=10\). La selección no se hace por
+estética de polos. Se selecciona el observador más rápido que no castiga la
+modulación ni el condicionamiento. El observador se escoge por compromiso entre
+rapidez, ruido, discretización futura y validez física.
 
 \section{Conclusión}
 
@@ -2034,7 +2096,10 @@ En el modelo reducido se puede estudiar ubicación de polos, integradores y
 reconstrucción de estados. La aceptación sigue siendo local: la siguiente etapa
 nominal debe comparar estados medidos, estados estimados, error de observación,
 modulación y respuesta conmutada antes de promover esta estrategia como cierre
-principal.
+principal. El barrido de polos deja además una regla concreta para futuras
+implementaciones discretas: comenzar con \(\naranja{\alpha}=5\), subir solo si
+la estimación queda lenta, y bajar si el ruido, el retardo o el
+condicionamiento vuelven frágil la reconstrucción.
 
 \chapter{Análisis no lineal del convertidor nominal}
 
