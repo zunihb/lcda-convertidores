@@ -6628,6 +6628,93 @@ convención de error \emph{referencia menos estimado}. El SRF--PLL solo se
 acepta dentro de \(\Omega_{op}\), con señales balanceadas y sin declarar todavía
 desempeño ante eventos, desbalance o CIGRE.
 
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{@{}p{0.115\textwidth}p{0.095\textwidth}p{0.105\textwidth}p{0.105\textwidth}p{0.12\textwidth}p{0.105\textwidth}p{0.17\textwidth}p{0.10\textwidth}@{}}
+\toprule
+Bloque & Modelo & Puntos & Barrido & Figura & CSV & Criterio de aceptación & Estado \\
+\midrule
+Nominal promedio &
+Promedio &
+\(\pm5,\pm2\,\mathrm{kVAr}\) &
+\(\naranja{q_s}\) cada \(0.25\,\mathrm{kVAr}\) &
+Fig.~3.1 y Fig.~\ref{fig:qs-cut-ps0} &
+CSV operación &
+\(\morado{\Omega_{op}}\) &
+Aceptado \\
+Nominal conmutado &
+Conmutado &
+\(\pm5\,\mathrm{kVAr}\) &
+Sin barrido &
+Fig.~6.9 &
+CSV PWM &
+Estacionariedad &
+Aceptado \\
+Nominal desacoplado conmutado &
+Conmutado + \(\naranja{\mat{K}_d}\) &
+\(5\to2\), \(-5\to-2\,\mathrm{kVAr}\) &
+No &
+Fig.~\ref{fig:e7-decoupler-switched-nominal} &
+CSV control &
+\(\max\|\azul{\vect{m}}\|_{fis}\), error cola &
+Pendiente \\
+Nominal observador &
+Promedio + observador &
+\(\pm5,\pm2\,\mathrm{kVAr}\) &
+\(\morado{\alpha_o}\) &
+Fig.~\ref{fig:e8-observer-pole-sweep} &
+CSV observer &
+Error de estimación &
+Pendiente \\
+LCL promedio &
+Promedio LCL &
+\(\pm5,\pm2\,\mathrm{kVAr}\) &
+\(\naranja{q_s}\) cada \(0.25\,\mathrm{kVAr}\) &
+Fig.~\ref{fig:e4-lcl-average} &
+CSV LCL &
+\(\morado{\Omega_{op,LCL}}\) &
+Aceptado \\
+LCL MIMO &
+Promedio LCL &
+\(\pm5,\pm2\,\mathrm{kVAr}\) &
+Frecuencia &
+Figs.~\ref{fig:lcl-mimo-bode-ir}--\ref{fig:lcl-mimo-conditioning} &
+CSV bode &
+Resonancia/condición &
+Pendiente \\
+LCL desacoplado conmutado &
+Conmutado LCL + \(\naranja{\mat{K}_{d,LCL}}\) &
+\(5\to2\), \(-5\to-2\,\mathrm{kVAr}\) &
+No &
+Fig.~\ref{fig:e7-lcl-decoupler-switched} &
+CSV switched &
+Estacionariedad &
+\shortstack[l]{Aceptado/\\pendiente} \\
+LCL observador &
+Promedio LCL + observador &
+\(\pm5,\pm2\,\mathrm{kVAr}\) &
+\(\morado{\alpha_o}\) &
+Fig.~\ref{fig:e8-state-observer-lcl} &
+CSV observer LCL &
+Error de estimación &
+Pendiente \\
+PLL PCC &
+SRF--PLL en PCC &
+\(\pm5,\pm2\,\mathrm{kVAr}\) &
+Error inicial &
+Fig.~25.x &
+CSV PLL &
+\(\morado{\delta}\to0\) &
+Pendiente \\
+\bottomrule
+\end{tabular}
+\caption{Matriz de evidencia final del manual.}
+\label{tab:final-evidence-matrix}
+\end{table}
+
 \section{Recorrido operativo común}
 
 Las pruebas locales de teoría se mantienen como perturbaciones chicas alrededor
