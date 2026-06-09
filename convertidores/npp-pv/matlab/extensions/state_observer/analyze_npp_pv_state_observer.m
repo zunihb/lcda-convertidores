@@ -37,6 +37,8 @@ poles_obs = eig(A - L*C);
 
 sim = local_simulate_observer_loop(A, B, C, Kx, Ki, L, op1, op2, cfg);
 sweep = local_observer_pole_sweep(A, B, C, Kx, Ki, poles_cl, op1, op2, cfg);
+multi = local_observer_operating_point_tests(cfg);
+qs_sweep = local_qs_observer_sweep(cfg);
 summary = local_summary_table(op1, op2, A, B, C, Kx, Ki, Kaug, scale_aug, L, ...
     poles_cl, poles_obs, rank_ctrb, rank_obsv, sim, cfg);
 writetable(summary, fullfile(out_dir, 'state_observer_summary.csv'));
@@ -44,6 +46,12 @@ writetable(summary, fullfile(selected_csv_dir, 'state_observer_summary.csv'));
 writetable(sweep.summary, fullfile(out_dir, 'observer_pole_sweep_nominal_summary.csv'));
 writetable(sweep.summary, fullfile(selected_csv_dir, ...
     'observer_pole_sweep_nominal_summary.csv'));
+writetable(multi.summary, fullfile(out_dir, ...
+    'state_observer_operating_points_summary.csv'));
+writetable(multi.summary, fullfile(selected_csv_dir, ...
+    'state_observer_operating_points_summary.csv'));
+writetable(qs_sweep, fullfile(out_dir, 'state_observer_q_sweep.csv'));
+writetable(qs_sweep, fullfile(selected_csv_dir, 'state_observer_q_sweep.csv'));
 
 fig = local_plot_e8(A, poles_cl, poles_obs, sim, op1, op2, cfg);
 local_save_selected(fig, fig_dir, selected_fig_dir, ...
@@ -53,9 +61,18 @@ fig = local_plot_observer_pole_sweep(A, poles_cl, sweep, cfg);
 local_save_selected(fig, fig_dir, selected_fig_dir, ...
     'observer_pole_sweep_nominal.png');
 
+fig = local_plot_observer_operating_points(multi, cfg);
+local_save_selected(fig, fig_dir, selected_fig_dir, ...
+    'state_observer_operating_points.png');
+
+fig = local_plot_qs_observer_sweep(qs_sweep, cfg);
+local_save_selected(fig, fig_dir, selected_fig_dir, ...
+    'state_observer_q_sweep.png');
+
 fprintf('Extension E8 generada en:\n  %s\n', fig_dir);
 disp(summary);
 disp(sweep.summary);
+disp(multi.summary);
 
 function cfg = local_default_config()
 cfg.Ls = 15e-3;
@@ -83,6 +100,11 @@ cfg.abs_tol = 1e-9;
 cfg.xhat0_error = [0.01; -0.01; 0.20; 0.002];
 cfg.observer_alpha_list = [3 5 8 10];
 cfg.observer_alpha_nominal = 5;
+cfg.validation_qs_kvar = [-5, -2, 2, 5];
+cfg.validation_step_kvar = 0.5;
+cfg.qs_scan_min_kvar = -12;
+cfg.qs_scan_max_kvar = 12;
+cfg.qs_scan_step_kvar = 0.25;
 end
 
 function op = local_operating_point_from_qs(Qs, cfg)
@@ -313,6 +335,80 @@ sweep.sims = sims;
 sweep.summary = summary;
 end
 
+function multi = local_observer_operating_point_tests(cfg)
+qs_list = cfg.validation_qs_kvar(:)*1e3;
+n = numel(qs_list);
+sims = cell(n, 1);
+summary = table();
+for k = 1:n
+    qs0 = qs_list(k);
+    qs1 = qs0 - sign(qs0)*cfg.validation_step_kvar*1e3;
+    if qs0 == 0
+        qs1 = qs0 + cfg.validation_step_kvar*1e3;
+    end
+    op_a = local_operating_point_from_qs(qs0, cfg);
+    op_b = local_operating_point_from_qs(qs1, cfg);
+    [A, B, C, ~] = local_linearize_plant(op_a, cfg);
+    [Kx, Ki, poles_cl, ~, ~] = local_design_state_integral(A, B, C, cfg);
+    L = local_design_observer(A, C, poles_cl, cfg);
+    sim = local_simulate_observer_loop(A, B, C, Kx, Ki, L, op_a, op_b, cfg);
+    sims{k} = struct('op1', op_a, 'op2', op_b, 'sim', sim, ...
+        'poles_cl', poles_cl, 'poles_obs', eig(A - L*C), 'A', A, 'L', L);
+    tail_ok = sim.tail_observer_error < sim.tail_tracking_error;
+    within_modulation = sim.max_mnorm <= cfg.m_fis_max + 1e-9;
+    row = table(op_a.Qs/1e3, op_b.Qs/1e3, op_a.mnorm, ...
+        max(real(eig(A))), max(real(poles_cl)), max(real(eig(A - L*C))), ...
+        norm(L, inf), sim.tail_tracking_error, sim.tail_observer_error, ...
+        sim.max_mnorm, within_modulation, tail_ok, sim.final_qs_kvar, ...
+        'VariableNames', {'initial_qs_kvar','target_qs_kvar', ...
+        'equilibrium_mnorm_fis','alpha_plant','alpha_state_integral', ...
+        'alpha_observer','L_inf_norm','tail_tracking_error', ...
+        'tail_observer_error','max_mnorm_fis','within_modulation', ...
+        'observer_tail_ok','final_qs_kvar'});
+    summary = [summary; row]; %#ok<AGROW>
+end
+multi.qs_list = qs_list;
+multi.sims = sims;
+multi.summary = summary;
+end
+
+function sweep = local_qs_observer_sweep(cfg)
+qgrid = (cfg.qs_scan_min_kvar:cfg.qs_scan_step_kvar:cfg.qs_scan_max_kvar).';
+rows = table();
+for k = 1:numel(qgrid)
+    qs_kvar = qgrid(k);
+    try
+        op = local_operating_point_from_qs(qs_kvar*1e3, cfg);
+        [A, B, C, ~] = local_linearize_plant(op, cfg);
+        Co = local_ctrb(A, B);
+        Ob = local_obsv(A, C);
+        [~, ~, poles_cl, ~, ~] = local_design_state_integral(A, B, C, cfg);
+        L = local_design_observer(A, C, poles_cl, cfg);
+        poles_obs = eig(A - L*C);
+        valid = op.mnorm <= cfg.m_fis_max && op.m(3) >= 0 && op.m(3) <= 1 && ...
+            op.x(4) > 0 && op.x(4) < cfg.Ipv_max;
+        reason = "ok";
+        row = table(qs_kvar, valid, reason, op.mnorm, op.m(1), op.m(2), ...
+            op.m(3), op.x(4), op.Ppv, max(real(eig(A))), ...
+            max(real(poles_cl)), max(real(poles_obs)), rank(Co), rank(Ob), ...
+            cond(Ob), norm(L, inf), ...
+            'VariableNames', {'qs_kvar','valid','reason','mnorm_fis', ...
+            'mrd','mrq','mb','iPV','Ppv_W','alpha_plant', ...
+            'alpha_state_integral','alpha_observer','rank_ctrb', ...
+            'rank_obsv','obsv_condition','L_inf_norm'});
+    catch ME
+        row = table(qs_kvar, false, string(ME.identifier), nan, nan, nan, ...
+            nan, nan, nan, nan, nan, nan, nan, nan, nan, nan, ...
+            'VariableNames', {'qs_kvar','valid','reason','mnorm_fis', ...
+            'mrd','mrq','mb','iPV','Ppv_W','alpha_plant', ...
+            'alpha_state_integral','alpha_observer','rank_ctrb', ...
+            'rank_obsv','obsv_condition','L_inf_norm'});
+    end
+    rows = [rows; row]; %#ok<AGROW>
+end
+sweep = rows;
+end
+
 function ts = local_settling_time(t, y, frac)
 t = t(:);
 y = y(:);
@@ -537,6 +633,141 @@ text(0.02, 0.08, ['Criterio: escoger el observador mas rapido que no castigue ' 
 sgtitle('Seleccion de polos del observador nominal', 'FontWeight','bold');
 end
 
+function fig = local_plot_observer_operating_points(multi, cfg)
+c = local_palette();
+fig = figure('Name','Observador nominal en multiples puntos', 'Color','w', ...
+    'Position',[60 60 1320 900]);
+tiledlayout(3, 2, 'Padding','compact', 'TileSpacing','compact');
+
+nexttile([1 2]); hold on; grid on; box on;
+for k = 1:numel(multi.sims)
+    data = multi.sims{k};
+    plot(data.sim.t*1e3, data.sim.qs/1e3, 'LineWidth', 1.25, ...
+        'DisplayName', sprintf('$%+.0f\\rightarrow%+.1f$ kVAr', ...
+        data.op1.Qs/1e3, data.op2.Qs/1e3));
+end
+xline(cfg.t_step*1e3, ':', 'Color', c.ref, 'HandleVisibility','off');
+ylabel('$q_s$ [kVAr]', 'Interpreter','latex');
+title('Seguimiento reactivo local');
+legend('Interpreter','latex', 'Location','bestoutside', 'NumColumns', 2);
+local_style_axes();
+
+nexttile; hold on; grid on; box on;
+for k = 1:numel(multi.sims)
+    data = multi.sims{k};
+    semilogy(data.sim.t*1e3, data.sim.observer_error_norm, 'LineWidth', 1.25, ...
+        'DisplayName', sprintf('$q_s=%+.0f$', data.op1.Qs/1e3));
+end
+xline(cfg.t_step*1e3, ':', 'Color', c.ref, 'HandleVisibility','off');
+ylabel('$\|e_x(t)\|_2$', 'Interpreter','latex');
+title('Error de observacion');
+legend('Interpreter','latex', 'Location','best');
+local_style_axes();
+
+nexttile; hold on; grid on; box on;
+for k = 1:numel(multi.sims)
+    data = multi.sims{k};
+    plot(data.sim.t*1e3, data.sim.mnorm, 'LineWidth', 1.25, ...
+        'DisplayName', sprintf('$q_s=%+.0f$', data.op1.Qs/1e3));
+end
+yline(cfg.m_fis_max, ':', 'Color', c.ref, 'LineWidth', 1.2, ...
+    'DisplayName','limite');
+xlabel('t [ms]');
+ylabel('$\|m\|_{fis}$', 'Interpreter','latex');
+title('Uso de modulacion');
+legend('Interpreter','latex', 'Location','best');
+local_style_axes();
+
+nexttile; hold on; grid on; box on;
+bar(1:height(multi.summary), multi.summary.tail_observer_error);
+set(gca, 'YScale','log');
+xticks(1:height(multi.summary));
+xticklabels(compose('%g', multi.summary.initial_qs_kvar));
+xlabel('$q_s$ inicial [kVAr]', 'Interpreter','latex');
+ylabel('error de cola');
+title('Error final del observador');
+local_style_axes();
+
+nexttile; hold on; grid on; box on;
+bar(1:height(multi.summary), multi.summary.max_mnorm_fis);
+yline(cfg.m_fis_max, ':', 'Color', c.ref, 'LineWidth', 1.2);
+xticks(1:height(multi.summary));
+xticklabels(compose('%g', multi.summary.initial_qs_kvar));
+xlabel('$q_s$ inicial [kVAr]', 'Interpreter','latex');
+ylabel('$\max\|m\|_{fis}$', 'Interpreter','latex');
+title('Margen fisico por punto');
+local_style_axes();
+
+sgtitle('Observador nominal: pruebas locales en cuatro puntos de operacion', ...
+    'FontWeight','bold');
+end
+
+function fig = local_plot_qs_observer_sweep(sweep, cfg)
+c = local_palette();
+valid = sweep.valid & isfinite(sweep.mnorm_fis);
+fig = figure('Name','Barrido q_s observador nominal', 'Color','w', ...
+    'Position',[70 70 1280 900]);
+tiledlayout(3, 2, 'Padding','compact', 'TileSpacing','compact');
+
+nexttile; hold on; grid on; box on;
+area(sweep.qs_kvar, double(valid), 'FaceColor', [0.85 0.93 0.85], ...
+    'EdgeColor','none', 'DisplayName','factible');
+plot(sweep.qs_kvar, sweep.mnorm_fis, 'Color', c.mod, 'LineWidth', 1.4, ...
+    'DisplayName','$\|m\|_{fis}$');
+yline(cfg.m_fis_max, ':', 'Color', c.ref, 'LineWidth', 1.2, ...
+    'DisplayName','limite');
+ylabel('$\|m\|_{fis}$', 'Interpreter','latex');
+title('Factibilidad de modulacion');
+legend('Interpreter','latex', 'Location','best');
+local_style_axes();
+
+nexttile; hold on; grid on; box on;
+plot(sweep.qs_kvar, sweep.mrd, 'Color', c.curr, 'LineWidth', 1.2);
+plot(sweep.qs_kvar, sweep.mrq, 'Color', c.mod, 'LineWidth', 1.2);
+plot(sweep.qs_kvar, sweep.mb, 'Color', c.pv, 'LineWidth', 1.2);
+yline(0, ':', 'Color', c.neutral);
+ylabel('moduladoras');
+title('Entradas promedio');
+legend({'$m_r^d$','$m_r^q$','$m_b$'}, 'Interpreter','latex', ...
+    'Location','best');
+local_style_axes();
+
+nexttile; hold on; grid on; box on;
+plot(sweep.qs_kvar, sweep.iPV, 'Color', c.pv, 'LineWidth', 1.25);
+ylabel('$i_{PV}$ [A]', 'Interpreter','latex');
+title('Rama FV seleccionada');
+local_style_axes();
+
+nexttile; hold on; grid on; box on;
+plot(sweep.qs_kvar, sweep.alpha_plant, 'Color', c.neutral, 'LineWidth', 1.1);
+plot(sweep.qs_kvar, sweep.alpha_state_integral, 'Color', c.mod, 'LineWidth', 1.1);
+plot(sweep.qs_kvar, sweep.alpha_observer, 'Color', c.curr, 'LineWidth', 1.1);
+yline(0, ':', 'Color', c.ref);
+ylabel('$\alpha(A)$', 'Interpreter','latex');
+title('Abscisa espectral local');
+legend({'planta','estado+I','observador'}, 'Location','best');
+local_style_axes();
+
+nexttile; hold on; grid on; box on;
+plot(sweep.qs_kvar, sweep.obsv_condition, 'Color', c.power, 'LineWidth', 1.1);
+set(gca, 'YScale','log');
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+ylabel('$\kappa(\mathcal{O})$', 'Interpreter','latex');
+title('Condicionamiento de observabilidad');
+local_style_axes();
+
+nexttile; hold on; grid on; box on;
+plot(sweep.qs_kvar, sweep.L_inf_norm, 'Color', c.mod, 'LineWidth', 1.1);
+set(gca, 'YScale','log');
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+ylabel('$\|L\|_{\infty}$', 'Interpreter','latex');
+title('Esfuerzo del observador');
+local_style_axes();
+
+sgtitle('Observador nominal: barrido reactivo cada 0.25 kVAr', ...
+    'FontWeight','bold');
+end
+
 function Co = local_ctrb(A, B)
 n = size(A, 1);
 Co = B;
@@ -599,6 +830,7 @@ function c = local_palette()
 c.mod = [0.00 0.45 0.95];
 c.curr = [0.93 0.12 0.12];
 c.pv = [0.20 0.55 0.15];
+c.power = [0.95 0.45 0.10];
 c.ref = [0.10 0.10 0.10];
 c.neutral = [0.40 0.40 0.40];
 end

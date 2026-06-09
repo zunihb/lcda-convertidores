@@ -26,6 +26,8 @@ local_mkdir(selected_csv_dir);
 cfg = local_default_config();
 cases = [
     local_case_spec("capacitivo", 5e3, 4.5e3)
+    local_case_spec("capacitivo_medio", 2e3, 1.5e3)
+    local_case_spec("inductivo_medio", -2e3, -1.5e3)
     local_case_spec("inductivo", -5e3, -4.5e3)
 ];
 
@@ -54,17 +56,26 @@ for k = 1:numel(cases)
         lin, Kd, kc, kcr, H0, Kx_try, Ki_try, Kaug_try, scale_aug, L, ...
         poles_state_try, poles_obs, sim, cfg)]; %#ok<AGROW>
 end
+lcl_q_sweep = local_lcl_qs_observer_sweep(cfg);
 
 writetable(summaries, fullfile(out_dir, 'state_observer_lcl_summary.csv'));
 writetable(summaries, fullfile(selected_csv_dir, ...
     'state_observer_lcl_summary.csv'));
+writetable(lcl_q_sweep, fullfile(out_dir, 'state_observer_lcl_q_sweep.csv'));
+writetable(lcl_q_sweep, fullfile(selected_csv_dir, ...
+    'state_observer_lcl_q_sweep.csv'));
 
 fig = local_plot_lcl_state_observer(sims, cfg);
 local_save_selected(fig, fig_dir, selected_fig_dir, ...
     'state_observer_lcl_e8.png');
 
+fig = local_plot_lcl_qs_observer_sweep(lcl_q_sweep, cfg);
+local_save_selected(fig, fig_dir, selected_fig_dir, ...
+    'state_observer_lcl_q_sweep.png');
+
 fprintf('Extension E8-LCL generada en:\n  %s\n', fig_dir);
 disp(summaries);
+disp(lcl_q_sweep);
 
 function cfg = local_default_config()
 cfg.fs = 50;
@@ -98,10 +109,14 @@ cfg.abs_tol = 1e-9;
 cfg.fd_step = 1e-6;
 cfg.kc_fraction = 0.25;
 cfg.xhat0_error = [0.08; -0.08; 2.0; -2.0; 0.05; -0.05; 0.5; 0.02];
+cfg.qs_scan_min_kvar = -12;
+cfg.qs_scan_max_kvar = 12;
+cfg.qs_scan_step_kvar = 0.25;
 end
 
 function s = local_case_spec(name, qs_initial, qs_final)
 s.name = string(name);
+s.display_name = strrep(string(name), "_", " ");
 s.qs_initial = qs_initial;
 s.qs_final = qs_final;
 end
@@ -428,11 +443,53 @@ row = table(case_name, control_choice, observer_measurements, ...
     output_observer_certified, state_feedback_candidate_applied, final_qs_kvar);
 end
 
+function sweep = local_lcl_qs_observer_sweep(cfg)
+qgrid = (cfg.qs_scan_min_kvar:cfg.qs_scan_step_kvar:cfg.qs_scan_max_kvar).';
+rows = table();
+for k = 1:numel(qgrid)
+    qs_kvar = qgrid(k);
+    try
+        op = local_lcl_operating_point(qs_kvar*1e3, cfg);
+        lin = local_linear_model(op, cfg);
+        [Kd, kc, kcr, H0] = local_design_lcl_output_integral(lin, cfg);
+        L = local_design_observer_lcl(lin.A, lin.Cmeas, cfg);
+        poles_obs = eig(lin.A - L*lin.Cmeas);
+        alpha_output_integral = local_spectral_abscissa(lin.A, lin.B, ...
+            lin.Creg, lin.D, Kd, kc);
+        valid = op.mnorm <= cfg.m_fis_max && op.m(3) >= 0 && op.m(3) <= 1 && ...
+            op.x(8) > 0 && op.x(8) < cfg.Ipv_max;
+        reason = "ok";
+        row = table(qs_kvar, valid, reason, op.mnorm, op.m(1), op.m(2), ...
+            op.m(3), op.x(8), op.Ppv, max(real(eig(lin.A))), ...
+            alpha_output_integral, max(real(poles_obs)), cond(H0), ...
+            kcr, kc, rank(local_ctrb(lin.A, lin.B), 1e-8), ...
+            rank(local_obsv(lin.A, lin.Cmeas), 1e-8), ...
+            cond(local_obsv(lin.A, lin.Cmeas)), norm(L, inf), ...
+            'VariableNames', {'qs_kvar','valid','reason','mnorm_fis', ...
+            'mrd','mrq','mb','iPV','Ppv_W','alpha_plant', ...
+            'alpha_output_integral','alpha_observer','H0_condition', ...
+            'kcr','kc','rank_ctrb','rank_obsv_meas','obsv_condition', ...
+            'L_inf_norm'});
+    catch ME
+        row = table(qs_kvar, false, string(ME.identifier), nan, nan, nan, ...
+            nan, nan, nan, nan, nan, nan, nan, nan, nan, nan, nan, nan, nan, ...
+            'VariableNames', {'qs_kvar','valid','reason','mnorm_fis', ...
+            'mrd','mrq','mb','iPV','Ppv_W','alpha_plant', ...
+            'alpha_output_integral','alpha_observer','H0_condition', ...
+            'kcr','kc','rank_ctrb','rank_obsv_meas','obsv_condition', ...
+            'L_inf_norm'});
+    end
+    rows = [rows; row]; %#ok<AGROW>
+end
+sweep = rows;
+end
+
 function fig = local_plot_lcl_state_observer(sims, cfg)
 c = local_palette();
 fig = figure('Name','E8-LCL control de estados y observador', 'Color','w', ...
-    'Position',[70 70 1280 900]);
-tiledlayout(3, 2, 'Padding','compact', 'TileSpacing','compact');
+    'Position',[40 60 1480 920]);
+n = numel(sims);
+tiledlayout(3, n, 'Padding','compact', 'TileSpacing','compact');
 
 for k = 1:numel(sims)
     data = sims{k};
@@ -446,11 +503,11 @@ for k = 1:numel(sims)
         'Color', c.ref, 'LineWidth', 1.3);
     xline(cfg.t_step*1e3, ':', 'Color', c.ref, 'HandleVisibility','off');
     ylabel('$q_s$ [kVAr]', 'Interpreter','latex');
-    title("Seguimiento LCL - " + data.case.name);
+    title("Seguimiento LCL - " + data.case.display_name);
     legend('medida lineal','ref', 'Location','best');
     local_style_axes();
 
-    nexttile(k + 2); hold on; grid on; box on;
+    nexttile(k + n); hold on; grid on; box on;
     semilogy(tms, sim.observer_error_norm, 'Color', c.mod, 'LineWidth', 1.6);
     xline(cfg.t_step*1e3, ':', 'Color', c.ref, 'HandleVisibility','off');
     ylabel('$\|\Delta x_{LCL}-\Delta \hat{x}_{LCL}\|_2$', ...
@@ -458,7 +515,7 @@ for k = 1:numel(sims)
     title('Convergencia del observador LCL');
     local_style_axes();
 
-    nexttile(k + 4); hold on; grid on; box on;
+    nexttile(k + 2*n); hold on; grid on; box on;
     plot(tms, sim.mnorm, 'Color', c.mod, 'LineWidth', 1.6);
     yline(cfg.m_fis_max, ':', 'Color', c.ref, 'LineWidth', 1.2);
     xline(cfg.t_step*1e3, ':', 'Color', c.ref, 'HandleVisibility','off');
@@ -470,6 +527,78 @@ for k = 1:numel(sims)
 end
 
 sgtitle('Extension E8-LCL - Control de estados y observador local', ...
+    'FontWeight','bold');
+end
+
+function fig = local_plot_lcl_qs_observer_sweep(sweep, cfg)
+c = local_palette();
+valid = sweep.valid & isfinite(sweep.mnorm_fis);
+fig = figure('Name','Barrido q_s observador LCL', 'Color','w', ...
+    'Position',[70 70 1280 900]);
+tiledlayout(3, 2, 'Padding','compact', 'TileSpacing','compact');
+
+nexttile; hold on; grid on; box on;
+area(sweep.qs_kvar, double(valid), 'FaceColor', [0.85 0.93 0.85], ...
+    'EdgeColor','none', 'DisplayName','factible');
+plot(sweep.qs_kvar, sweep.mnorm_fis, 'Color', c.mod, 'LineWidth', 1.4, ...
+    'DisplayName','$\|m\|_{fis}$');
+yline(cfg.m_fis_max, ':', 'Color', c.ref, 'LineWidth', 1.2, ...
+    'DisplayName','limite');
+ylabel('$\|m\|_{fis}$', 'Interpreter','latex');
+title('Factibilidad de modulacion LCL');
+legend('Interpreter','latex', 'Location','best');
+local_style_axes();
+
+nexttile; hold on; grid on; box on;
+plot(sweep.qs_kvar, sweep.mrd, 'Color', c.curr, 'LineWidth', 1.2);
+plot(sweep.qs_kvar, sweep.mrq, 'Color', c.mod, 'LineWidth', 1.2);
+plot(sweep.qs_kvar, sweep.mb, 'Color', c.power, 'LineWidth', 1.2);
+yline(0, ':', 'Color', c.neutral);
+ylabel('moduladoras');
+title('Entradas promedio LCL');
+legend({'$m_r^d$','$m_r^q$','$m_b$'}, 'Interpreter','latex', ...
+    'Location','best');
+local_style_axes();
+
+nexttile; hold on; grid on; box on;
+plot(sweep.qs_kvar, sweep.iPV, 'Color', c.power, 'LineWidth', 1.25);
+ylabel('$i_{PV}$ [A]', 'Interpreter','latex');
+title('Rama FV seleccionada');
+local_style_axes();
+
+nexttile; hold on; grid on; box on;
+plot(sweep.qs_kvar, sweep.alpha_plant, 'Color', c.neutral, 'LineWidth', 1.1);
+plot(sweep.qs_kvar, sweep.alpha_output_integral, 'Color', c.mod, 'LineWidth', 1.1);
+plot(sweep.qs_kvar, sweep.alpha_observer, 'Color', c.curr, 'LineWidth', 1.1);
+yline(0, ':', 'Color', c.ref);
+ylabel('$\alpha(A)$', 'Interpreter','latex');
+title('Abscisa espectral local LCL');
+legend({'planta','salida+I','observador'}, 'Location','best');
+local_style_axes();
+
+nexttile; hold on; grid on; box on;
+plot(sweep.qs_kvar, sweep.H0_condition, 'Color', c.power, 'LineWidth', 1.1);
+plot(sweep.qs_kvar, sweep.obsv_condition, 'Color', c.mod, 'LineWidth', 1.1);
+set(gca, 'YScale','log');
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+ylabel('condicionamiento');
+title('Condicionamiento MIMO y observador');
+legend({'$\kappa(H_0)$','$\kappa(\mathcal{O})$'}, ...
+    'Interpreter','latex', 'Location','best');
+local_style_axes();
+
+nexttile; hold on; grid on; box on;
+plot(sweep.qs_kvar, sweep.kc, 'Color', c.curr, 'LineWidth', 1.1);
+plot(sweep.qs_kvar, sweep.L_inf_norm, 'Color', c.mod, 'LineWidth', 1.1);
+set(gca, 'YScale','log');
+xlabel('$q_s$ [kVAr]', 'Interpreter','latex');
+ylabel('ganancia');
+title('Esfuerzo de control/observador');
+legend({'$k_c$','$\|L\|_\infty$'}, 'Interpreter','latex', ...
+    'Location','best');
+local_style_axes();
+
+sgtitle('Observador LCL: barrido reactivo cada 0.25 kVAr', ...
     'FontWeight','bold');
 end
 

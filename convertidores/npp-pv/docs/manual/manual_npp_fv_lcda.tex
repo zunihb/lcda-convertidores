@@ -2088,6 +2088,70 @@ estética de polos. Se selecciona el observador más rápido que no castiga la
 modulación ni el condicionamiento. El observador se escoge por compromiso entre
 rapidez, ruido, discretización futura y validez física.
 
+\section{Pruebas multipunto y barrido reactivo}
+
+La prueba anterior es local alrededor de \(q_s=5\,\mathrm{kVAr}\). Para evitar
+que el observador quede validado solo en un punto, se repite la misma lógica
+en cuatro equilibrios nominales:
+
+\begin{equation}
+  \morado{q_s}\in\{-5,-2,2,5\}\,\mathrm{kVAr}.
+\end{equation}
+
+En cada equilibrio se aplica un salto pequeño hacia el interior de la región:
+\(-5\to-4.5\), \(-2\to-1.5\), \(2\to1.5\) y
+\(5\to4.5\,\mathrm{kVAr}\). Esta elección conserva la lectura local del
+control de estados y evita confundir la prueba del observador con un recorrido
+operativo grande. Además, se calcula un barrido de equilibrio y linealización
+en reactivo,
+
+\begin{equation}
+  \morado{q_s}=\morado{q_{\min}}:0.25:\morado{q_{\max}}
+  \quad [\mathrm{kVAr}],
+\end{equation}
+
+donde el paso \(0.25\) corresponde a \(0.25\,\mathrm{kVAr}\). Si se construye
+un mapa \(p_s\)-\(q_s\), el paso en \(p_s\) debe declararse aparte en
+\(\mathrm{kW}\).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{state_observer_operating_points.png}
+  \caption{Observador nominal en cuatro puntos de operación. Se simulan saltos
+  locales desde \(q_s=\{-5,-2,2,5\}\,\mathrm{kVAr}\), se compara seguimiento
+  reactivo, error de observación, esfuerzo de modulación y error de cola.}
+  \label{fig:e8-state-observer-operating-points}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{state_observer_q_sweep.png}
+  \caption{Barrido reactivo del observador nominal con paso
+  \(0.25\,\mathrm{kVAr}\). Se muestra la región factible del corte
+  \(p_s=0\), la norma física de modulación, la rama FV seleccionada, las
+  abscisas espectrales y el condicionamiento de observabilidad.}
+  \label{fig:e8-state-observer-q-sweep}
+\end{figure}
+
+Las Figuras~\ref{fig:e8-state-observer-operating-points} y
+\ref{fig:e8-state-observer-q-sweep} muestran que el observador converge en los
+cuatro puntos, pero también separan una advertencia importante. En los puntos
+inductivos \(-5\) y \(-2\,\mathrm{kVAr}\), el salto local queda dentro del
+límite de modulación. En los puntos capacitivos \(2\) y
+\(5\,\mathrm{kVAr}\), el mismo cierre de estados empuja la trayectoria al borde
+o por sobre \(2/\sqrt{3}\). Por lo tanto, el observador nominal sí queda
+auditado en varios puntos, pero la realimentación de estados sin saturación no
+queda certificada como controlador final en todo el corte reactivo.
+
+El barrido fino refuerza esa lectura. Para \(p_s=0\) y
+\(v_{dc}=650\,\mathrm{V}\), la grilla evaluada cada \(0.25\,\mathrm{kVAr}\)
+entrega puntos factibles desde aproximadamente \(-12\) hasta
+\(6.25\,\mathrm{kVAr}\). Ese rango es un rango de equilibrio y linealización,
+no una garantía de trayectoria. Sirve para decidir dónde tiene sentido ubicar
+polos, diseñar observadores y comparar herramientas de control. La simulación
+temporal, la saturación y la validación conmutada siguen siendo compuertas
+separadas.
+
 \section{Conclusión}
 
 El control de estados y el observador quedan habilitados como herramientas
@@ -2099,7 +2163,10 @@ modulación y respuesta conmutada antes de promover esta estrategia como cierre
 principal. El barrido de polos deja además una regla concreta para futuras
 implementaciones discretas: comenzar con \(\naranja{\alpha}=5\), subir solo si
 la estimación queda lenta, y bajar si el ruido, el retardo o el
-condicionamiento vuelven frágil la reconstrucción.
+condicionamiento vuelven frágil la reconstrucción. El barrido multipunto
+agrega una segunda regla: si la trayectoria exige
+\(\|\vect{m}\|_{fis}>2/\sqrt{3}\), el observador puede estar bien diseñado,
+pero el controlador asociado no queda aceptado físicamente.
 
 \chapter{Análisis no lineal del convertidor nominal}
 
@@ -3693,22 +3760,63 @@ analyze_npp_pv_state_observer_lcl
   \centering
   \includegraphics[width=\linewidth]{state_observer_lcl_e8.png}
   \caption{Control aumentado de salidas con LCL y desacoplador
-  y observador LCL. Se comparan saltos locales capacitivos e inductivos, la
-  convergencia de \(\hat{x}_{LCL}\) y el uso de modulación frente al límite con
-  tercer armónico.}
+  y observador LCL. Se comparan saltos locales en
+  \(q_s=\{-5,-2,2,5\}\,\mathrm{kVAr}\), la convergencia de
+  \(\hat{x}_{LCL}\) y el uso de modulación frente al límite con tercer
+  armónico.}
   \label{fig:e8-state-observer-lcl}
 \end{figure}
 
 La corrida LCL seleccionada queda simétrica respecto de la ruta base en el
 sentido importante: existe modelo promedio linealizado, sistema aumentado de
 11 estados, observador, simulación temporal, lectura de modulación y resultado
-capacitivo/inductivo. En los dos saltos \(5\to4.5\,\mathrm{kVAr}\) y
-\(-5\to-4.5\,\mathrm{kVAr}\), la salida de red converge en régimen y
-\(\|\vect{m}\|_{fis}\) permanece bajo \(2/\sqrt{3}\). La diferencia es que el
-cierre certificado para LCL no se declara como realimentación total de estados:
-se conserva el desacoplador/integrador de salida y se usa el observador para
-reconstruir \(\azul{\vect{x}_{LCL}}\). Esto evita confundir una colocación de
-polos local con una trayectoria admisible del convertidor.
+capacitivo/inductivo. En los cuatro saltos \(-5\to-4.5\),
+\(-2\to-1.5\), \(2\to1.5\) y \(5\to4.5\,\mathrm{kVAr}\), la salida de red
+converge en régimen y \(\|\vect{m}\|_{fis}\) permanece bajo
+\(2/\sqrt{3}\). La diferencia es que el cierre certificado para LCL no se
+declara como realimentación total de estados: se conserva el
+desacoplador/integrador de salida y se usa el observador para reconstruir
+\(\azul{\vect{x}_{LCL}}\). Esto evita confundir una colocación de polos local
+con una trayectoria admisible del convertidor.
+
+\section{Barrido reactivo con LCL}
+
+La prueba temporal se complementa con un barrido de equilibrio sobre el mismo
+corte reactivo,
+
+\begin{equation}
+  \morado{q_s}=\morado{q_{\min}}:0.25:\morado{q_{\max}}
+  \quad [\mathrm{kVAr}],
+\end{equation}
+
+manteniendo \(p_s=0\) y \(v_{dc}=650\,\mathrm{V}\). El paso se interpreta como
+\(0.25\,\mathrm{kVAr}\), porque la variable barrida es la potencia reactiva.
+Este barrido no reemplaza las simulaciones temporales de la
+Figura~\ref{fig:e8-state-observer-lcl}; solo indica dónde el equilibrio LCL,
+el desacoplador estático, el integrador de salida y el observador tienen
+sentido físico antes de aplicar una trayectoria.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{state_observer_lcl_q_sweep.png}
+  \caption{Barrido reactivo del observador LCL con paso
+  \(0.25\,\mathrm{kVAr}\). Se muestra la factibilidad por modulación, las
+  entradas promedio, la rama FV, las abscisas espectrales del modelo LCL y los
+  condicionamientos asociados a \(\mat{H}_0\) y al observador.}
+  \label{fig:e8-state-observer-lcl-q-sweep}
+\end{figure}
+
+La Figura~\ref{fig:e8-state-observer-lcl-q-sweep} conserva la misma frontera
+práctica que aparece en el convertidor nominal: en el corte \(p_s=0\), la
+grilla con paso \(0.25\,\mathrm{kVAr}\) queda factible aproximadamente desde
+\(-12\) hasta \(6.25\,\mathrm{kVAr}\). El límite capacitivo lo impone la
+modulación, no la observabilidad. Los rangos de observabilidad y las ganancias
+del observador se mantienen calculables en el barrido, pero el
+condicionamiento de \(\mathcal{O}\) es alto porque se mezclan corrientes,
+tensiones PCC, enlace DC y rama FV. Por eso el observador LCL se acepta como
+herramienta de reconstrucción para la ruta con desacoplador, no como excusa
+para cerrar una realimentación total de estados sin revisar escalamiento,
+saturación y retardo.
 
 La saturación todavía no se implementa como dinámica de antiwindup. En esta
 versión, la saturación entra como validación de aceptación: toda simulación debe
@@ -3727,13 +3835,20 @@ LCL, el PLL puede comparar \(\verde{\vect{v}_s}\) y
 
 \section{Conclusión}
 
-El control de estados y el observador quedan habilitados como herramientas
-locales de auditoría y diseño, no como reemplazo automático del desacoplador.
-En el modelo reducido se puede estudiar ubicación de polos, integradores y
-reconstrucción de estados. La aceptación sigue siendo local: la siguiente etapa
-nominal debe comparar estados medidos, estados estimados, error de observación,
-modulación y respuesta conmutada antes de promover esta estrategia como cierre
-principal.
+El observador LCL queda habilitado como herramienta local de reconstrucción
+sobre \(\verde{\vect{v}_{pcc}}\), \(\rojo{\vect{i}_g}\), \(\verde{v_{dc}}\) e
+\(\rojo{i_{PV}}\). A diferencia del modelo reducido, aquí la validación no se
+declara sobre una corriente AC única: se separan corriente del convertidor,
+corriente de red y tensión PCC. En los cuatro puntos
+\(\{-5,-2,2,5\}\,\mathrm{kVAr}\), el cierre con desacoplador integral y
+observador converge y queda dentro del límite de modulación, por lo que la ruta
+LCL es más defendible como base para PLL y señales filtradas.
+
+El barrido cada \(0.25\,\mathrm{kVAr}\) no convierte al observador en un
+controlador global. Solo delimita una región donde tiene sentido linealizar,
+comparar condicionamiento y diseñar ganancias. La siguiente compuerta sigue
+siendo física: saturación, antiwindup, discretización, retardo y validación
+conmutada antes de usar el observador como parte de un cierre final.
 
 \chapter{Análisis no lineal con LCL}
 La energía incremental LCL debe reconocer la energía almacenada en las dos ramas inductivas, el capacitor del PCC y el enlace DC. La prueba sigue siendo local: no certifica saturación global ni transitorios conmutados fuera del dominio admisible.
