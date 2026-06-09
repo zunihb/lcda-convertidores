@@ -947,7 +947,7 @@ else
 end
 \end{lstlisting}
 
-\section{Figura tipo benchmark}
+\section{Panel estándar del benchmark nominal}
 
 La Figura~\ref{fig:base-task} es la lectura que no se debe perder al modificar
 el convertidor. Muestra el último ciclo en régimen y concentra las señales que
@@ -955,6 +955,10 @@ validan el conmutado. En el benchmark base actual, el script
 \code{run\_lcda\_npp\_pv\_base\_benchmark.m} resuelve el punto nominal
 capacitivo de \(q_s=5\) kVAr con \code{third\_harmonic}, de modo que la figura
 se puede comparar directamente con el caso LCL y con el control normal.
+El contrato visual estándar usa una sola fase porque el caso es balanceado:
+\(\verde{v_s^a}\) con \(\rojo{i_s^a}\), \(q_s\), enlace DC partido,
+moduladora y portadoras, estado NPP de fase \(a\), corrientes pulsantes DC,
+rama FV y norma física de modulación.
 
 \begin{figure}[H]
   \centering
@@ -972,9 +976,9 @@ se puede comparar directamente con el caso LCL y con el control normal.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.98\textwidth]{base_compact_last20ms.png}
-  \caption{Panel compacto estándar del NPP FV conmutado base. Se muestran moduladoras con tercer armónico, estados NPP, tensión y corriente de fase \(a\), corrientes AC balanceadas, corrientes DC del inversor, rama FV-boost, potencias instantáneas y enlace DC en el último ciclo de régimen.}
-  \label{fig:base-compact}
+  \includegraphics[width=0.98\textwidth]{base_standard_one_phase_last20ms.png}
+  \caption{Panel estándar nominal del NPP FV conmutado en el último ciclo de régimen. Se muestra solo la fase \(a\) porque el caso es balanceado; el CSV asociado verifica estacionariedad de \(i_s\), \(v_{dc}\), \(i_{PV}\), \(q_s\) y modulación.}
+  \label{fig:base-standard-one-phase}
 \end{figure}
 
 \section{Conclusión}
@@ -3260,8 +3264,8 @@ Parámetro & Valor & Descripción \\
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.98\textwidth]{lcl_switched_cap_5kvar.png}
-  \caption{Panel compacto estándar del NPP FV con LCL conmutado para \(q_s=5\) kVAr capacitivo. Se muestra la fase \(a\) con tensión PCC y corriente de red en el mismo eje temporal, la separación \(i_g^a/i_r^a/v_{pcc}^a\), moduladoras con tercer armónico, estados NPP, corrientes de red balanceadas, corrientes DC del inversor, potencias instantáneas y enlace DC en el último ciclo de régimen.}
+  \includegraphics[width=0.98\textwidth]{lcl_standard_one_phase_last20ms.png}
+  \caption{Panel estándar LCL en la misma escala temporal del benchmark nominal. Se muestra solo la fase (a) porque el caso es balanceado; el CSV asociado verifica estacionariedad de \(i_g\), \(i_r\), \(v_{pcc}\), \(v_{dc}\) y modulación.}
   \label{fig:lcl-switched}
 \end{figure}
 
@@ -3385,8 +3389,8 @@ run_npp_pv_lcl_switched_benchmark
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.98\textwidth]{lcl_switched_cap_ind_one_phase.png}
-  \caption{Modelo conmutado LCL en ventana final. Se muestran \(i_g^a\), \(i_r^a\), \(v_{pcc}^a\), moduladora, estado NPP y pulsos DC. El resumen CSV verifica estacionariedad de \(v_{dc}\), amplitud ciclo a ciclo de \(i_g^a\) y amplitud ciclo a ciclo de \(i_r^a\).}
+  \includegraphics[width=0.98\textwidth]{lcl_standard_one_phase_last20ms.png}
+  \caption{Panel estándar LCL en la misma escala temporal del benchmark nominal. Se muestra solo la fase (a) porque el caso es balanceado; el CSV asociado verifica estacionariedad de \(i_g\), \(i_r\), \(v_{pcc}\), \(v_{dc}\) y modulación.}
   \label{fig:e4-lcl-switched}
 \end{figure}
 
@@ -7266,8 +7270,8 @@ Se conservan las figuras que muestran el último ciclo de régimen:
 \begin{itemize}
   \item \path{base_dc_pulse_detail_last20ms.png}
   \item \path{base_ac_converter_voltages_last20ms.png}
-  \item \path{base_compact_last20ms.png}
-  \item \path{lcl_switched_cap_ind_one_phase.png}
+  \item \path{base_standard_one_phase_last20ms.png}
+  \item \path{lcl_standard_one_phase_last20ms.png}
 \end{itemize}
 
 \section{Figuras MIMO y control}

@@ -43,6 +43,11 @@ local_export(fig, fullfile(fig_dir, 'lcl_switched_cap_ind_one_phase.png'));
 copyfile(fullfile(fig_dir, 'lcl_switched_cap_ind_one_phase.png'), ...
     fullfile(selected_fig_dir, 'lcl_switched_cap_ind_one_phase.png'));
 close(fig);
+fig_std = local_plot_standard_lcl_one_phase(traces{1}, ops(1), cfg);
+local_export(fig_std, fullfile(fig_dir, 'lcl_standard_one_phase_last20ms.png'));
+copyfile(fullfile(fig_dir, 'lcl_standard_one_phase_last20ms.png'), ...
+    fullfile(selected_fig_dir, 'lcl_standard_one_phase_last20ms.png'));
+close(fig_std);
 fprintf('Benchmark LCL conmutado listo:\n  %s\n', out_dir);
 disp(summaries);
 
@@ -240,24 +245,32 @@ vpv_mean_v = mean(tr.vpv(tail), 'omitnan');
 ipv_mean_a = mean(tr.ipv(tail), 'omitnan');
 ig_pp_a = max(tr.iga(last_cycle)) - min(tr.iga(last_cycle));
 ir_pp_a = max(tr.ira(last_cycle)) - min(tr.ira(last_cycle));
+vpcc_pp_v = max(tr.vpcca(last_cycle)) - min(tr.vpcca(last_cycle));
 ig_pp_prev_a = max(tr.iga(prev_cycle)) - min(tr.iga(prev_cycle));
 ir_pp_prev_a = max(tr.ira(prev_cycle)) - min(tr.ira(prev_cycle));
+vpcc_pp_prev_v = max(tr.vpcca(prev_cycle)) - min(tr.vpcca(prev_cycle));
 ig_pp_drift_frac = abs(ig_pp_a - ig_pp_prev_a) / max(ig_pp_a, eps);
 ir_pp_drift_frac = abs(ir_pp_a - ir_pp_prev_a) / max(ir_pp_a, eps);
+vpcc_pp_drift_frac = abs(vpcc_pp_v - vpcc_pp_prev_v) / max(vpcc_pp_v, eps);
 vdc_slope_v_per_s = local_slope(tr.t(tail), tr.vdc(tail));
 idcp_pp_a = max(tr.idcp(last_cycle)) - min(tr.idcp(last_cycle));
 idcn_pp_a = max(tr.idcn(last_cycle)) - min(tr.idcn(last_cycle));
 mnorm = op.mnorm;
+modulation_limit = 2/sqrt(3);
+stationary_modulation = mnorm <= modulation_limit;
 stationary_vdc = abs(vdc_slope_v_per_s) < 10.0;
 stationary_grid_current = ig_pp_drift_frac < 0.05;
 stationary_converter_current = ir_pp_drift_frac < 0.05;
+stationary_pcc_voltage = vpcc_pp_drift_frac < 0.05;
 stationary_core = stationary_vdc && stationary_grid_current && ...
-    stationary_converter_current;
+    stationary_converter_current && stationary_pcc_voltage && ...
+    stationary_modulation;
 summary = table(case_name, qs_ref_var, qs_signed_mean_var, qs_abs_mean_var, ps_mean_w, ...
     vdc_mean_v, vpv_mean_v, ipv_mean_a, ig_pp_a, ir_pp_a, ...
-    ig_pp_drift_frac, ir_pp_drift_frac, vdc_slope_v_per_s, ...
-    idcp_pp_a, idcn_pp_a, mnorm, stationary_vdc, ...
-    stationary_grid_current, stationary_converter_current, stationary_core);
+    vpcc_pp_v, ig_pp_drift_frac, ir_pp_drift_frac, vpcc_pp_drift_frac, ...
+    vdc_slope_v_per_s, idcp_pp_a, idcn_pp_a, mnorm, modulation_limit, ...
+    stationary_vdc, stationary_grid_current, stationary_converter_current, ...
+    stationary_pcc_voltage, stationary_modulation, stationary_core);
 end
 
 function fig = local_plot_switched_one_phase(traces, ops, cfg)
@@ -304,6 +317,95 @@ for idx_op = 1:numel(ops)
         'Location','southoutside', 'NumColumns',3);
 end
 sgtitle('NPP FV con LCL conmutado: red, convertidor y PCC', ...
+    'FontWeight','bold');
+end
+
+function fig = local_plot_standard_lcl_one_phase(tr, op, cfg)
+c = local_palette();
+idx = tr.t >= tr.t(end) - cfg.zoom_s;
+t0 = tr.t(find(idx, 1, 'first'));
+t_rel = tr.t(idx) - t0;
+tri_p = local_carrier_positive(tr.t(idx), cfg);
+tri_n = local_carrier_negative(tr.t(idx), cfg);
+ic_a = tr.ira(idx) - tr.iga(idx);
+mnorm = op.mnorm*ones(nnz(idx), 1);
+
+fig = figure('Name','Panel estandar LCL fase a', 'Color','w', ...
+    'Position',[70 30 1150 1450]);
+tiledlayout(8, 1, 'TileSpacing','compact', 'Padding','compact');
+
+nexttile; hold on; grid on; box on;
+yyaxis left;
+plot(t_rel, tr.vpcca(idx), 'Color', c.voltage_dark, 'LineWidth',0.95);
+ylabel('$v_{pcc}^a$ [V]', 'Interpreter','latex');
+yyaxis right;
+plot(t_rel, tr.iga(idx), 'Color', c.current, 'LineWidth',0.95);
+ylabel('$i_g^a$ [A]', 'Interpreter','latex');
+xlim([0 cfg.zoom_s]);
+title('Fase a: tension PCC y corriente de red');
+legend({'$v_{pcc}^a$','$i_g^a$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',2);
+local_match_axis_colors(c.voltage_dark, c.current);
+
+nexttile; hold on; grid on; box on;
+plot(t_rel, tr.ira(idx), 'Color', c.current_dark, 'LineWidth',0.9);
+plot(t_rel, tr.iga(idx), 'Color', c.current, 'LineWidth',0.9);
+plot(t_rel, ic_a, 'Color', c.modulation, 'LineWidth',0.9);
+xlim([0 cfg.zoom_s]); ylabel('[A]');
+title('Separacion LCL de fase a');
+legend({'$i_r^a$','$i_g^a$','$i_c^a$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',3);
+
+nexttile; hold on; grid on; box on;
+plot(t_rel, tr.qs(idx)/1e3, 'Color', c.power, 'LineWidth',0.95);
+xlim([0 cfg.zoom_s]); ylabel('$q_s$ [kVAr]', 'Interpreter','latex');
+title('Potencia reactiva medida en red');
+
+nexttile; hold on; grid on; box on;
+plot(t_rel, tr.vdc1(idx), 'Color', c.voltage, 'LineWidth',0.9);
+plot(t_rel, tr.vdc2(idx), 'Color', c.voltage_light, 'LineWidth',0.9);
+plot(t_rel, tr.vdc(idx), 'Color', c.voltage_dark, 'LineWidth',1.0);
+xlim([0 cfg.zoom_s]); ylabel('[V]');
+title('Enlace DC partido');
+legend({'$v_{dc1}$','$v_{dc2}$','$v_{dc}$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',3);
+
+nexttile; hold on; grid on; box on;
+plot(t_rel, tr.ma(idx), 'Color', c.modulation, 'LineWidth',1.0);
+plot(t_rel, tri_p, 'Color', c.reference, 'LineWidth',0.8);
+plot(t_rel, tri_n, 'Color', c.reference, 'LineWidth',0.8);
+xlim([0 cfg.zoom_s]); ylim([-1.15 1.15]);
+ylabel('$m_r^a/c$', 'Interpreter','latex');
+title('Moduladora de fase a y portadoras NPP');
+legend({'$m_r^a$','$c_p$','$c_n$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',3);
+
+nexttile; hold on; grid on; box on;
+stairs(t_rel, tr.s_a(idx), 'Color', [0.10 0.10 0.10], 'LineWidth',0.75);
+xlim([0 cfg.zoom_s]); ylim([-1.2 1.2]);
+ylabel('$s_a$', 'Interpreter','latex');
+title('Estado NPP de fase a');
+
+nexttile; hold on; grid on; box on;
+plot(t_rel, tr.idcp(idx), 'Color', c.current, 'LineWidth',0.85);
+plot(t_rel, tr.idcn(idx), 'Color', c.modulation, 'LineWidth',0.85);
+plot(t_rel, tr.iD(idx), 'Color', c.current_dark, 'LineWidth',0.85);
+xlim([0 cfg.zoom_s]); ylabel('[A]');
+title('Corrientes DC pulsantes');
+legend({'$i_{dcp}$','$i_{dcn}$','$i_D$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',3);
+
+nexttile; hold on; grid on; box on;
+plot(t_rel, mnorm, 'Color', c.modulation_dark, 'LineWidth',1.0);
+yline(2/sqrt(3), '--', 'Color', c.reference, 'LineWidth',0.9);
+xlim([0 cfg.zoom_s]); ylim([0, 1.25]);
+ylabel('$\Vert m\Vert_{fis}$', 'Interpreter','latex');
+xlabel('Tiempo relativo al ultimo ciclo [s]');
+title('Norma fisica de modulacion');
+legend({'$|m|_{fis}$','$2/\sqrt{3}$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',2);
+
+sgtitle('Panel estandar LCL: NPP FV conmutado, fase a', ...
     'FontWeight','bold');
 end
 
@@ -466,6 +568,20 @@ else
 end
 end
 
+function y = local_carrier_positive(t, cfg)
+y = 0.5 + 0.5*sawtooth(2*pi*cfg.fsw_r*t - pi/2, 0.5);
+end
+
+function y = local_carrier_negative(t, cfg)
+y = -0.5 + 0.5*sawtooth(2*pi*cfg.fsw_r*t - pi/2, 0.5);
+end
+
+function local_match_axis_colors(left_color, right_color)
+ax = gca;
+ax.YAxis(1).Color = left_color;
+ax.YAxis(2).Color = right_color;
+end
+
 function [ipv, vpv] = local_panel_point_from_power(p_req, cfg)
 ipv_mpp = fminbnd(@(i) -local_pv_power(i, cfg), 0, 0.999999*cfg.Ipv_max);
 p_max = local_pv_power(ipv_mpp, cfg);
@@ -497,6 +613,8 @@ c.power_secondary = [0.93 0.69 0.13];
 c.modulation = [0.00 0.45 0.95];
 c.modulation_light = [0.20 0.60 0.95];
 c.modulation_dark = [0.00 0.25 0.70];
+c.reference = [0.10 0.10 0.10];
+c.aux = [0.40 0.40 0.40];
 end
 
 function lim = local_limits(values, margin)

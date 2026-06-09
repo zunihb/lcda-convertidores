@@ -10,10 +10,16 @@ if nargin < 1
 end
 
 root_dir = fileparts(mfilename('fullpath'));
+npp_dir = fullfile(root_dir, '..', '..');
+selected_dir = fullfile(npp_dir, 'results_selected');
+selected_fig_dir = fullfile(selected_dir, 'figures');
+selected_csv_dir = fullfile(selected_dir, 'csv');
 out_dir = fullfile(root_dir, 'outputs', 'base_converter_benchmark');
 fig_dir = fullfile(out_dir, 'figures');
 local_mkdir(out_dir);
 local_mkdir(fig_dir);
+local_mkdir(selected_fig_dir);
+local_mkdir(selected_csv_dir);
 
 cfg = local_base_cfg(opts);
 [op, fval] = local_operating_point(cfg);
@@ -32,6 +38,7 @@ ode_opts = odeset('MaxStep', cfg.max_step, 'RelTol', cfg.rel_tol, ...
 tr = local_postprocess(t, x, op, cfg);
 summary = local_stationarity_summary(tr, cfg);
 writetable(summary, fullfile(out_dir, 'base_converter_stationarity_summary.csv'));
+writetable(summary, fullfile(selected_csv_dir, 'base_converter_stationarity_summary.csv'));
 save(fullfile(out_dir, 'base_converter_benchmark.mat'), 'cfg', 'op', ...
     'fval', 'tr', 'summary', '-v7.3');
 
@@ -40,6 +47,12 @@ if ~cfg.skip_plots
     local_plot_dc_pulse_detail(tr, cfg, fig_dir);
     local_plot_compact_panel(tr, cfg, fig_dir);
     local_plot_ac_converter_voltages(tr, cfg, fig_dir);
+    local_plot_standard_one_phase(tr, op, cfg, fig_dir);
+    local_copy_selected(fig_dir, selected_fig_dir, ...
+        ["base_dc_pulse_detail_last20ms.png", ...
+        "base_ac_converter_voltages_last20ms.png", ...
+        "base_compact_last20ms.png", ...
+        "base_standard_one_phase_last20ms.png"]);
 end
 
 report = struct('cfg', cfg, 'op', op, 'fval', fval, 'summary', summary, ...
@@ -484,6 +497,114 @@ local_export(fig, fullfile(fig_dir, 'base_ac_converter_voltages_last20ms.png'));
 close(fig);
 end
 
+function local_plot_standard_one_phase(tr, op, cfg, fig_dir)
+c = local_palette();
+idx = tr.t >= tr.t(end) - cfg.zoom_s;
+t0 = tr.t(find(idx, 1, 'first'));
+t_rel = tr.t(idx) - t0;
+tri_p = local_carrier_positive(tr.t(idx), cfg);
+tri_n = local_carrier_negative(tr.t(idx), cfg);
+mnorm = sqrt(2/3)*hypot(op.md, op.mq)*ones(nnz(idx), 1);
+
+fig = figure('Name','Panel estandar nominal fase a', 'Color','w', ...
+    'Position',[70 30 1150 1450]);
+tiledlayout(8, 1, 'TileSpacing','compact', 'Padding','compact');
+
+nexttile; hold on; grid on; box on;
+yyaxis left;
+plot(t_rel, tr.vsa(idx), 'Color', c.voltage_dark, 'LineWidth',0.95);
+ylabel('$v_s^a$ [V]', 'Interpreter','latex');
+yyaxis right;
+plot(t_rel, tr.ia(idx), 'Color', c.current, 'LineWidth',0.95);
+ylabel('$i_s^a$ [A]', 'Interpreter','latex');
+xlim([0 cfg.zoom_s]);
+title('Fase a: tension de red y corriente nominal');
+legend({'$v_s^a$','$i_s^a$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',2);
+local_match_axis_colors(c.voltage_dark, c.current);
+
+nexttile; hold on; grid on; box on;
+plot(t_rel, tr.qs(idx)/1e3, 'Color', c.power, 'LineWidth',0.95);
+xlim([0 cfg.zoom_s]); ylabel('$q_s$ [kVAr]', 'Interpreter','latex');
+title('Potencia reactiva instantanea');
+
+nexttile; hold on; grid on; box on;
+plot(t_rel, tr.vdc1(idx), 'Color', c.voltage, 'LineWidth',0.9);
+plot(t_rel, tr.vdc2(idx), 'Color', c.voltage_light, 'LineWidth',0.9);
+plot(t_rel, tr.vdc(idx), 'Color', c.voltage_dark, 'LineWidth',1.0);
+xlim([0 cfg.zoom_s]); ylabel('[V]');
+title('Enlace DC partido');
+legend({'$v_{dc1}$','$v_{dc2}$','$v_{dc}$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',3);
+
+nexttile; hold on; grid on; box on;
+plot(t_rel, tr.ma(idx), 'Color', c.modulation, 'LineWidth',1.0);
+plot(t_rel, tri_p, 'Color', c.reference, 'LineWidth',0.8);
+plot(t_rel, tri_n, 'Color', c.reference, 'LineWidth',0.8);
+xlim([0 cfg.zoom_s]); ylim([-1.15 1.15]);
+ylabel('$m_r^a/c$', 'Interpreter','latex');
+title('Moduladora de fase a y portadoras NPP');
+legend({'$m_r^a$','$c_p$','$c_n$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',3);
+
+nexttile; hold on; grid on; box on;
+stairs(t_rel, tr.s_a(idx), 'Color', [0.10 0.10 0.10], 'LineWidth',0.75);
+xlim([0 cfg.zoom_s]); ylim([-1.2 1.2]);
+ylabel('$s_a$', 'Interpreter','latex');
+title('Estado NPP de fase a');
+
+nexttile; hold on; grid on; box on;
+plot(t_rel, tr.idcp(idx), 'Color', c.current, 'LineWidth',0.85);
+plot(t_rel, tr.idcn(idx), 'Color', c.modulation, 'LineWidth',0.85);
+plot(t_rel, tr.iD(idx), 'Color', c.current_dark, 'LineWidth',0.85);
+xlim([0 cfg.zoom_s]); ylabel('[A]');
+title('Corrientes DC pulsantes');
+legend({'$i_{dcp}$','$i_{dcn}$','$i_D$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',3);
+
+nexttile; hold on; grid on; box on;
+yyaxis left;
+plot(t_rel, tr.ipv(idx), 'Color', c.current, 'LineWidth',0.9);
+ylabel('$i_{PV}$ [A]', 'Interpreter','latex');
+yyaxis right;
+plot(t_rel, tr.vpv(idx), 'Color', c.voltage_dark, 'LineWidth',0.9);
+ylabel('$v_{PV}$ [V]', 'Interpreter','latex');
+xlim([0 cfg.zoom_s]);
+title('Rama FV');
+legend({'$i_{PV}$','$v_{PV}$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',2);
+local_match_axis_colors(c.current, c.voltage_dark);
+
+nexttile; hold on; grid on; box on;
+plot(t_rel, mnorm, 'Color', c.modulation_dark, 'LineWidth',1.0);
+yline(2/sqrt(3), '--', 'Color', c.reference, 'LineWidth',0.9);
+xlim([0 cfg.zoom_s]); ylim([0, 1.25]);
+ylabel('$\Vert m\Vert_{fis}$', 'Interpreter','latex');
+xlabel('Tiempo relativo al ultimo ciclo [s]');
+title('Norma fisica de modulacion');
+legend({'$|m|_{fis}$','$2/\sqrt{3}$'}, 'Interpreter','latex', ...
+    'Location','northeast', 'NumColumns',2);
+
+sgtitle('Panel estandar nominal: NPP FV conmutado, fase a', ...
+    'FontWeight','bold');
+local_export(fig, fullfile(fig_dir, 'base_standard_one_phase_last20ms.png'));
+close(fig);
+end
+
+function y = local_carrier_positive(t, cfg)
+y = 0.5 + 0.5*sawtooth(2*pi*cfg.fsw_r*t - pi/2, 0.5);
+end
+
+function y = local_carrier_negative(t, cfg)
+y = -0.5 + 0.5*sawtooth(2*pi*cfg.fsw_r*t - pi/2, 0.5);
+end
+
+function local_match_axis_colors(left_color, right_color)
+ax = gca;
+ax.YAxis(1).Color = left_color;
+ax.YAxis(2).Color = right_color;
+end
+
 function vpv = local_pv_voltage(ipv, cfg)
 arg = max(1 - ipv./cfg.Ipv_max, 1e-12);
 vpv = cfg.Vpv_max + cfg.k_pv.*log(arg);
@@ -527,6 +648,15 @@ if ~exist(path_in, 'dir')
 end
 end
 
+function local_copy_selected(fig_dir, selected_fig_dir, names)
+for k = 1:numel(names)
+    src = fullfile(fig_dir, names(k));
+    if exist(src, 'file')
+        copyfile(src, fullfile(selected_fig_dir, names(k)));
+    end
+end
+end
+
 function val = local_get(s, name, default_value)
 if isstruct(s) && isfield(s, name)
     val = s.(name);
@@ -541,6 +671,7 @@ c.modulation_light = [0.20 0.60 0.95];
 c.modulation_dark = [0.00 0.25 0.70];
 c.voltage = [0.35 0.75 0.25];
 c.voltage_dark = [0.20 0.55 0.15];
+c.voltage_light = [0.55 0.85 0.32];
 c.current = [0.93 0.12 0.12];
 c.current_dark = [0.90 0.05 0.10];
 c.current_light = [1.00 0.38 0.34];
