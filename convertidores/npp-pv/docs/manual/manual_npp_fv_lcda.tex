@@ -2910,14 +2910,55 @@ capacitivos e inductivos. La auditoría del script conserva
 mismo valor del caso de corrientes, por lo que esta salida queda habilitada
 como interfaz de referencia para estudios de compensación.
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\linewidth]{exact_linearization_output_choices_e11.png}
-  \caption{Auditoría de salidas candidatas. Se comparan salidas
-  en corrientes, potencia reactiva y LCL usando invertibilidad local,
-  condicionamiento, validación de modulación e indicador de dinámica interna.}
-  \label{fig:e11-output-choices}
-\end{figure}
+\setcounter{table}{1}
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{@{}p{0.15\textwidth}p{0.075\textwidth}p{0.16\textwidth}p{0.105\textwidth}p{0.095\textwidth}p{0.085\textwidth}p{0.08\textwidth}p{0.145\textwidth}@{}}
+\toprule
+Salida candidata & Grado relativo & \(\det(\morado{\mat{A}_y})\) o condición & Dinámica interna & \(\max\|\azul{\vect{m}}\|_{fis}\) & Rango de \(\azul{m_b}\) & Resultado & Motivo \\
+\midrule
+\([\rojo{i_s^d},\rojo{i_s^q},\rojo{i_{PV}}]^T\) &
+\([1,1,1]\) &
+\(\verde{v_{dc}}>0\) &
+\(\verde{v_{dc}}\) &
+Dentro de límite en prueba local &
+Realizable &
+Aceptada &
+Primera candidata; actúa directo sobre corrientes y rama FV. \\
+\([\rojo{p_s},\rojo{q_s},\rojo{i_{PV}}]^T\) &
+\([1,1,1]\) &
+\(\verde{v_{dc}}>0,\ \|\verde{\vect{v}_s}\|\neq0\) &
+\(\verde{v_{dc}}\) &
+Equivalente al caso de corrientes &
+Realizable &
+Aceptada &
+Lectura equivalente en red balanceada; mejora interpretación de potencia. \\
+\([\rojo{i_s^d},\rojo{i_s^q},\verde{v_{dc}}]^T\) &
+\([1,1,1]\) &
+\(\verde{v_{dc}}\neq0,\ \rojo{i_{PV}}\neq0\) &
+\(\rojo{i_{PV}}\) &
+Puede ser realizable localmente &
+Debe verificarse &
+No primera candidata &
+Deja el panel como dinámica interna, por lo que pierde robustez física. \\
+\([\rojo{p_s},\rojo{q_s},\verde{v_{dc}}]^T\) &
+\([1,1,1]\) &
+\(\verde{v_{dc}}\neq0,\ \rojo{i_{PV}}\neq0,\ \|\verde{\vect{v}_s}\|\neq0\) &
+\(\rojo{i_{PV}}\) &
+Depende &
+Puede salir de rango &
+No aceptada como base &
+Si exige \(\azul{m_b}\) no realizable o dinámica FV riesgosa, queda descartada. \\
+\bottomrule
+\end{tabular}
+\caption{Auditoría de salidas candidatas. La decisión no se toma solo por
+invertibilidad local, sino por dinámica interna, modulación, duty del boost y
+dominio FV.}
+\label{tab:e11-output-choices}
+\end{table}
 
 La lectura operativa de la auditoría es más importante que la forma de las
 curvas. Las salidas que dejan \(\verde{v_{dc}}\) como dinámica interna pasan la
@@ -4174,26 +4215,62 @@ es alto, porque exige derivadas o estimaciones de \(\dot{\rojo{i}}_g\),
 precisa de términos del filtro; por eso no reemplaza todavía al desacoplador
 LCL certificado.
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\linewidth]{exact_state_lcl_constructive_e11.png}
-  \caption{Auditoría promedio de la linealización exacta de estados con LCL.
-  Se muestran \(\rojo{i_g^d}\), \(\rojo{i_g^q}\),
-  \(\morado{H_{LCL}}\), uso de modulación, \(\verde{v_{dc}}\),
-  \(\rojo{i_{PV}}\), \(|\morado{\Gamma_b}|\), rango local y
-  condicionamiento de \(\morado{\mat{E}_{z,LCL}}\).}
-  \label{fig:e11-state-lcl}
-\end{figure}
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}p{0.18\textwidth}p{0.095\textwidth}p{0.165\textwidth}p{0.115\textwidth}p{0.11\textwidth}p{0.22\textwidth}@{}}
+\toprule
+Salida candidata & Grados relativos & Condición de invertibilidad & Dinámica interna & Resultado & Motivo operativo \\
+\midrule
+\([\rojo{i_g^d},\rojo{i_g^q},\morado{H_{LCL}}]^T\) &
+\((3,3,2)\) &
+\(\verde{v_{dc}}>0\), \(\cyan{L_f L_g C_f}\neq0\) y rango completo de \(\morado{\mat{E}_{z,LCL}}\) &
+Sin dinámica interna &
+Aceptada matemática &
+Linealiza el subsistema LCL completo, pero exige derivadas de alto orden, energía estimada y cancelación precisa. Es implementación exigente. \\
+\([\rojo{i_g^d},\rojo{i_g^q},\rojo{i_{PV}}]^T\) &
+\((3,3,1)\) &
+\(\verde{v_{dc}}>0\) &
+\(\verde{v_{dc}}\) &
+Primera candidata operativa &
+Regula la corriente de red y conserva la rama FV como salida explícita. Es la ruta más natural para comparar promedio y conmutado. \\
+\([\rojo{p_s},\rojo{q_s},\rojo{i_{PV}}]^T\) &
+\((3,3,1)\) &
+\(\|\verde{\vect{v}_{pcc}}\|\neq0\), \(\verde{v_{dc}}>0\) y marco angular confiable &
+\(\verde{v_{dc}}\) &
+Aceptada como lectura equivalente &
+Es útil cuando \(\verde{v_{pcc}}\) y el ángulo del PLL son confiables. Traduce el control de \(\rojo{\vect{i}_g}\) a potencia de red. \\
+\([\rojo{i_g^d},\rojo{i_g^q},\verde{v_{dc}}]^T\) &
+\((3,3,1)\) &
+\(\verde{v_{dc}}\neq0\), \(\rojo{i_{PV}}\neq0\) &
+\(\rojo{i_{PV}}\) &
+No primera candidata &
+Deja la rama FV como dinámica interna. Puede ser invertible localmente, pero no es la primera ruta para certificar operación física. \\
+\bottomrule
+\end{tabular}
+\caption{Linealización exacta LCL: candidatas aceptadas y rechazadas.}
+\label{tab:e11-lcl-candidates}
+\end{table}
 
-La Figura~\ref{fig:e11-state-lcl} deja la extensión LCL en su lugar correcto.
-En los puntos \(q_s=\{-5,-2,2,5\}\,\mathrm{kVAr}\), el cambio de coordenadas
-conserva rango ocho y la modulación se mantiene bajo el límite de tercer
-armónico. La energía total cambia poco entre \(\pm2\,\mathrm{kVAr}\) y sube en
-los extremos de \(\pm5\,\mathrm{kVAr}\), como se espera al aumentar la corriente
-de red. Esta evidencia habilita la formulación como diseño promedio y como
-auditoría matemática; no la transforma todavía en una ley conmutada aceptada,
-porque las derivadas de tercer orden de \(\rojo{\vect{i}_g}\) son sensibles a
-rizado, observador, discretización y saturación.
+La Tabla~\ref{tab:e11-lcl-candidates} deja la extensión LCL en su lugar
+correcto. La candidata con \(\morado{H_{LCL}}\) es la más completa desde el
+punto de vista matemático, porque no deja dinámica interna y conserva el rango
+del cambio de coordenadas en los puntos revisados. Sin embargo, su costo de
+implementación es alto: requiere derivadas o estimaciones de
+\(\dot{\rojo{\vect{i}}}_g\), \(\ddot{\rojo{\vect{i}}}_g\), energía almacenada y
+cancelación de términos sensibles al rizado. Por eso se conserva como diseño
+promedio y auditoría matemática, no como ley conmutada aceptada
+automáticamente.
+
+La primera candidata operativa con LCL sigue siendo
+\([\rojo{i_g^d},\rojo{i_g^q},\rojo{i_{PV}}]^T\). Esa elección separa la
+corriente del convertidor, la tensión del PCC y la corriente de red, pero evita
+que el controlador dependa de derivadas crudas de tercer orden. La auditoría
+gráfica original se conserva en el apéndice como evidencia secundaria; la
+decisión de diseño queda en esta tabla y en la validación con saturación,
+discretización y conmutación.
 
 \subsection*{Validación discreta y conmutada de la candidata LCL}
 
@@ -7153,5 +7230,30 @@ recorrido operativo multipunto:
   \item \path{operating_profile_base_decoupler.png}
   \item \path{operating_profile_lcl_decoupler.png}
 \end{itemize}
+
+\section{Auditorías gráficas complementarias}
+
+Las auditorías de barras se conservan solo como respaldo visual de los scripts.
+La decisión de diseño se lee en las tablas del cuerpo principal, porque una
+barra de rango o condicionamiento no muestra por sí sola si una candidata exige
+modulación imposible, duty fuera de rango o una dinámica interna riesgosa.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{exact_linearization_output_choices_e11.png}
+  \caption{Evidencia gráfica complementaria para la auditoría de salidas de la
+  linealización exacta nominal. La tabla del cuerpo principal resume la decisión
+  de aceptación o rechazo.}
+  \label{fig:app-e11-output-choices}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{exact_state_lcl_constructive_e11.png}
+  \caption{Evidencia gráfica complementaria para la auditoría de linealización
+  exacta con LCL. La figura muestra indicadores numéricos, pero la selección de
+  candidatas se realiza en la tabla principal.}
+  \label{fig:app-e11-state-lcl}
+\end{figure}
 
 \end{document}
