@@ -296,7 +296,7 @@ Archivo & Rol \\
 \code{run\_npp\_pv\_lcl\_operating\_points.m} & Calcula puntos promedio con filtro LCL. \\
 \code{run\_npp\_pv\_lcl\_switched\_benchmark.m} & Simula el NPP FV conmutado con LCL. \\
 \code{docs/figuras\_estandar.md} & Define el contrato visual de figuras. \\
-\code{docs/trazabilidad\_modelo.md} & Resume las convenciones tecnicas del modelo NPP FV. \\
+\code{docs/trazabilidad\_modelo.md} & Resume las convenciones técnicas del modelo NPP FV. \\
 \bottomrule
 \end{tabular}
 \caption{Mapa mínimo para usar el convertidor base.}
@@ -307,7 +307,7 @@ Archivo & Rol \\
 \section{Circuito de referencia}
 
 La Figura~\ref{fig:circuito} muestra el convertidor que se usa como referencia:
-panel FV, rama boost, enlace DC partido, inversor NPP trifasico y lado AC.
+panel FV, rama boost, enlace DC partido, inversor NPP trifásico y lado AC.
 Esta imagen fija el circuito de referencia usado por el paquete.
 
 \begin{figure}[H]
@@ -951,7 +951,7 @@ La rama boost usa
 
 \section{Portadoras}
 
-La configuracion nominal usa \(f_{n,r}=72\) para el inversor y \(f_{n,b}=80\) para la
+La configuración nominal usa \(f_{n,r}=72\) para el inversor y \(f_{n,b}=80\) para la
 rama boost. Para una red de \(50\) Hz:
 
 \begin{equation}
@@ -1880,7 +1880,7 @@ de cola queda en \(1.996\,\mathrm{kVAr}\), con
 \(2/\sqrt{3}=1.155\), y \(\max|m^{abc}|_\infty=0.965\). Sin desacoplador, la
 cola también llega cerca de \(2\,\mathrm{kVAr}\), pero durante el transitorio se
 exige \(\max\|\azul{\vect{m}}\|_{fis}=1.253\) y
-\(\max|m^{abc}|_\infty=1.066\). Esa diferencia es la compuerta relevante: el
+\(\max|m^{abc}|_\infty=1.066\). Esa diferencia define el criterio de aceptación relevante: el
 seguimiento promedio puede verse aceptable, pero el actuador pide una
 modulación físicamente no admisible.
 La muestra final confirma que ambos llegan al nuevo régimen, con
@@ -2251,8 +2251,8 @@ entrega puntos factibles desde aproximadamente \(-12\) hasta
 \(6.25\,\mathrm{kVAr}\). Ese rango es un rango de equilibrio y linealización,
 no una garantía de trayectoria. Sirve para decidir dónde tiene sentido ubicar
 polos, diseñar observadores y comparar herramientas de control. La simulación
-temporal, la saturación y la validación conmutada siguen siendo compuertas
-separadas.
+temporal, la saturación y la validación conmutada siguen siendo criterios de
+aceptación separados.
 
 \section{Conclusión}
 
@@ -2848,8 +2848,8 @@ anterior en un barrido sobre \(q_s\), con paso
 \(0.25\,\mathrm{kVAr}\). En este barrido, la matriz
 \(\morado{\mat{A}_y}\) no es el factor limitante: su condición se mantiene en
 \(\kappa(\morado{\mat{A}_y})=1.67\) y
-\(|\det(\morado{\mat{A}_y})|\approx6.10\times10^{12}\). La compuerta que cierra
-la región es física. La norma de modulación crece hacia el extremo capacitivo y
+\(|\det(\morado{\mat{A}_y})|\approx6.10\times10^{12}\). El criterio que cierra
+la región es físico. La norma de modulación crece hacia el extremo capacitivo y
 la última muestra aceptada queda en \(q_s=6.25\,\mathrm{kVAr}\), con
 \(\|\azul{\vect{m}}\|_{fis}=1.152<1.155\). En \(6.5\,\mathrm{kVAr}\) la
 modulación sale del límite de tercer armónico y el punto se rechaza, aunque la
@@ -3281,7 +3281,7 @@ Con esto, el convertidor nominal queda cerrado como planta base. Recién despué
 tiene sentido agregar LCL, porque el LCL no corrige errores del modelo base.
 Solo agrega separación física entre corriente del convertidor,
 \(\rojo{\vect{i}_r}\), tensión PCC, \(\verde{\vect{v}_{pcc}}\), y corriente de
-red, \(\rojo{\vect{i}_g}\). Si el nominal no pasa esta compuerta, el filtro LCL
+red, \(\rojo{\vect{i}_g}\). Si el nominal no pasa este criterio de aceptación, el filtro LCL
 solo trasladaría el problema a una planta más grande.
 
 \part{Convertidor NPP FV con filtro LCL}
@@ -3862,7 +3862,7 @@ La Figura~\ref{fig:lcl-mimo-conditioning} resume la diferencia de ruta. La
 salida \(\rojo{\vect{i}_r}\) es más cercana al inversor y resulta útil para
 diagnosticar cómo entra la acción de modulación al filtro. La salida
 \(\rojo{\vect{i}_g}\), en cambio, es la variable que realmente se entrega a la
-red y por eso es la compuerta correcta para servicios de red, potencia
+red y por eso es el criterio de aceptación correcto para servicios de red, potencia
 reactiva y PLL. La comparación confirma que el controlador debe diseñarse con
 la salida de red si el objetivo es estudiar interacción con la red, pero esa
 decisión obliga a validar que el cierre promedio y conmutado no excite la
@@ -4159,8 +4159,8 @@ LCL es más defendible como base para PLL y señales filtradas.
 
 El barrido cada \(0.25\,\mathrm{kVAr}\) no convierte al observador en un
 controlador global. Solo delimita una región donde tiene sentido linealizar,
-comparar condicionamiento y diseñar ganancias. La siguiente compuerta sigue
-siendo física: saturación, antiwindup, discretización, retardo y validación
+comparar condicionamiento y diseñar ganancias. El siguiente criterio de aceptación
+sigue siendo físico: saturación, antiwindup, discretización, retardo y validación
 conmutada antes de usar el observador como parte de un cierre final.
 
 \chapter{Análisis no lineal con LCL}
