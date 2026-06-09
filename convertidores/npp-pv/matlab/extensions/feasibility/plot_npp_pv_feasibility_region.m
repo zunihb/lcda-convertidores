@@ -62,14 +62,26 @@ fig_pq = local_plot_ps_qs_capacity(PQ, QQ, pq, cfg);
 local_export(fig_pq, fullfile(fig_dir, 'feasibility_ps_qs_capacity_map.png'));
 local_export(fig_pq, fullfile(selected_fig_dir, 'feasibility_ps_qs_capacity_map.png'));
 
+[cut, cut_summary] = local_qs_cut(cfg);
+writetable(cut, fullfile(out_dir, 'feasibility_qs_cut_ps0.csv'));
+writetable(cut, fullfile(selected_csv_dir, 'feasibility_qs_cut_ps0.csv'));
+writetable(cut_summary, fullfile(out_dir, 'feasibility_qs_cut_ps0_summary.csv'));
+writetable(cut_summary, fullfile(selected_csv_dir, 'feasibility_qs_cut_ps0_summary.csv'));
+fig_cut = local_plot_qs_cut(cut, cfg);
+local_export(fig_cut, fullfile(fig_dir, 'feasibility_qs_cut_ps0.png'));
+local_export(fig_cut, fullfile(selected_fig_dir, 'feasibility_qs_cut_ps0.png'));
+
 fprintf('Mapa de factibilidad E1 generado en:\n  %s\n', fig_dir);
 disp(summary);
 disp(points);
 disp(pq_summary);
+disp(cut_summary);
 
 function cfg = local_default_config()
 cfg.Rs = 0.5;
 cfg.Ls = 15e-3;
+cfg.Cdc = 47e-3;
+cfg.Ldc = 50e-3;
 cfg.Rdc = 2000;
 cfg.fs = 50;
 cfg.ws = 2*pi*cfg.fs;
@@ -227,6 +239,147 @@ local_style_axes();
 sgtitle('Extension E1 - Region de factibilidad NPP FV', 'FontWeight','bold');
 end
 
+function [cut, summary] = local_qs_cut(cfg)
+qs = linspace(-12e3, 8e3, 501).';
+n = numel(qs);
+cut = table;
+cut.qs_kvar = qs/1e3;
+cut.mnorm_fis = nan(n,1);
+cut.md = nan(n,1);
+cut.mq = nan(n,1);
+cut.ipv_low_a = nan(n,1);
+cut.ipv_high_a = nan(n,1);
+cut.mb_low = nan(n,1);
+cut.mb_high = nan(n,1);
+cut.ppv_req_kw = nan(n,1);
+cut.p_mpp_kw = nan(n,1);
+cut.alpha_A = nan(n,1);
+cut.feasible_low = false(n,1);
+[~, p_mpp] = local_pv_mpp(cfg);
+for k = 1:n
+    op = local_equilibrium_from_refs(0, qs(k), 650, cfg);
+    cut.mnorm_fis(k) = op.mnorm;
+    cut.md(k) = op.Md;
+    cut.mq(k) = op.Mq;
+    cut.ppv_req_kw(k) = op.Ppv_req/1e3;
+    cut.p_mpp_kw(k) = p_mpp/1e3;
+    cut.ipv_low_a(k) = op.Ipv;
+    cut.mb_low(k) = op.Mb;
+    cut.feasible_low(k) = op.feasible;
+
+    [ipv_high, high_ok] = local_high_current_pv_solution(op.Ppv_req, cfg);
+    if high_ok
+        vpv_high = local_pv_voltage(ipv_high, cfg);
+        cut.ipv_high_a(k) = ipv_high;
+        cut.mb_high(k) = 1 - vpv_high/650;
+    end
+
+    if isfinite(op.Ipv) && isfinite(op.Mb)
+        A = local_base_A(op, cfg);
+        cut.alpha_A(k) = max(real(eig(A)));
+    end
+end
+feas = cut.feasible_low;
+summary = table;
+summary.vdc_v = 650;
+summary.ps_kw = 0;
+summary.qs_min_feasible_kvar = min(cut.qs_kvar(feas));
+summary.qs_max_feasible_kvar = max(cut.qs_kvar(feas));
+[~, idx5] = min(abs(cut.qs_kvar - 5));
+summary.mnorm_at_5kvar = cut.mnorm_fis(idx5);
+summary.alpha_at_5kvar = cut.alpha_A(idx5);
+summary.p_mpp_kw = p_mpp/1e3;
+end
+
+function fig = local_plot_qs_cut(cut, cfg)
+fig = figure('Name','Corte q_s con p_s=0', 'Color','w', ...
+    'Position',[80 80 1250 920]);
+tiledlayout(3,2,'Padding','compact','TileSpacing','compact');
+q = cut.qs_kvar;
+blue = [0.00 0.35 0.85];
+red = [0.85 0.15 0.10];
+green = [0.20 0.55 0.20];
+orange = [0.88 0.45 0.05];
+purple = [0.45 0.20 0.65];
+gray = [0.25 0.25 0.25];
+
+nexttile; hold on; grid on; box on;
+plot(q, cut.mnorm_fis, 'Color', blue, 'LineWidth',1.6);
+yline(cfg.m_fis_max, 'k--', 'LineWidth',1.2, 'Label','2/sqrt(3)', ...
+    'LabelHorizontalAlignment','left');
+xline(5, ':', 'Color', gray, 'LineWidth',1.0);
+ylabel('||m||_{fis}');
+title('Norma física de modulación');
+local_style_axes();
+
+nexttile; hold on; grid on; box on;
+plot(q, cut.md, 'Color', blue, 'LineWidth',1.5);
+plot(q, cut.mq, 'Color', red, 'LineWidth',1.5);
+xline(5, ':', 'Color', gray, 'LineWidth',1.0);
+ylabel('m_r^{dq}');
+legend('m_r^d','m_r^q','Location','best');
+title('Moduladoras promedio');
+local_style_axes();
+
+nexttile; hold on; grid on; box on;
+plot(q, cut.ipv_low_a, 'Color', red, 'LineWidth',1.5);
+plot(q, cut.ipv_high_a, '--', 'Color', purple, 'LineWidth',1.5);
+xline(5, ':', 'Color', gray, 'LineWidth',1.0);
+ylabel('i_{PV} [A]');
+legend('rama baja','rama alta','Location','best');
+title('Corriente FV por rama');
+local_style_axes();
+
+nexttile; hold on; grid on; box on;
+plot(q, cut.mb_low, 'Color', blue, 'LineWidth',1.5);
+plot(q, cut.mb_high, '--', 'Color', purple, 'LineWidth',1.5);
+yline(0, 'k:', 'LineWidth',1.0);
+yline(1, 'k:', 'LineWidth',1.0);
+xline(5, ':', 'Color', gray, 'LineWidth',1.0);
+ylabel('m_b');
+legend('rama baja','rama alta','límites','Location','best');
+title('Duty promedio del boost');
+local_style_axes();
+
+nexttile; hold on; grid on; box on;
+plot(q, cut.ppv_req_kw, 'Color', orange, 'LineWidth',1.5);
+plot(q, cut.p_mpp_kw, '--', 'Color', green, 'LineWidth',1.5);
+xline(5, ':', 'Color', gray, 'LineWidth',1.0);
+ylabel('P [kW]');
+xlabel('q_s [kVAr]');
+legend('P_{PV,req}','P_{MPP}','Location','best');
+title('Potencia requerida y MPP');
+local_style_axes();
+
+nexttile; hold on; grid on; box on;
+plot(q, cut.alpha_A, 'Color', purple, 'LineWidth',1.5);
+yline(0, 'k--', 'LineWidth',1.0);
+xline(5, ':', 'Color', gray, 'LineWidth',1.0);
+ylabel('\alpha(A) [1/s]');
+xlabel('q_s [kVAr]');
+title('Abscisa espectral local');
+local_style_axes();
+
+sgtitle('Corte de operación nominal con p_s=0 y v_{dc}=650 V', ...
+    'FontWeight','bold');
+end
+
+function A = local_base_A(op, cfg)
+md = op.Md;
+mq = op.Mq;
+isd = op.Isd;
+isq = op.Isq;
+vdc = op.Vdc;
+ipv = op.Ipv;
+mb = op.Mb;
+g_pv = -cfg.k_pv/(cfg.Ipv_max - ipv);
+A = [...
+    -cfg.Rs/cfg.Ls,       cfg.ws,       md/(2*cfg.Ls),      0;
+    -cfg.ws,             -cfg.Rs/cfg.Ls, mq/(2*cfg.Ls),      0;
+    -md/(2*cfg.Cdc),     -mq/(2*cfg.Cdc), -1/(cfg.Rdc*cfg.Cdc), (1-mb)/cfg.Cdc;
+     0,                   0,             -(1-mb)/cfg.Ldc,   g_pv/cfg.Ldc];
+end
+
 function [PS, QS, data] = local_scan_ps_qs_capacity(cfg)
 ps_grid = linspace(-2.5e3, 2.5e3, 401);
 qs_grid = linspace(-12e3, 10e3, 441);
@@ -324,6 +477,32 @@ end
 function [ipv_mpp, p_mpp] = local_pv_mpp(cfg)
 ipv_mpp = fminbnd(@(i) -local_pv_power(i, cfg), 0, 0.999999*cfg.Ipv_max);
 p_mpp = local_pv_power(ipv_mpp, cfg);
+end
+
+function [ipv, ok] = local_high_current_pv_solution(Ppv_req, cfg)
+ipv = nan;
+ok = false;
+if Ppv_req <= 0
+    return;
+end
+ipv_mpp = fminbnd(@(i) -local_pv_power(i, cfg), 0, 0.999999*cfg.Ipv_max);
+Pmax = local_pv_power(ipv_mpp, cfg);
+if Ppv_req > Pmax
+    return;
+end
+if abs(Ppv_req - Pmax) <= 1e-8*max(Pmax, 1)
+    ipv = ipv_mpp;
+    ok = true;
+    return;
+end
+lower = min(ipv_mpp + 1e-8, 0.999999*cfg.Ipv_max);
+upper = 0.999999*cfg.Ipv_max;
+try
+    ipv = fzero(@(i) local_pv_power(i, cfg) - Ppv_req, [lower, upper]);
+    ok = isfinite(ipv);
+catch
+    ok = false;
+end
 end
 
 function local_plot_points(points)

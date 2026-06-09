@@ -674,6 +674,35 @@ aproximadamente desde \(-12.0\ \mathrm{kVAr}\) hasta
 para la rama FV de baja corriente usada en el manual no cruzan el dominio
 graficado, porque \(m_b\) queda alrededor de \(0.45\)--\(0.59\).
 
+\section{Corte de factibilidad para \texorpdfstring{\(p_s=0\)}{ps=0}}
+
+El mapa bidimensional fija la región general, pero el diseño del manual se
+mueve principalmente sobre el eje \(\naranja{p_s}=0\). Por eso se agrega un
+corte unidimensional en \(\naranja{q_s}\), manteniendo
+\(\verde{v_{dc}}=650\ \mathrm{V}\). Este corte muestra de forma directa qué
+variable impone la frontera capacitiva, cómo se comportan las dos soluciones
+del panel FV y si el equilibrio promedio conserva estabilidad local antes de
+pasar a controladores.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{feasibility_qs_cut_ps0.png}
+  \caption{Corte de operación con \(p_s=0\), \(v_{dc}=650\ \mathrm{V}\). El límite capacitivo aparece por modulación; la rama FV seleccionada es la de baja corriente y alto voltaje. El gráfico no reemplaza la validación conmutada, pero fija el rango donde tiene sentido linealizar y diseñar controladores.}
+  \label{fig:qs-cut-ps0}
+\end{figure}
+
+La figura confirma que el punto \(+5\ \mathrm{kVAr}\) se usa como prueba
+exigente y no como máximo absoluto del convertidor. La norma
+\(\azul{|m|_{\mathrm{fis}}}\) llega a \(1.1128\) en ese punto, por debajo de
+\(2/\sqrt{3}\), pero con poco margen respecto del borde capacitivo. La rama FV
+de baja corriente mantiene \(\rojo{i_{PV}}\) pequeño y
+\(\azul{m_b}\) alrededor de \(0.45\), mientras que la rama alta se acerca al
+límite superior de corriente y exige un duty mayor. La abscisa espectral
+\(\alpha(\mathbf{A})\) queda negativa sobre el corte evaluado, de modo que el
+equilibrio promedio es localmente estable como punto de partida. Esa lectura no
+autoriza todavía un controlador cerrado. Solo habilita linealizar, diseñar y
+luego exigir la validación temporal y conmutada.
+
 \section{Mapa complementario \texorpdfstring{\((q_s-v_{dc})\)}{(qs-vdc)}}
 
 Esta extensión debe producir mapas de factibilidad contra \(\naranja{q_s}\),
