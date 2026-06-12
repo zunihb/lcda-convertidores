@@ -14,13 +14,17 @@ campanas pesadas ni asumir MPC como punto de partida.
 ```text
 convertidores/
   npp-pv/       Convertidor NPP trifasico con panel FV.
+modulos/
+  pll/          PLLs y contrato angle_source reutilizables por convertidores.
 ```
 
 ## Filosofia del repositorio
 
 - El nucleo de cada convertidor debe ser pequeno, reproducible y documentado.
-- Los controles, PLLs, filtros y estudios aplicados se agregan como modulos.
-- Los PLLs quedan como extensiones acoplables mediante un contrato comun
+- Los controles, filtros y estudios aplicados se agregan como modulos o
+  extensiones acopladas al convertidor.
+- Los PLLs viven fuera de `convertidores/`, en `modulos/pll`, porque son bloques
+  reutilizables por distintas topologias mediante el contrato comun
   `pll_out`/`angle_source`.
 - El MPC queda como extension futura; no forma parte del cierre actual.
 - GitHub guarda codigo, documentacion, tablas livianas y figuras seleccionadas.
@@ -40,12 +44,34 @@ El benchmark calcula un punto de operacion, simula el modelo conmutado y genera
 figuras de sanidad para revisar enlace DC, panel FV, pulsos de rama DC, potencia
 instantanea y voltajes AC del convertidor.
 
+## Tests locales
+
+Los tests ligeros de arquitectura no requieren MATLAB:
+
+```bash
+./tests/run_static_tests.sh
+```
+
+Los tests MATLAB verifican el contrato del modulo comun `modulos/pll` y su
+acople con el NPP FV:
+
+```bash
+./tests/run_matlab_tests.sh
+```
+
+El runner busca `matlab` en el `PATH` y tambien en aplicaciones macOS tipo
+`/Applications/MATLAB_R2025b.app/bin/matlab`. Si se necesita fijar otra ruta:
+
+```bash
+MATLAB_BIN=/ruta/a/matlab ./tests/run_matlab_tests.sh
+```
+
 ## Ruta de crecimiento
 
 1. Convertidor NPP FV base.
 2. Modelo promedio y modelo conmutado auditados.
 3. Modulo de control normal con desacoplador.
-4. Filtro LCL y contrato de acople para PLLs discretos.
+4. Filtro LCL y acople al modulo comun de PLLs discretos.
 5. Supervisor `abc`, filtros y estudios aplicados.
 6. Extension MPC/control predictivo como etapa futura, fuera de esta entrega.
 

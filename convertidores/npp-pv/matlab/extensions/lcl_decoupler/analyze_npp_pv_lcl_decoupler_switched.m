@@ -10,8 +10,10 @@ clear; close all; clc;
 
 root_dir = fileparts(mfilename('fullpath'));
 npp_dir = fullfile(root_dir, '..', '..', '..');
+repo_dir = fullfile(npp_dir, '..', '..');
 common_dir = fullfile(npp_dir, 'matlab', 'common');
-pll_catalog_dir = fullfile(npp_dir, 'matlab', 'extensions', 'pll_catalog');
+pll_angle_dir = fullfile(repo_dir, 'modulos', 'pll', 'matlab', 'angle_source');
+pll_catalog_dir = fullfile(repo_dir, 'modulos', 'pll', 'matlab', 'catalog');
 selected_dir = fullfile(npp_dir, 'results_selected');
 selected_fig_dir = fullfile(selected_dir, 'figures');
 selected_csv_dir = fullfile(selected_dir, 'csv');
@@ -22,6 +24,7 @@ local_mkdir(fig_dir);
 local_mkdir(selected_fig_dir);
 local_mkdir(selected_csv_dir);
 addpath(common_dir);
+addpath(pll_angle_dir);
 addpath(pll_catalog_dir);
 
 cfg = local_default_config();

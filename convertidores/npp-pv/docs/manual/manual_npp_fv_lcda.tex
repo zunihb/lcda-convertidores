@@ -661,6 +661,59 @@ Para inyección de tercer armónico,
   \azul{m_{\mathrm{fis},\max}}=\frac{2}{\sqrt{3}}.
 \end{equation}
 
+Sobre el corte principal del manual, con \(\naranja{p_s}=0\) y
+\(\verde{v_{dc}}=650\,\mathrm{V}\), la operación máxima no se toma por
+suposición sino desde el barrido de factibilidad. En el código se evalúa la
+grilla
+
+\begin{equation}
+  \naranja{q_s}\in[-12,8]\,\mathrm{kVAr},
+  \qquad
+  \Delta \naranja{q_s}=0.04\,\mathrm{kVAr},
+\end{equation}
+
+y para cada punto se calcula \(\rojo{i_s^q}\), \(\azul{m_r^d}\),
+\(\azul{m_r^q}\), \(\azul{m_b}\), \(\rojo{i_{PV}}\) y
+\(\azul{\|m\|_{\mathrm{fis}}}\). El indicador
+\(\code{feasible\_low}\) queda verdadero solo si la rama FV de baja corriente,
+el boost y la modulación cumplen simultáneamente sus límites. Por tanto, los
+límites usados en el manual son
+
+\begin{equation}
+  \naranja{Q_{\max}^{cap}}=
+  \max\{\naranja{q_s}:\code{feasible\_low}(\naranja{q_s})=1\},
+  \qquad
+  \naranja{Q_{\max}^{ind}}=
+  \min\{\naranja{q_s}:\code{feasible\_low}(\naranja{q_s})=1\}.
+\end{equation}
+
+Esta lectura coincide con el gráfico de corte de
+la Figura~\ref{fig:qs-cut-ps0}: el borde capacitivo aparece cuando la curva de
+\(\azul{\|m\|_{\mathrm{fis}}}\) alcanza \(2/\sqrt{3}\). En la grilla, el punto
+\(+6.32\,\mathrm{kVAr}\) todavía cumple
+\(\azul{\|m\|_{\mathrm{fis}}}=1.153858\), mientras que el punto siguiente
+\(+6.36\,\mathrm{kVAr}\) sube a \(1.155104\), por sobre el límite
+\(1.154701\). En el lado inductivo, \(-12.00\,\mathrm{kVAr}\) sigue cumpliendo
+con margen; por eso se reporta como extremo evaluado, no como frontera física
+continua cerrada. La Tabla~\ref{tab:qmax-ps0} resume esos valores:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.24\textwidth}rrrrp{0.24\textwidth}}
+\toprule
+Lado de operación & \(q_s\) [kVAr] & \(\|m\|_{\mathrm{fis}}\) & \(i_{PV}\) [A] & \(m_b\) & Criterio activo \\
+\midrule
+Máximo inductivo & \(-12.00\) & \(0.586\) & \(2.048\) & \(0.469\) & Punto extremo de la malla factible evaluada. \\
+Nominal inductivo & \(-5.00\) & \(0.802\) & \(0.839\) & \(0.455\) & Punto de diseño con margen amplio. \\
+Nominal capacitivo & \(+5.00\) & \(1.113\) & \(0.839\) & \(0.455\) & Punto de diseño exigente. \\
+Máximo capacitivo & \(+6.32\) & \(1.154\) & \(0.987\) & \(0.456\) & Límite de modulación con tercer armónico. \\
+\bottomrule
+\end{tabular}
+\caption{Valores de operación máxima sobre el corte \(p_s=0\), \(v_{dc}=650\,\mathrm{V}\). El máximo capacitivo es el último punto aceptado antes de superar \(\|m\|_{\mathrm{fis}}\le2/\sqrt{3}\); el extremo inductivo queda dentro de margen en la malla evaluada.}
+\label{tab:qmax-ps0}
+\end{table}
+
 \section{Mapa máximo de operación \texorpdfstring{\((p_s-q_s)\)}{(ps-qs)}}
 
 Los puntos \(\pm 5\ \mathrm{kVAr}\) y \(\pm 2\ \mathrm{kVAr}\) no definen por sí
@@ -727,7 +780,8 @@ La lectura cuantitativa del mapa confirma por qué el punto
 pero cerca de \(\azul{2/\sqrt{3}}\). En \(p_s=0\) y
 \(\verde{v_{dc}}=650\ \mathrm{V}\), el barrido MATLAB acepta
 aproximadamente desde \(-12.0\ \mathrm{kVAr}\) hasta
-\(+6.3\ \mathrm{kVAr}\) dentro de la malla seleccionada. Los contornos
+\(+6.32\ \mathrm{kVAr}\) dentro de la malla seleccionada, como se resume en la
+Tabla~\ref{tab:qmax-ps0}. Los contornos
 \(\azul{m_b=0}\) y \(\azul{m_b=1}\) se auditan como restricciones del boost;
 para la rama FV de baja corriente usada en el manual no cruzan el dominio
 graficado, porque \(m_b\) queda alrededor de \(0.45\)--\(0.59\).
@@ -3184,6 +3238,9 @@ Por lo tanto, una parametrización nominal de segundo orden es
 Antes de usar el PLL para conclusiones de control se debe declarar la señal de
 medición. En este capítulo la señal es la tensión de red ideal/base, por lo que
 no se concluye todavía sobre PCC, rizado LCL ni señales filtradas.
+Desde el punto de vista del repositorio, el PLL no pertenece al convertidor:
+las topologías reutilizables viven en \code{modulos/pll} y este capítulo solo
+valida cómo una fuente angular externa se acopla al NPP FV.
 
 \begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo SRF--PLL.}]
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/pll_srf')
@@ -3332,21 +3389,95 @@ En las figuras se debe distinguir:
   \item corrientes DC y potencias tipo benchmark.
 \end{itemize}
 
+Antes de simular el LCL se fijan dos niveles de diseño. El primero corresponde
+al convertidor nominal que ya pasó la validación sin filtro; el segundo
+corresponde a los componentes que agregan la separación
+\(\rojo{\vect{i}_r}/\rojo{\vect{i}_g}/\verde{\vect{v}_{pcc}}\). El filtro no se
+dimensiona para aumentar artificialmente el rango reactivo, sino para mantener el
+mismo convertidor dentro de \(\Omega_{op}\), con una resonancia por sobre la red
+y suficientemente por debajo de la portadora.
+
 \begin{table}[H]
 \centering
 \small
-\begin{tabular}{p{0.18\textwidth}p{0.18\textwidth}p{0.52\textwidth}}
+\begin{tabular}{p{0.24\textwidth}p{0.18\textwidth}p{0.44\textwidth}}
 \toprule
-Parámetro & Valor & Descripción \\
+Componente base & Valor & Rol de diseño \\
 \midrule
-\(R_f\) & \(0.25~\Omega\) & Resistencia de la rama del convertidor. \\
-\(L_f\) & \(7.5\) mH & Inductancia de la rama del convertidor. \\
-\(C_f\) & \(2.2~\mu\mathrm{F}\) & Capacitor del PCC. \\
-\(R_g\) & \(0.25~\Omega\) & Resistencia de la rama de red. \\
-\(L_g\) & \(7.5\) mH & Inductancia de la rama de red. \\
+\(\verde{V_{s,\mathrm{fase}}}\) & \(220\,\mathrm{V_{rms}}\) & Define \(v_s^d=220\sqrt{3}\,\mathrm{V}\) en la transformación invariante en potencia. \\
+\(\morado{f_s}\) & \(50\,\mathrm{Hz}\) & Fija \(\omega_s=2\pi f_s\), las portadoras sincronizadas y la escala de régimen. \\
+\(\verde{v_{dc}}\) & \(650\,\mathrm{V}\) & Tensión DC nominal usada para calcular moduladoras y margen físico. \\
+\(\cyan{L_s}\) & \(15\,\mathrm{mH}\) & Impedancia equivalente de la ruta sin LCL; se reemplaza por \(L_f+L_g\) al separar el filtro. \\
+\(\cyan{R_s}\) & \(0.5\,\Omega\) & Pérdida serie equivalente de la ruta sin LCL; en el LCL se reparte como \(R_f+R_g\). \\
+\(\cyan{C_{dc}}\) & \(47\,\mathrm{mF}\) & Capacitancia equivalente usada en el modelo promedio del enlace DC. \\
+\(\cyan{L_{dc}}\) & \(50\,\mathrm{mH}\) & Inductancia de la rama boost FV. \\
+\(\cyan{R_{dc}}\) & \(2000\,\Omega\) & Carga/pérdida equivalente del enlace DC. \\
+\(\morado{f_{sw,r}}\), \(\morado{f_{sw,b}}\) & \(3.6\,\mathrm{kHz}\), \(4.0\,\mathrm{kHz}\) & Frecuencias de conmutación del inversor NPP y boost. \\
 \bottomrule
 \end{tabular}
-\caption{Parámetros LCL usados en los scripts promedio y conmutado.}
+\caption{Parámetros de diseño del convertidor nominal antes de agregar LCL.}
+\label{tab:base-design-parameters}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.18\textwidth}rrrrrr}
+\toprule
+Caso nominal & \(q_s\) [kVAr] & \(i_s^q\) [A] & \(i_{PV}\) [A] & \(m_r^d\) & \(m_r^q\) & \(\|m\|_{\mathrm{fis}}\) \\
+\midrule
+Capacitivo & \(+5\) & \(-13.122\) & \(0.839\) & \(1.3627\) & \(-0.0202\) & \(1.1128\) \\
+Inductivo & \(-5\) & \(+13.122\) & \(0.839\) & \(0.9822\) & \(+0.0202\) & \(0.8021\) \\
+\bottomrule
+\end{tabular}
+\caption{Dos casos extremos usados como puntos nominales del convertidor sin LCL. El caso capacitivo queda cerca del borde de modulación y por eso se usa como prueba exigente; el caso inductivo conserva margen mayor.}
+\label{tab:nominal-design-cases}
+\end{table}
+
+El filtro LCL conserva el tamaño eléctrico total de la rama AC base:
+\(\cyan{L_f}+\cyan{L_g}=15\,\mathrm{mH}\) y
+\(\cyan{R_f}+\cyan{R_g}=0.5\,\Omega\). La diferencia es que ahora la caída de
+tensión y la corriente del capacitor se calculan explícitamente en el PCC. Con
+\(\cyan{L_f}=\cyan{L_g}=7.5\,\mathrm{mH}\) y
+\(\cyan{C_f}=2.2\,\mu\mathrm{F}\), la frecuencia resonante queda
+\(\morado{f_{res}}=1.75\,\mathrm{kHz}\), es decir
+\(\morado{f_{res}}\approx35\,\morado{f_s}\) y
+\(\morado{f_{res}}\approx0.49\,\morado{f_{sw,r}}\). Así se evita ubicar la
+resonancia cerca de \(50\,\mathrm{Hz}\), pero se mantiene dentro de una banda que
+el capítulo de control debe tratar explícitamente.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.17\textwidth}p{0.18\textwidth}p{0.53\textwidth}}
+\toprule
+Parámetro LCL & Valor & Criterio de diseño \\
+\midrule
+\(\cyan{R_f}\) & \(0.25~\Omega\) & Mitad de la resistencia serie equivalente; amortigua la rama del convertidor. \\
+\(\cyan{L_f}\) & \(7.5\,\mathrm{mH}\) & Mitad de la inductancia AC base; separa corriente interna \(i_r\). \\
+\(\cyan{C_f}\) & \(2.2\,\mu\mathrm{F}\) & Capacitor del PCC; define la corriente \(i_c\) y la resonancia LCL. \\
+\(\cyan{R_g}\) & \(0.25~\Omega\) & Mitad de la resistencia serie equivalente; representa la rama hacia red. \\
+\(\cyan{L_g}\) & \(7.5\,\mathrm{mH}\) & Mitad de la inductancia AC base; separa corriente de red \(i_g\). \\
+\(\morado{f_{res}}\) & \(1.75\,\mathrm{kHz}\) & \(35.0 f_s\) y \(0.49 f_{sw,r}\); no se confunde con la fundamental y debe auditarse en control. \\
+\bottomrule
+\end{tabular}
+\caption{Parámetros de diseño del filtro LCL usado en los scripts promedio y conmutado.}
+\label{tab:lcl-design-parameters}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.16\textwidth}rrrrrr}
+\toprule
+Caso LCL & \(q_s\) [kVAr] & \(i_g^q\) [A] & \(i_r^q\) [A] & \(v_{pcc}^d\) [V] & \(v_r^d\) [V] & \(\|m\|_{\mathrm{fis}}\) \\
+\midrule
+Capacitivo & \(+5\) & \(-13.122\) & \(-13.406\) & \(411.97\) & \(443.56\) & \(1.1145\) \\
+Inductivo & \(-5\) & \(+13.122\) & \(+12.880\) & \(350.13\) & \(319.79\) & \(0.8036\) \\
+\bottomrule
+\end{tabular}
+\caption{Puntos LCL de diseño para los dos casos nominales extremos. La diferencia entre \(i_g^q\) e \(i_r^q\) aparece por la corriente del capacitor; el caso capacitivo sigue siendo el punto más exigente de modulación.}
+\label{tab:lcl-design-cases}
 \end{table}
 
 \begin{figure}[H]
@@ -4741,7 +4872,9 @@ manual es concreta: todo PLL futuro debe indicar si usa
 \(\verde{\vect{v}_s}\), \(\verde{\vect{v}_{pcc}}\) o
 \(\verde{\vect{v}_f}\), debe mantener \(T_{s,PLL}=20\,\mu\mathrm{s}\) cuando se
 compare con los PLLs discretos del repositorio, y debe reportar error de fase y
-frecuencia con la convención referencia menos estimado.
+frecuencia con la convención referencia menos estimado. La implementación del
+PLL debe agregarse en \code{modulos/pll}; dentro del convertidor solo queda la
+prueba de acoplamiento y la señal medida usada por esa prueba.
 
 
 
@@ -5073,8 +5206,9 @@ Para la ruta con LCL, la medición recomendada es \(\verde{\vect{v}_{pcc}}\)
 filtrada. Si no se usa filtro, el capítulo debe declarar que el PLL queda
 expuesto al rizado del PCC. El cierre actual usa el SRF--PLL como validación
 nominal con medición red o PCC, contrato \code{pll\_out}, catálogo
-\code{RPLL}/\code{DSOGI-FLL} y \(T_{s,PLL}=20\,\mu\mathrm{s}\). Desbalance,
-eventos y CIGRE permanecen fuera del cierre.
+\code{RPLL}/\code{DSOGI-FLL} ubicado en \code{modulos/pll} y
+\(T_{s,PLL}=20\,\mu\mathrm{s}\). Desbalance, eventos y CIGRE permanecen fuera
+del cierre.
 
 Para diseño de pequeña señal,
 

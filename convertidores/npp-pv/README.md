@@ -4,8 +4,9 @@ Modulo base del repositorio LCDA Convertidores para un convertidor trifasico
 NPP con panel fotovoltaico. El foco inicial de este paquete es el convertidor
 normal: modelo promedio, modelo conmutado, panel FV, enlace DC partido y
 senales de verificacion. El control normal con desacoplador se deja como modulo
-acoplable; el MPC, los PLLs, filtros y casos de corrientes desbalanceadas se
-tratan como extensiones sobre esta base.
+acoplable; los filtros y casos de corrientes desbalanceadas se tratan como
+extensiones sobre esta base. Los PLLs reutilizables viven fuera del convertidor,
+en `../../modulos/pll`, y este paquete solo conserva pruebas de acoplamiento.
 
 ## Alcance
 
@@ -36,7 +37,7 @@ docs/
   guia_uso_codigo.md            Guia corta para correr y defender el codigo.
   trazabilidad_modelo.md  Convenciones tecnicas del modelo NPP FV.
 matlab/
-  common/                       Contratos comunes: fuente angular PLL/control.
+  common/                       Wrappers NPP FV para fuente angular PLL/control.
   converter/                    Nucleo NPP FV promedio/conmutado.
   control/
     decoupler/                  Control normal MIMO con desacoplador estatico.
@@ -54,7 +55,7 @@ matlab/
     lcl_decoupler/              LCL promedio con control normal desacoplado.
     linearization_stability/    Extension E5: polos y estabilidad local.
     modulation_strategy/        Extension E3: tercer armonico vs minmax.
-    pll_catalog/                PLLs acoplables por contrato pll_out.
+    pll_catalog/                Validacion NPP FV del catalogo comun PLL.
     pll_srf/                    SRF-PLL nominal red/PCC.
     state_observer/             Extension E8: estados, integrador y observador.
     mpc/                        Extension futura: control predictivo anclable.
@@ -292,7 +293,7 @@ tiene `tail_frequency_error_rms_hz = 0.36`, mientras que
 `PCC rizado filtrado` baja a `0.049`. No incluye todavia desbalances, CIGRE ni
 eventos.
 
-## Interfaz PLL/control y catalogo inicial
+## Interfaz PLL/control y catalogo comun
 
 Antes de implementar nuevas familias de PLL, el repositorio deja fijado el
 contrato comun de fase y frecuencia:
@@ -304,25 +305,34 @@ cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensio
 analyze_npp_pv_pll_interface
 ```
 
-El contrato vive en `matlab/common/` y entrega siempre:
+La implementacion reusable vive en `../../modulos/pll/matlab/angle_source/`.
+Este convertidor deja wrappers de compatibilidad en `matlab/common/` y entrega
+siempre:
 
 - `theta_grid`, `omega_grid`: fase y frecuencia fisica de la red o escenario;
 - `theta_ctrl`, `omega_ctrl`: fase y frecuencia que ve el control;
 - `voltage_scale`: escala de tension para eventos futuros;
 - `pll_meta`: identificador de la topologia externa.
 
-El catalogo inicial de PLLs acoplables se corre con:
+El catalogo reusable de PLLs esta fuera de este convertidor:
+
+```text
+../../modulos/pll/matlab/catalog/
+```
+
+La validacion de ese catalogo contra el NPP FV se corre con:
 
 ```matlab
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/pll_catalog')
 analyze_npp_pv_pll_catalog_coupling
 ```
 
-Por ahora deja dos bloques discretos tomados como familias del banco de avances:
-`RPLL` y `DSOGI-FLL`, ambos con `Ts_pll = 20 us` por defecto. Ambos exportan un
-`pll_out` con `t`, `theta_hat`, `omega_hat`, `fhat_hz`, `Ts_pll` y `meta`, y
-luego se convierten a `angle_source`. Las metricas del CSV usan la convencion
-`referencia - estimado`, dejando el signo declarado en `error_sign`. En la
+Por ahora el modulo comun deja dos bloques discretos tomados como familias del
+banco de avances: `RPLL` y `DSOGI-FLL`, ambos con `Ts_pll = 20 us` por defecto.
+Ambos exportan un `pll_out` con `t`, `theta_hat`, `omega_hat`, `fhat_hz`,
+`Ts_pll` y `meta`, y luego se convierten a `angle_source`. Las metricas del CSV
+usan la convencion `referencia - estimado`, dejando el signo declarado en
+`error_sign`. En la
 corrida nominal, `RPLL` queda con `theta_tail_rms_deg = 0.0018` y
 `freq_tail_rms_hz = 0.11`, mientras que `DSOGI-FLL` queda con
 `theta_tail_rms_deg = 0.268` y `freq_tail_rms_hz = 0.00070`. El control normal
