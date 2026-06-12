@@ -531,6 +531,7 @@ local_bar_spectrum(h_plot, mag_bar, c);
 ylabel('$|I_h|/|I_1|$ [\%]', 'Interpreter','latex');
 title('(a) Corriente AC fase a: $i_s^a$', 'Interpreter','latex');
 legend({'3er armonico','min--max'}, 'Location','northeast');
+local_annotate_hidden_hf_current(gca, h_plot, mag_bar, cfg);
 local_style_axes();
 
 nexttile; hold on; grid on; box on;
@@ -585,6 +586,17 @@ set(gca, 'YScale','log');
 ylim([1 max(120, 1.12*max(mag_bar(:)))]);
 yticks([1 10 100]);
 grid on; box on;
+end
+
+function local_annotate_hidden_hf_current(ax, h_plot, mag_bar, cfg)
+hf_band = h_plot >= cfg.fn_r - 3 & h_plot <= cfg.fn_b + 3;
+hf_peak = max(mag_bar(hf_band, :), [], 'all');
+if hf_peak < 1
+    text(ax, mean([cfg.fn_r, cfg.fn_b]), 1.45, 'bandas HF < 1%', ...
+        'HorizontalAlignment','center', 'VerticalAlignment','bottom', ...
+        'FontSize',8.5, 'Color',[0.25 0.25 0.25], ...
+        'BackgroundColor','w', 'Margin',1.5);
+end
 end
 
 function local_add_harmonic_markers(ax, cfg)
