@@ -535,6 +535,7 @@ ylabel('$|I_h|/|I_1|$ [\%]', 'Interpreter','latex');
 title('(a) Corriente AC fase a: $i_s^a$', 'Interpreter','latex');
 legend({'3er armonico','min--max'}, 'Location','southwest');
 local_style_axes();
+local_add_harmonic_markers(gca, cfg, true);
 
 nexttile; hold on; grid on; box on;
 for i_mode = 1:numel(modes)
@@ -546,6 +547,7 @@ end
 ylabel('$|I_{dcp,h}|/|I_{dcp,1}|$ [\%]', 'Interpreter','latex');
 title('(b) Corriente DC positiva pulsante: $i_{dcp}$', 'Interpreter','latex');
 local_style_axes();
+local_add_harmonic_markers(gca, cfg, false);
 
 nexttile; hold on; grid on; box on;
 for i_mode = 1:numel(modes)
@@ -558,6 +560,7 @@ ylabel('$|I_{D,h}|/|I_{D,1}|$ [\%]', 'Interpreter','latex');
 xlabel('Orden armonico $h=f/f_s$', 'Interpreter','latex');
 title('(c) Corriente de diodo de la rama boost: $i_D$', 'Interpreter','latex');
 local_style_axes();
+local_add_harmonic_markers(gca, cfg, false);
 
 for ax = findall(fig, 'Type', 'axes').'
     xlim(ax, [1 cfg.spec_hmax]);
@@ -572,9 +575,34 @@ end
 
 function local_log_spectrum(h, mag, color, cfg)
 idx = h >= 1 & h <= cfg.spec_hmax & mag > 0 & isfinite(mag);
-semilogy(h(idx), mag(idx), '.-', 'Color', color, 'MarkerSize', 4, ...
-    'LineWidth', 0.65);
+semilogy(h(idx), mag(idx), 'o', 'Color', color, ...
+    'MarkerFaceColor', color, 'MarkerSize', 2.8, 'LineStyle','none');
 set(gca, 'XScale','log', 'YScale','log');
+end
+
+function local_add_harmonic_markers(ax, cfg, show_labels)
+marker_h = [3, 5, cfg.fn_r, cfg.fn_b];
+marker_label = {'$h=3$', '$h=5$', '$h=72$', '$h=80$'};
+for k = 1:numel(marker_h)
+    if show_labels
+        if k <= 2
+            xl = xline(ax, marker_h(k), ':', marker_label{k}, ...
+                'Color',[0.22 0.22 0.22], 'LineWidth',0.75, ...
+                'Interpreter','latex', 'LabelOrientation','horizontal', ...
+                'LabelVerticalAlignment','top', ...
+                'LabelHorizontalAlignment','left');
+        else
+            xl = xline(ax, marker_h(k), ':', marker_label{k}, ...
+                'Color',[0.22 0.22 0.22], 'LineWidth',0.75, ...
+                'Interpreter','latex', 'LabelOrientation','aligned', ...
+                'LabelVerticalAlignment','middle');
+        end
+    else
+        xl = xline(ax, marker_h(k), ':', ...
+            'Color',[0.50 0.50 0.50], 'LineWidth',0.60);
+    end
+    xl.HandleVisibility = 'off';
+end
 end
 
 function [h_order, mag_pct] = local_harmonic_spectrum(t, x, fs_grid, fs_spec, tail_s, norm_mode)
@@ -593,18 +621,29 @@ X = fft(xw);
 amp = abs(X(1:floor(n/2)+1))/(sum(win)/2);
 f = (0:numel(amp)-1).'*(fs_spec/n);
 h_order = f/fs_grid;
-valid = h_order >= 1;
+h_plot = (1:floor(100)).';
+amp_plot = local_extract_integer_harmonics(h_order, amp, h_plot);
 if norm_mode == "fundamental"
-    [~, i1] = min(abs(h_order - 1));
-    ref = max(amp(i1), eps);
+    ref = max(amp_plot(1), eps);
 else
-    ref = max(amp(valid), [], 'omitnan');
+    ref = max(amp_plot, [], 'omitnan');
     ref = max(ref, eps);
 end
-mag_pct = 100*amp/ref;
-valid_plot = h_order >= 1 & h_order <= 100;
-h_order = h_order(valid_plot);
-mag_pct = mag_pct(valid_plot);
+mag_pct = 100*amp_plot/ref;
+h_order = h_plot;
+end
+
+function amp_h = local_extract_integer_harmonics(h_order, amp, h_targets)
+amp_h = zeros(size(h_targets));
+for k = 1:numel(h_targets)
+    band = abs(h_order - h_targets(k)) <= 0.05;
+    if any(band)
+        amp_h(k) = max(amp(band), [], 'omitnan');
+    else
+        [~, idx] = min(abs(h_order - h_targets(k)));
+        amp_h(k) = amp(idx);
+    end
+end
 end
 
 function thd = local_current_thd(t, ia, fs_grid, fs_spec)
