@@ -1468,19 +1468,21 @@ el número de eventos del inversor en la ventana final queda alrededor de
 Para cerrar la lectura PWM se agrega el espectro armónico de la corriente AC y
 de las corrientes DC pulsantes. Para el espectro armónico se elimina la
 componente continua y se extraen únicamente los órdenes enteros
-\(h=1,2,\ldots,10\) y se grafican como barras agrupadas. Esta forma evita que
+\(h=1,2,\ldots,100\) y se grafican como barras agrupadas. Esta forma evita que
 los bins intermedios de la FFT ensucien la lectura y permite comparar
 directamente la magnitud de cada armónico entre inyección de tercer armónico y
 min--max. En la corriente AC la normalización se hace respecto de la
 fundamental \(h=1\). En las corrientes DC pulsantes se normaliza respecto del
-máximo de los diez armónicos mostrados, porque su componente de orden uno no
+máximo de los armónicos mostrados, porque su componente de orden uno no
 es una fundamental senoidal de red y puede hacer que el perfil quede
-artificialmente sobredimensionado.
+artificialmente sobredimensionado. El eje vertical se muestra en escala
+logarítmica para que se vean simultáneamente los primeros armónicos y las
+bandas altas asociadas a \(f_{sw,r}/f_s=72\) y \(f_{sw,b}/f_s=80\).
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.98\textwidth]{pwm_harmonic_spectrum_cap_ind.png}
-  \caption{Primeros 10 armónicos normalizados para \(q_s=5\,\mathrm{kVAr}\) capacitivo. Se muestran \(i_s^a\), \(i_{dcp}\) e \(i_D\), comparando inyección de tercer armónico y min--max. La corriente AC se normaliza respecto de \(h=1\); las corrientes DC pulsantes se normalizan respecto del máximo de los diez armónicos mostrados.}
+  \caption{Espectro armónico normalizado para \(q_s=5\,\mathrm{kVAr}\) capacitivo. Se muestran \(i_s^a\), \(i_{dcp}\) e \(i_D\), comparando inyección de tercer armónico y min--max para \(h=1,\ldots,100\). La corriente AC se normaliza respecto de \(h=1\); las corrientes DC pulsantes se normalizan respecto del máximo de los armónicos mostrados. Las líneas verticales marcan \(h=3\), \(h=5\), \(h=72\) y \(h=80\).}
   \label{fig:pwm-harmonic-spectrum}
 \end{figure}
 
@@ -1489,8 +1491,8 @@ AC, la energía dominante queda en la fundamental y aparecen agrupaciones cerca
 de los múltiplos asociados a la portadora del inversor. En las corrientes DC
 pulsantes no interesa la componente continua para esta comparación, sino las
 bandas que introduce la conmutación. Por eso el gráfico retira DC, normaliza
-cada señal con una referencia local de lectura y muestra los primeros órdenes
-armónicos como barras. En esta corrida, min--max y tercer
+cada señal con una referencia local de lectura y muestra los órdenes armónicos
+como barras hasta \(h=100\). En esta corrida, min--max y tercer
 armónico entregan THD parecida en operación balanceada, pero dejan huellas
 distintas en las corrientes DC pulsantes. Esa diferencia es precisamente la
 razón para conservar ambas estrategias habilitadas cuando se estudien punto
