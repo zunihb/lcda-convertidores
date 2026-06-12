@@ -1,38 +1,30 @@
-# Catalogo PLL acoplable
+# Validacion NPP FV del catalogo PLL comun
 
-Esta carpeta contiene topologias livianas de PLL que exportan el mismo contrato
-`pll_out` usado por el convertidor:
+Esta carpeta ya no contiene las topologias reutilizables de PLL. Esas funciones
+viven fuera de `convertidores/`, en:
 
-- `t`
-- `theta_hat`
-- `omega_hat`
-- `meta`
+```text
+../../../../../modulos/pll/matlab/catalog/
+../../../../../modulos/pll/matlab/angle_source/
+```
+
+La responsabilidad de esta carpeta es verificar que el catalogo comun se acopla
+correctamente al convertidor NPP FV mediante `pll_out` y `angle_source`.
+
+## Ejecutar
+
+```matlab
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/pll_catalog')
+analyze_npp_pv_pll_catalog_coupling
+```
+
+El script agrega al path el modulo comun `modulos/pll`, ejecuta `RPLL` y
+`DSOGI-FLL` con `Ts_pll = 20 us`, y exporta
+`pll_catalog_coupling_summary.csv` en `results_selected/csv/`.
+
+## Regla de arquitectura
 
 El convertidor no debe depender de detalles internos de cada PLL. Solo debe
-crear una fuente angular con `lcda_npp_pv_make_angle_source(..., 'pll_out', ...)`
-y usar `theta_ctrl` para Park/modulacion y `omega_ctrl` para desacoplo cruzado.
-
-Topologias iniciales, ambas discretas y con `Ts_pll = 20 us` por defecto:
-
-- `lcda_pll_rpll_discrete.m`: RPLL con error SRF normalizado, rama
-  pasa-bajos/pasa-altos y PI discreto trapezoidal.
-- `lcda_pll_dsogi_fll_discrete.m`: DSOGI-FLL con SOGI en alpha/beta,
-  componente de secuencia positiva, FLL interno y PI discreto trapezoidal.
-
-Estas implementaciones son bloques de acople y comparacion inicial. No reemplazan
-la validacion completa de Avance SIMU para eventos, desbalances o CIGRE.
-
-## Cierre de esta entrega
-
-El catalogo queda cerrado, por ahora, con dos familias discretas y un criterio
-de integracion:
-
-- `pll_catalog_coupling_summary.csv` verifica que `RPLL` y `DSOGI-FLL` exportan
-  `pll_out` con la convencion `reference_minus_estimated`.
-- `lcl_pll_coupling_summary.csv` verifica el uso de esas fuentes angulares en
-  el LCL con control normal cerrado. En esa validacion nominal, `oracle` y `RPLL`
-  pasan como fuentes de control listas; `DSOGI-FLL` queda acoplable, pero no se
-  declara baseline cerrado porque no conserva la condicion `stationary_core`.
-
-DDSRF, FFDSOGI, DSOGI+RC y Perez-RWF quedan inventariados para una etapa
-posterior. El control predictivo/MPC no se trabaja en este cierre.
+recibir `theta_ctrl` para Park/modulacion y `omega_ctrl` para desacoplo cruzado.
+Nuevas topologias deben agregarse primero en `modulos/pll` y despues validarse
+contra este convertidor si corresponde.

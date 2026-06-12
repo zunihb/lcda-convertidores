@@ -5,12 +5,11 @@ que el PLL no compensa la carga: entrega fase, frecuencia y una base temporal
 para medir por ciclo. El supervisor usa esa informacion para formar referencias
 y evaluar margen.
 
-El contrato comun queda en `matlab/common/`:
+El contrato comun reusable vive en `../../../../../modulos/pll/matlab/angle_source/`.
+Este convertidor conserva wrappers de compatibilidad en `matlab/common/`:
 
-- `lcda_npp_pv_make_angle_source.m`: construye una fuente angular `oracle` o
-  `pll_out`.
-- `lcda_npp_pv_eval_angle_source.m`: evalua `theta_grid`, `omega_grid`,
-  `theta_ctrl`, `omega_ctrl`, `theta_err` y `voltage_scale` en el tiempo pedido.
+- `lcda_npp_pv_make_angle_source.m`: llama a `lcda_make_angle_source`.
+- `lcda_npp_pv_eval_angle_source.m`: llama a `lcda_eval_angle_source`.
 
 Para verificar el puerto sin implementar todavia otra topologia:
 
@@ -24,7 +23,8 @@ control puede recibir fase/frecuencia de una fuente externa.
 Contenido esperado:
 
 - SRF-PLL como baseline;
-- RPLL, DSOGI/FLL, DDSRF/FLL, FFDSOGI y Perez-RWF como fuentes `pll_out`;
+- RPLL, DSOGI/FLL, DDSRF/FLL, FFDSOGI y Perez-RWF como fuentes `pll_out`
+  definidas en `modulos/pll`;
 - ventana fija vs ventana adaptativa;
 - supervisor de margen operacional;
 - senales hacia MPC.
