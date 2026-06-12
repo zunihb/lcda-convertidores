@@ -582,7 +582,8 @@ b(1).EdgeColor = 'none';
 b(2).FaceColor = c.power;
 b(2).EdgeColor = 'none';
 set(gca, 'YScale','log');
-ylim([1e-2 max(120, 1.12*max(mag_bar(:)))]);
+ylim([1 max(120, 1.12*max(mag_bar(:)))]);
+yticks([1 10 100]);
 grid on; box on;
 end
 
