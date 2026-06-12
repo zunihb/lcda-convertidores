@@ -540,10 +540,10 @@ nexttile; hold on; grid on; box on;
 for i_mode = 1:numel(modes)
     data = cases{i_op, i_mode};
     [h, mag] = local_harmonic_spectrum(data.tr.t, data.tr.idcp, ...
-        data.cfg.fs, cfg.spec_fs, cfg.spec_tail_s, "max");
+        data.cfg.fs, cfg.spec_fs, cfg.spec_tail_s, "fundamental");
     local_log_spectrum(h, mag, local_mode_color(i_mode, c), cfg);
 end
-ylabel('$|I_{dcp,h}|/\max |I_{dcp,h}|$ [\%]', 'Interpreter','latex');
+ylabel('$|I_{dcp,h}|/|I_{dcp,1}|$ [\%]', 'Interpreter','latex');
 title('(b) Corriente DC positiva pulsante: $i_{dcp}$', 'Interpreter','latex');
 local_style_axes();
 
@@ -551,10 +551,10 @@ nexttile; hold on; grid on; box on;
 for i_mode = 1:numel(modes)
     data = cases{i_op, i_mode};
     [h, mag] = local_harmonic_spectrum(data.tr.t, data.tr.iD, ...
-        data.cfg.fs, cfg.spec_fs, cfg.spec_tail_s, "max");
+        data.cfg.fs, cfg.spec_fs, cfg.spec_tail_s, "fundamental");
     local_log_spectrum(h, mag, local_mode_color(i_mode, c), cfg);
 end
-ylabel('$|I_{D,h}|/\max |I_{D,h}|$ [\%]', 'Interpreter','latex');
+ylabel('$|I_{D,h}|/|I_{D,1}|$ [\%]', 'Interpreter','latex');
 xlabel('Orden armonico $h=f/f_s$', 'Interpreter','latex');
 title('(c) Corriente de diodo de la rama boost: $i_D$', 'Interpreter','latex');
 local_style_axes();
@@ -563,7 +563,8 @@ for ax = findall(fig, 'Type', 'axes').'
     xlim(ax, [1 cfg.spec_hmax]);
     ylim(ax, [1e-3 2e2]);
     xticks(ax, [1 10 100]);
-    xticklabels(ax, {'1','10','100'});
+    xticklabels(ax, {'$10^0$','$10^1$','$10^2$'});
+    ax.TickLabelInterpreter = 'latex';
 end
 sgtitle("Espectro armonico normalizado - " + ops(i_op).label, ...
     'FontWeight','bold');
