@@ -1471,12 +1471,15 @@ componente continua y se extraen únicamente los órdenes enteros
 \(h=1,2,\ldots,100\) y se grafican como barras agrupadas. Esta forma evita que
 los bins intermedios de la FFT ensucien la lectura y permite comparar
 directamente la magnitud de cada armónico entre inyección de tercer armónico y
-min--max. En la corriente AC la normalización se hace respecto de la
+min--max; los componentes bajo 1 por ciento quedan fuera de la escala de lectura.
+En la corriente AC la normalización se hace respecto de la
 fundamental \(h=1\). En las corrientes DC pulsantes se normaliza respecto del
 máximo de los armónicos mostrados, porque su componente de orden uno no
 es una fundamental senoidal de red y puede hacer que el perfil quede
 artificialmente sobredimensionado. El eje vertical se muestra en escala
-logarítmica para que se vean simultáneamente los primeros armónicos y las
+logarítmica desde 1 por ciento, con las décadas \(1\), \(10\) y 100 por ciento, para
+que la lectura se concentre en los armónicos relevantes y no en el piso
+numérico de la FFT. Así se ven simultáneamente los primeros armónicos y las
 bandas altas asociadas a \(f_{sw,r}/f_s=72\) y \(f_{sw,b}/f_s=80\).
 
 \begin{figure}[H]
