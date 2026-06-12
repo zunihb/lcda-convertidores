@@ -521,11 +521,12 @@ function fig = local_plot_harmonic_spectra(cases, ops, modes, cfg)
 c = local_palette();
 fig = figure('Name','Espectros armonicos PWM', 'Color','w', ...
     'Position',[80 60 1180 900]);
-tiledlayout(3, 1, 'TileSpacing','compact', 'Padding','compact');
+tiledlayout(3, 2, 'TileSpacing','compact', 'Padding','compact');
 i_op = 1;
 h_plot = 1:cfg.spec_hmax;
+h_plot_dc = 0:cfg.spec_hmax;
 
-nexttile; hold on; grid on; box on;
+nexttile([1 2]); hold on; grid on; box on;
 mag_bar = local_harmonic_bar_data(cases, i_op, modes, cfg, 'ia', h_plot);
 local_bar_spectrum(h_plot, mag_bar, c);
 ylabel('$|I_h|/|I_1|$ [\%]', 'Interpreter','latex');
@@ -535,13 +536,20 @@ local_annotate_hidden_hf_current(gca, h_plot, mag_bar, cfg);
 local_style_axes();
 
 nexttile; hold on; grid on; box on;
-mag_bar = local_harmonic_bar_data(cases, i_op, modes, cfg, 'idcp', h_plot, "shown_max");
-local_bar_spectrum(h_plot, mag_bar, c);
-ylabel('$|I_{dcp,h}|/\max_{1\leq k\leq 100}|I_{dcp,k}|$ [\%]', 'Interpreter','latex');
-title('(b) Corriente DC positiva pulsante: $i_{dcp}$', 'Interpreter','latex');
+mag_bar_dc = local_dc_harmonic_bar_data(cases, i_op, modes, cfg, 'idcp', h_plot_dc);
+local_bar_spectrum(h_plot_dc, mag_bar_dc, c);
+ylabel('$|I_{dcp,h}|/|I_{dcp,0}|$ [\%]', 'Interpreter','latex');
+title('(b1) $i_{dcp}$ con componente DC', 'Interpreter','latex');
 local_style_axes();
 
 nexttile; hold on; grid on; box on;
+mag_bar = local_harmonic_bar_data(cases, i_op, modes, cfg, 'idcp', h_plot, "shown_max");
+local_bar_spectrum(h_plot, mag_bar, c);
+ylabel('$|I_{dcp,h}|/\max_{1\leq k\leq 100}|I_{dcp,k}|$ [\%]', 'Interpreter','latex');
+title('(b2) Rizado de $i_{dcp}$, DC removida', 'Interpreter','latex');
+local_style_axes();
+
+nexttile([1 2]); hold on; grid on; box on;
 mag_bar = local_harmonic_bar_data(cases, i_op, modes, cfg, 'iD', h_plot, "shown_max");
 local_bar_spectrum(h_plot, mag_bar, c);
 ylabel('$|I_{D,h}|/\max_{1\leq k\leq 100}|I_{D,k}|$ [\%]', 'Interpreter','latex');
@@ -550,13 +558,23 @@ title('(c) Corriente de diodo de la rama boost: $i_D$', 'Interpreter','latex');
 local_style_axes();
 
 for ax = findall(fig, 'Type', 'axes').'
-    xlim(ax, [0 cfg.spec_hmax]);
+    xlim(ax, [-0.6 cfg.spec_hmax]);
     xticks(ax, 0:10:cfg.spec_hmax);
     local_add_harmonic_markers(ax, cfg);
     ax.TickLabelInterpreter = 'latex';
 end
 sgtitle("Espectro armonico de baja y alta frecuencia - " + ops(i_op).label, ...
     'FontWeight','bold');
+end
+
+function mag_bar = local_dc_harmonic_bar_data(cases, i_op, modes, cfg, field_name, h_plot)
+mag_bar = zeros(numel(h_plot), numel(modes));
+for i_mode = 1:numel(modes)
+    data = cases{i_op, i_mode};
+    [~, mag] = local_harmonic_spectrum_with_dc(data.tr.t, data.tr.(field_name), ...
+        data.cfg.fs, cfg.spec_fs, cfg.spec_tail_s);
+    mag_bar(:, i_mode) = mag(h_plot + 1);
+end
 end
 
 function mag_bar = local_harmonic_bar_data(cases, i_op, modes, cfg, field_name, h_plot, norm_mode)
@@ -583,9 +601,32 @@ b(1).EdgeColor = 'none';
 b(2).FaceColor = c.power;
 b(2).EdgeColor = 'none';
 set(gca, 'YScale','log');
-ylim([1 max(120, 1.12*max(mag_bar(:)))]);
-yticks([1 10 100]);
+ymax = max(120, 1.12*max(mag_bar(:)));
+ylim([1 ymax]);
+yticks(10.^(0:ceil(log10(ymax))));
 grid on; box on;
+end
+
+function [h_order, mag_pct] = local_harmonic_spectrum_with_dc(t, x, fs_grid, fs_spec, tail_s)
+t = t(:);
+x = x(:);
+idx_tail = t >= t(end) - tail_s;
+t0 = t(find(idx_tail, 1, 'first'));
+t1 = t(end);
+tu = (t0:1/fs_spec:t1).';
+xu = interp1(t, x, tu, 'linear', 'extrap');
+n = numel(xu);
+win = hann(n);
+xw = xu.*win;
+X = fft(xw);
+amp = abs(X(1:floor(n/2)+1))/(sum(win)/2);
+amp(1) = abs(X(1))/sum(win);
+f = (0:numel(amp)-1).'*(fs_spec/n);
+h_fft = f/fs_grid;
+h_order = (0:floor(100)).';
+amp_plot = local_extract_integer_harmonics(h_fft, amp, h_order);
+ref = max(amp_plot(1), eps);
+mag_pct = 100*amp_plot/ref;
 end
 
 function local_annotate_hidden_hf_current(ax, h_plot, mag_bar, cfg)
