@@ -1469,15 +1469,17 @@ Para cerrar la lectura PWM se agrega el espectro armónico de la corriente AC y
 de las corrientes DC pulsantes. Para el espectro armónico se elimina la
 componente continua y se grafica desde el armónico fundamental \(h=1\). El eje
 horizontal usa escala logarítmica con marcas principales en \(h=1\), \(h=10\)
-y \(h=100\). No se muestran valores \(h<1\). La corriente AC se normaliza
-respecto de su fundamental. Las corrientes DC pulsantes se normalizan respecto
-del máximo componente armónico distinto de DC, para que la componente media no
-oculte las bandas de conmutación.
+y \(h=100\), rotuladas como \(10^0\), \(10^1\) y \(10^2\). No se muestran
+valores \(h<1\). Todas las trazas se normalizan respecto de su componente
+fundamental en \(h=1\), después de retirar la componente continua. En las
+corrientes DC pulsantes esta referencia no representa una fundamental de red
+senoidal, sino el componente armónico de orden uno de la señal pulsante ya
+centrada.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.98\textwidth]{pwm_harmonic_spectrum_cap_ind.png}
-  \caption{Espectro armónico normalizado para \(q_s=5\,\mathrm{kVAr}\) capacitivo. Se muestran \(i_s^a\), \(i_{dcp}\) e \(i_D\), con eje horizontal \(h=1\) a \(h=100\) y marcas principales en \(1\), \(10\) y \(100\).}
+  \caption{Espectro armónico normalizado para \(q_s=5\,\mathrm{kVAr}\) capacitivo. Se muestran \(i_s^a\), \(i_{dcp}\) e \(i_D\), con eje horizontal \(h=10^0\) a \(h=10^2\). Cada señal se normaliza respecto de su componente en \(h=1\), luego de retirar la componente continua.}
   \label{fig:pwm-harmonic-spectrum}
 \end{figure}
 
@@ -1485,8 +1487,8 @@ La Figura~\ref{fig:pwm-harmonic-spectrum} separa dos fenómenos. En la corriente
 AC, la energía dominante queda en la fundamental y aparecen agrupaciones cerca
 de los múltiplos asociados a la portadora del inversor. En las corrientes DC
 pulsantes no interesa la componente continua para esta comparación, sino las
-bandas que introduce la conmutación. Por eso el gráfico usa normalización
-propia de cada señal y parte en \(h=1\). En esta corrida, min--max y tercer
+bandas que introduce la conmutación. Por eso el gráfico retira DC, normaliza
+cada señal con su propio componente en \(h=1\) y parte en \(h=10^0=1\). En esta corrida, min--max y tercer
 armónico entregan THD parecida en operación balanceada, pero dejan huellas
 distintas en las corrientes DC pulsantes. Esa diferencia es precisamente la
 razón para conservar ambas estrategias habilitadas cuando se estudien punto
