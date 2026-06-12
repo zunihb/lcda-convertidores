@@ -523,7 +523,7 @@ fig = figure('Name','Espectros armonicos PWM', 'Color','w', ...
     'Position',[80 60 1180 900]);
 tiledlayout(3, 1, 'TileSpacing','compact', 'Padding','compact');
 i_op = 1;
-h_plot = 1:10;
+h_plot = 1:cfg.spec_hmax;
 
 nexttile; hold on; grid on; box on;
 mag_bar = local_harmonic_bar_data(cases, i_op, modes, cfg, 'ia', h_plot);
@@ -536,24 +536,25 @@ local_style_axes();
 nexttile; hold on; grid on; box on;
 mag_bar = local_harmonic_bar_data(cases, i_op, modes, cfg, 'idcp', h_plot, "shown_max");
 local_bar_spectrum(h_plot, mag_bar, c);
-ylabel('$|I_{dcp,h}|/\max_{1\leq k\leq 10}|I_{dcp,k}|$ [\%]', 'Interpreter','latex');
+ylabel('$|I_{dcp,h}|/\max_{1\leq k\leq 100}|I_{dcp,k}|$ [\%]', 'Interpreter','latex');
 title('(b) Corriente DC positiva pulsante: $i_{dcp}$', 'Interpreter','latex');
 local_style_axes();
 
 nexttile; hold on; grid on; box on;
 mag_bar = local_harmonic_bar_data(cases, i_op, modes, cfg, 'iD', h_plot, "shown_max");
 local_bar_spectrum(h_plot, mag_bar, c);
-ylabel('$|I_{D,h}|/\max_{1\leq k\leq 10}|I_{D,k}|$ [\%]', 'Interpreter','latex');
+ylabel('$|I_{D,h}|/\max_{1\leq k\leq 100}|I_{D,k}|$ [\%]', 'Interpreter','latex');
 xlabel('Orden armonico $h=f/f_s$', 'Interpreter','latex');
 title('(c) Corriente de diodo de la rama boost: $i_D$', 'Interpreter','latex');
 local_style_axes();
 
 for ax = findall(fig, 'Type', 'axes').'
-    xlim(ax, [0.5 10.5]);
-    xticks(ax, 1:10);
+    xlim(ax, [0 cfg.spec_hmax]);
+    xticks(ax, 0:10:cfg.spec_hmax);
+    local_add_harmonic_markers(ax, cfg);
     ax.TickLabelInterpreter = 'latex';
 end
-sgtitle("Primeros 10 armonicos normalizados - " + ops(i_op).label, ...
+sgtitle("Espectro armonico de baja y alta frecuencia - " + ops(i_op).label, ...
     'FontWeight','bold');
 end
 
@@ -580,8 +581,18 @@ b(1).FaceColor = c.modulation;
 b(1).EdgeColor = 'none';
 b(2).FaceColor = c.power;
 b(2).EdgeColor = 'none';
-ylim([0 1.12*max(mag_bar(:))]);
+set(gca, 'YScale','log');
+ylim([1e-2 max(120, 1.12*max(mag_bar(:)))]);
 grid on; box on;
+end
+
+function local_add_harmonic_markers(ax, cfg)
+marker_h = [3, 5, cfg.fn_r, cfg.fn_b];
+for k = 1:numel(marker_h)
+    xl = xline(ax, marker_h(k), ':', 'Color',[0.22 0.22 0.22], ...
+        'LineWidth',0.65);
+    xl.HandleVisibility = 'off';
+end
 end
 
 function [h_order, mag_pct] = local_harmonic_spectrum(t, x, fs_grid, fs_spec, tail_s, norm_mode)
