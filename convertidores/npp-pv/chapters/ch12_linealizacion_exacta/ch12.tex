@@ -1,0 +1,727 @@
+\chapter{Linealización exacta vía realimentación del convertidor nominal}
+El NPP FV base puede escribirse como
+
+\begin{equation}
+  \dot{\azul{\vect{x}}}=
+  \vect{f}(\azul{\vect{x}},\verde{\vect{p}})
+  +\mat{G}(\azul{\vect{x}})\azul{\vect{u}},
+  \qquad
+  \azul{\vect{u}}=
+  \begin{bmatrix}
+    \azul{m_r^d} & \azul{m_r^q} & \azul{m_b}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+La linealización exacta se interpreta como una herramienta de control no lineal
+del convertidor, no como un reemplazo automático del desacoplador normal. El
+desacoplador estático cancela acoplamientos en el punto de operación; la ley
+exacta intenta cancelar términos usando el estado instantáneo. Por eso este
+capítulo vive después de \(\morado{\Omega_{ctrl}}\), LCL, linealización local,
+desacoplador, integrador y Lyapunov local.
+
+Hay dos caminos distintos. La linealización exacta de estados busca un
+difeomorfismo y una ley
+\(\azul{\vect{u}}=\alpha(\azul{\vect{x}})+\beta(\azul{\vect{x}})\morado{\vect{v}}\)
+que transformen toda la dinámica en una forma lineal. La linealización
+entrada--salida, en cambio, fuerza una dinámica lineal solo para salidas
+escogidas y deja una dinámica interna que debe auditarse. En ambos casos, una
+simulación con error convergente no certifica operación física si durante el
+transitorio exige \(\|\azul{\vect{m}}\|_{fis}>2/\sqrt{3}\), satura el boost o
+abandona el dominio del panel.
+
+\section{Linealización exacta de estados}
+
+La construcción sigue dos pasos. Primero se busca una transformación local
+\(\azul{\vect{z}}=\mat{T}(\azul{\vect{x}})\) que reorganice los estados en
+cadenas de integradores. Luego se aplica una transformación de entrada
+
+\begin{equation}
+  \azul{\vect{u}}=
+  \morado{\alpha}(\azul{\vect{x}},\verde{\vect{p}})
+  +\morado{\beta}(\azul{\vect{x}},\verde{\vect{p}})
+  \morado{\vect{\nu}},
+\end{equation}
+
+para obtener una dinámica lineal en \(\azul{\vect{z}}\). Esta operación no es
+una linealización alrededor de un punto: cancela términos no lineales usando el
+modelo y el estado instantáneo. Por lo mismo, solo tiene sentido dentro de una
+región donde \(\mat{T}\) sea invertible, la matriz de entrada no pierda rango y
+la orden resultante no saque al convertidor de \(\morado{\Omega_{ctrl}}\).
+
+En sistemas MIMO cuadrados se escoge un vector de funciones
+\(\morado{\vect{h}}(\azul{\vect{x}})\), se deriva cada componente hasta que
+aparezcan las entradas y se agrupan los términos de entrada en una matriz
+desacopladora. Si el grado relativo total coincide con el orden del modelo, no
+queda dinámica interna y la linealización es de estados. Si el grado relativo
+total es menor que el orden del modelo, la herramienta sigue siendo útil, pero
+solo como linealización entrada--salida y la dinámica interna debe estudiarse
+aparte.
+
+Como el modelo base tiene cuatro estados y tres entradas, no conviene intentar
+linealizar directamente
+\((\rojo{i_s^d},\rojo{i_s^q},\verde{v_{dc}},\rojo{i_{PV}})\) como cuatro salidas
+independientes. Una forma más natural es usar una coordenada energética. Para el
+modelo base se define
+
+\begin{equation}
+  \morado{H_b}(\azul{\vect{x}})=
+  \frac{1}{2}\cyan{L_s}\left[
+    (\rojo{i_s^d})^2+(\rojo{i_s^q})^2
+  \right]
+  +\frac{1}{2}\cyan{C_{dc}}\verde{v_{dc}}^2
+  +\frac{1}{2}\cyan{L_{dc}}\rojo{i_{PV}}^2 .
+\end{equation}
+
+La derivada de energía sin entrada directa queda
+
+\begin{equation}
+  \morado{\phi_b}(\azul{\vect{x}},\verde{\vect{p}})
+  =
+  L_{\vect{f}}\morado{H_b}
+  =
+  \rojo{i_{PV}}\verde{v_{PV}}(\rojo{i_{PV}})
+  -\verde{\vect{v}_s}^{T}\rojo{\vect{i}_s}
+  -\cyan{R_s}\|\rojo{\vect{i}_s}\|^2
+  -\frac{\verde{v_{dc}}^2}{\cyan{R_{dc}}}.
+\end{equation}
+
+Con esto se propone el cambio local
+
+\begin{equation}
+  \azul{\vect{z}_b}=
+  \begin{bmatrix}
+    \rojo{i_s^d} &
+    \rojo{i_s^q} &
+    \morado{H_b} &
+    \morado{\phi_b}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+Esta elección corresponde a
+\(\morado{\vect{h}_b}=[\rojo{i_s^d}\ \rojo{i_s^q}\ \morado{H_b}]^T\). Las dos
+corrientes tienen grado relativo uno, porque
+\(\azul{m_r^d}\) y \(\azul{m_r^q}\) aparecen en su primera derivada. La energía
+no tiene entrada directa en la primera derivada; las entradas promedio
+redistribuyen energía entre el lado AC, el enlace DC y el boost, pero no
+aparecen en \(L_{\vect{G}}\morado{H_b}\). La entrada aparece recién en
+\(L_{\vect{G}}L_{\vect{f}}\morado{H_b}\), de modo que el grado relativo de la
+energía es dos. Por lo tanto,
+
+\begin{equation}
+  \morado{\vect{r}_b}=
+  \begin{bmatrix}
+    1 & 1 & 2
+  \end{bmatrix}^{T},
+  \qquad
+  \morado{r_T}=1+1+2=4=n_b.
+\end{equation}
+
+Esta igualdad es la diferencia central respecto de la salida puramente
+eléctrica \([\rojo{i_s^d}\ \rojo{i_s^q}\ \rojo{i_{PV}}]^T\): con energía no
+queda dinámica interna; con salidas eléctricas sí queda una variable interna
+que debe vigilarse.
+
+La dinámica en las coordenadas \(\azul{\vect{z}_b}\) queda
+
+\begin{equation}
+  \begin{bmatrix}
+    \dot{\rojo{i}}_s^d\\
+    \dot{\rojo{i}}_s^q\\
+    \dot{\morado{\phi}}_b
+  \end{bmatrix}
+  =
+  \morado{\vect{b}_{z,b}}(\azul{\vect{x}},\verde{\vect{p}})
+  +
+  \morado{\mat{E}_{z,b}}(\azul{\vect{x}},\verde{\vect{p}})
+  \azul{\vect{u}},
+  \qquad
+  \dot{\morado{H}}_b=\morado{\phi_b}.
+\end{equation}
+
+En forma explícita, el vector de deriva y la matriz que multiplica a la entrada
+son
+
+\begin{equation}
+  \morado{\vect{b}_{z,b}}=
+  \begin{bmatrix}
+    L_{\vect{f}}\rojo{i_s^d}\\
+    L_{\vect{f}}\rojo{i_s^q}\\
+    L_{\vect{f}}^2\morado{H_b}
+  \end{bmatrix},
+  \qquad
+  \morado{\mat{E}_{z,b}}=
+  \begin{bmatrix}
+    \frac{\verde{v_{dc}}}{2\cyan{L_s}} & 0 & 0\\[2mm]
+    0 & \frac{\verde{v_{dc}}}{2\cyan{L_s}} & 0\\[2mm]
+    \morado{a_d} & \morado{a_q} & \morado{a_b}
+  \end{bmatrix}.
+\end{equation}
+
+La tercera fila concentra la parte energética:
+
+\begin{align}
+  \morado{a_d}
+  &=
+  -\frac{\verde{v_{dc}}(\verde{v_s^d}+2\cyan{R_s}\rojo{i_s^d})}
+  {2\cyan{L_s}}
+  +\frac{\verde{v_{dc}}\rojo{i_s^d}}{\cyan{C_{dc}}\cyan{R_{dc}}},\\
+  \morado{a_q}
+  &=
+  -\frac{\verde{v_{dc}}(\verde{v_s^q}+2\cyan{R_s}\rojo{i_s^q})}
+  {2\cyan{L_s}}
+  +\frac{\verde{v_{dc}}\rojo{i_s^q}}{\cyan{C_{dc}}\cyan{R_{dc}}},\\
+  \morado{a_b}
+  &=
+  \verde{v_{dc}}
+  \left[
+    \frac{2\rojo{i_{PV}}}{\cyan{C_{dc}}\cyan{R_{dc}}}
+    +\frac{P'_{PV}(\rojo{i_{PV}})}{\cyan{L_{dc}}}
+  \right].
+\end{align}
+
+La derivada \(L_{\vect{f}}^2\morado{H_b}\) se deja como derivada de Lie en el
+cuerpo principal, pero puede evaluarse como
+
+\begin{equation}
+  L_{\vect{f}}^2\morado{H_b}
+  =
+  \nabla \morado{\phi_b}(\azul{\vect{x}},\verde{\vect{p}})^T
+  \vect{f}(\azul{\vect{x}},\verde{\vect{p}}).
+\end{equation}
+
+La ley
+
+\begin{equation}
+  \azul{\vect{u}}=
+  \morado{\mat{E}_{z,b}}^{-1}
+  \left[
+    \morado{\vect{\nu}_b}
+    -\morado{\vect{b}_{z,b}}
+  \right]
+\end{equation}
+
+produce dos integradores de primer orden para
+\(\rojo{i_s^d}\), \(\rojo{i_s^q}\) y una cadena de segundo orden para
+\(\morado{H_b}\). Equivalentemente,
+
+\begin{equation}
+  \azul{\vect{u}}=
+  \morado{\alpha_b}(\azul{\vect{x}},\verde{\vect{p}})
+  +\morado{\beta_b}(\azul{\vect{x}},\verde{\vect{p}})
+  \morado{\vect{\nu}_b},
+  \qquad
+  \morado{\alpha_b}=-
+  \morado{\mat{E}_{z,b}}^{-1}\morado{\vect{b}_{z,b}},
+  \qquad
+  \morado{\beta_b}=\morado{\mat{E}_{z,b}}^{-1}.
+\end{equation}
+
+El cierre lineal se puede escoger como
+
+\begin{align}
+  \morado{\nu_d}
+  &=
+  \dot{\rojo{i}}_{d,ref}
+  -\naranja{k_d}
+  (\rojo{i_s^d}-\rojo{i_{d,ref}}),\\
+  \morado{\nu_q}
+  &=
+  \dot{\rojo{i}}_{q,ref}
+  -\naranja{k_q}
+  (\rojo{i_s^q}-\rojo{i_{q,ref}}),\\
+  \morado{\nu_H}
+  &=
+  \ddot{\morado{H}}_{ref}
+  -\naranja{k_{H,1}}
+  (\morado{\phi_b}-\dot{\morado{H}}_{ref})
+  -\naranja{k_{H,0}}
+  (\morado{H_b}-\morado{H}_{ref}).
+\end{align}
+
+Así quedan
+
+\begin{equation}
+  \dot{e}_d+\naranja{k_d}e_d=0,\qquad
+  \dot{e}_q+\naranja{k_q}e_q=0,\qquad
+  \ddot{e}_H+\naranja{k_{H,1}}\dot{e}_H+\naranja{k_{H,0}}e_H=0,
+\end{equation}
+
+si los coeficientes son positivos. La condición local no se reduce a
+\(\verde{v_{dc}}>0\): también se debe evitar que la fila energética pierda
+rango. En particular, el término
+
+\begin{equation}
+  \morado{\Gamma_b}(\rojo{i_{PV}})
+  =
+  \frac{2\rojo{i_{PV}}}{\cyan{C_{dc}}\cyan{R_{dc}}}
+  +
+  \frac{P'_{PV}(\rojo{i_{PV}})}{\cyan{L_{dc}}}
+\end{equation}
+
+debe permanecer lejos de cero en la región usada. Esta forma es potente porque
+no deja dinámica interna, pero su salida natural es energía almacenada, no
+directamente \(\verde{v_{dc}}\) ni potencia reactiva.
+
+Para que el cambio \(\azul{\vect{z}_b}=\mat{T}_b(\azul{\vect{x}})\) sea un
+difeomorfismo local, su Jacobiano también debe ser no singular. En esta
+formulación se obtiene
+
+\begin{equation}
+  \frac{\partial \mat{T}_b}{\partial \azul{\vect{x}}}
+  =
+  \begin{bmatrix}
+    1 & 0 & 0 & 0\\
+    0 & 1 & 0 & 0\\
+    \cyan{L_s}\rojo{i_s^d} &
+    \cyan{L_s}\rojo{i_s^q} &
+    \cyan{C_{dc}}\verde{v_{dc}} &
+    \cyan{L_{dc}}\rojo{i_{PV}}\\
+    -\verde{v_s^d}-2\cyan{R_s}\rojo{i_s^d} &
+    -\verde{v_s^q}-2\cyan{R_s}\rojo{i_s^q} &
+    -\frac{2\verde{v_{dc}}}{\cyan{R_{dc}}} &
+    P'_{PV}(\rojo{i_{PV}})
+  \end{bmatrix}.
+\end{equation}
+
+Al tomar su determinante aparece la misma condición física:
+
+\begin{equation}
+  \det\left(
+    \frac{\partial \mat{T}_b}{\partial \azul{\vect{x}}}
+  \right)
+  \propto
+  \verde{v_{dc}}
+  \left[
+    \cyan{C_{dc}}P'_{PV}(\rojo{i_{PV}})
+    +\frac{2\cyan{L_{dc}}\rojo{i_{PV}}}{\cyan{R_{dc}}}
+  \right].
+\end{equation}
+
+Por eso esta linealización exacta de estados queda como marco de diseño y
+auditoría, mientras la primera simulación cerrada se hace con linealización
+entrada--salida sobre variables eléctricas medibles.
+
+La auditoría numérica respaldada en la
+Figura~\ref{fig:e11-state-constructive} del apéndice muestra que la condición
+\(\morado{\Gamma_b}\neq0\) no queda cerca de perderse en el rango nominal
+analizado. En el barrido base, \(\morado{\Gamma_b}\) permanece alrededor de
+\(7.0\times10^3\), \(\kappa(\morado{\mat{E}_{z,b}})\) se mantiene cerca de
+\(9.0\times10^2\) y la modulación queda bajo \(2/\sqrt{3}\). En el caso LCL,
+el Jacobiano numérico de \(\mat{T}_{LCL}\) conserva rango ocho en los cuatro
+puntos \(\pm2\) y \(\pm5\,\mathrm{kVAr}\). La lectura no es una garantía
+global: certifica que la construcción local no pierde rango en esos nodos y
+que vale la pena usarla como herramienta promedio.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{exact_state_base_simulation_e11.png}
+  \caption{Simulación promedio de la linealización exacta de estados del modelo
+  base. Se usa
+  \(\azul{\vect{z}_b}=[\rojo{i_s^d}\ \rojo{i_s^q}\ \morado{H_b}\
+  \morado{\phi_b}]^T\), con salto local \(q_s=5\to4.5\,\mathrm{kVAr}\).}
+  \label{fig:e11-state-base-sim}
+\end{figure}
+
+La Figura~\ref{fig:e11-state-base-sim} confirma que la forma energética puede
+asignar una dinámica lineal promedio sin dinámica interna. La energía converge
+al nuevo valor de referencia, \(\morado{\phi_b}\) vuelve a cero, el duty del
+boost se mantiene entre \(0.4541\) y \(0.4547\), y la norma de modulación máxima
+queda en \(1.113<1.155\). Por eso esta simulación queda aceptada como prueba
+promedio local de la construcción de estados. No se declara aún como cierre
+conmutado, porque la ley depende de estados continuos y de una cancelación
+exacta que todavía debe pasar por saturación, discretización y observador.
+
+\section{Linealización exacta entrada--salida}
+
+Para un sistema MIMO
+
+\begin{equation}
+  \dot{\azul{\vect{x}}}=
+  \vect{f}(\azul{\vect{x}})
+  +\sum_{j=1}^{m}\vect{g}_j(\azul{\vect{x}})\azul{u_j},
+  \qquad
+  \azul{y_i}=h_i(\azul{\vect{x}}),
+\end{equation}
+
+el grado relativo \(r_i\) de la salida \(h_i\) es el menor entero tal que
+\(L_{\vect{g}_j}L_{\vect{f}}^{r_i-1}h_i\neq0\) para alguna entrada. La matriz de
+desacoplo y el vector de deriva son
+
+\begin{equation}
+  \morado{\mat{A}_y}(\azul{\vect{x}})=
+  \begin{bmatrix}
+    L_{\vect{g}_1}L_{\vect{f}}^{r_1-1}h_1 & \cdots &
+    L_{\vect{g}_m}L_{\vect{f}}^{r_1-1}h_1\\
+    \vdots & \ddots & \vdots\\
+    L_{\vect{g}_1}L_{\vect{f}}^{r_m-1}h_m & \cdots &
+    L_{\vect{g}_m}L_{\vect{f}}^{r_m-1}h_m
+  \end{bmatrix},
+  \qquad
+  \morado{\vect{b}_y}(\azul{\vect{x}})=
+  \begin{bmatrix}
+    L_{\vect{f}}^{r_1}h_1\\
+    \vdots\\
+    L_{\vect{f}}^{r_m}h_m
+  \end{bmatrix}.
+\end{equation}
+
+Si \(\det\morado{\mat{A}_y}(\azul{\vect{x}})\neq0\) en una región
+\(\morado{\Omega_y}\), la ley
+
+\begin{equation}
+  \azul{\vect{u}}=
+  \morado{\mat{A}_y}(\azul{\vect{x}})^{-1}
+  \left[
+    \morado{\vect{v}}-\morado{\vect{b}_y}(\azul{\vect{x}})
+  \right]
+\end{equation}
+
+permite asignar la dinámica de salida. Esta herramienta solo queda aceptada si
+la dinámica interna, la modulación y el conmutado permanecen dentro de la
+condición física.
+
+\section{Salidas eléctricas del convertidor nominal}
+
+Si se escoge
+
+\begin{equation}
+  \azul{\vect{y}}=
+  \begin{bmatrix}
+    \rojo{i_s^d} & \rojo{i_s^q} & \rojo{i_{PV}}
+  \end{bmatrix}^{T},
+\end{equation}
+
+el grado relativo es \(\morado{\vect{r}}=[1\ 1\ 1]^T\). El vector de deriva es
+
+\begin{equation}
+  \morado{\vect{b}_{1}}(\azul{\vect{x}},\verde{\vect{p}})
+  =
+  \begin{bmatrix}
+    \frac{-\verde{v_s^d}-\cyan{R_s}\rojo{i_s^d}
+    +\morado{\omega_s}\cyan{L_s}\rojo{i_s^q}}{\cyan{L_s}}\\[2mm]
+    \frac{-\verde{v_s^q}-\cyan{R_s}\rojo{i_s^q}
+    -\morado{\omega_s}\cyan{L_s}\rojo{i_s^d}}{\cyan{L_s}}\\[2mm]
+    \frac{\verde{v_{PV}}(\rojo{i_{PV}})-\verde{v_{dc}}}{\cyan{L_{dc}}}
+  \end{bmatrix},
+\end{equation}
+
+y la matriz de desacoplo es
+
+\begin{equation}
+  \morado{\mat{A}_y}(\azul{\vect{x}})
+  =
+  \begin{bmatrix}
+    \frac{\verde{v_{dc}}}{2\cyan{L_s}} & 0 & 0\\
+    0 & \frac{\verde{v_{dc}}}{2\cyan{L_s}} & 0\\
+    0 & 0 & \frac{\verde{v_{dc}}}{\cyan{L_{dc}}}
+  \end{bmatrix}.
+\end{equation}
+
+Si \(\verde{v_{dc}}>0\), \(\morado{\mat{A}_y}\) es invertible. La ley
+linealizante queda planteada como
+
+\begin{equation}
+  \azul{\vect{u}}
+  =
+  \morado{\mat{A}_y}(\azul{\vect{x}})^{-1}
+  \left[
+    \morado{\vect{v}}-\morado{\vect{b}_{1}}(\azul{\vect{x}},\verde{\vect{p}})
+  \right].
+\end{equation}
+
+La dinámica interna asociada a \(\verde{v_{dc}}\) debe estudiarse antes de usar
+esta extensión como controlador final. En esta versión se valida solo una
+prueba local del modelo promedio, usando
+\(\morado{\vect{v}}=-\naranja{\mat{K}_y}(\azul{\vect{y}}-\azul{\vect{y}_{ref}})\)
+y un salto pequeño \(q_s=5\to4.5\,\mathrm{kVAr}\) capacitivo.
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo de linealización exacta.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch12_linealizacion_exacta/matlab')
+analyze_npp_pv_exact_linearization
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{exact_linearization_e11.png}
+  \caption{Linealización exacta entrada--salida del modelo
+  promedio para un salto local \(q_s=5\to4.5\,\mathrm{kVAr}\). Se muestran
+  salidas linealizadas, entradas promedio, margen de modulación compatible con
+  inyección de tercer armónico, dinámica interna de \(\verde{v_{dc}}\) y
+  condición de \(\morado{\mat{A}_y}\).}
+  \label{fig:e11-exact-linearization}
+\end{figure}
+
+La corrida confirma que \(\morado{\mat{A}_y}\) permanece bien condicionada
+porque \(\verde{v_{dc}}>0\). La salida \(\rojo{i_s^q}\) converge al nuevo punto
+capacitivo, la cola de error queda prácticamente nula y la norma de modulación
+permanece bajo el límite de tercer armónico. La lectura sigue siendo local:
+\(\azul{m_r^d}\), \(\azul{m_r^q}\) y \(\azul{m_b}\) son entradas promedio; antes
+de promover esta ley a controlador final se debe agregar saturación, conmutado
+y una validación explícita de régimen.
+
+Para no validar solo un punto aislado, el mismo módulo ejecuta además un
+recorrido por cinco referencias nominales:
+\(q_s=5\to2\to1\to-1\to-2\,\mathrm{kVAr}\). El perfil combina tramos en reposo,
+saltos y rampas. Su objetivo no es reemplazar la prueba local anterior, sino
+ver si la ley exacta conserva asentamiento, margen de modulación y rama FV al
+moverse por una porción más amplia de \(\morado{\Omega_{ctrl}}\).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth,trim=0 0 0 18,clip]{exact_linearization_profile_e11.png}
+  \caption{Recorrido multipunto de la linealización
+  entrada--salida base. Se aplican cinco referencias de potencia reactiva con
+  tramos de escalón y rampa, usando la salida
+  \([\rojo{i_s^d}\ \rojo{i_s^q}\ \rojo{i_{PV}}]^T\). Se muestran potencia
+  reactiva, corrientes, rama FV, entradas promedio, uso de modulación, dinámica
+  interna de \(\verde{v_{dc}}\) y condición de \(\morado{\mat{A}_y}\).}
+  \label{fig:e11-exact-profile}
+\end{figure}
+
+La lectura del recorrido es favorable, pero debe decirse con precisión. El
+perfil completo termina dentro de la validación, con
+\(\|\azul{\vect{m}}\|_{fis,\max}=1.113<2/\sqrt{3}=1.155\), \(0.452\le
+\azul{m_b}\le0.455\) y \(\kappa(\morado{\mat{A}_y})=1.67\). En la cola del
+último tramo, el error de \(q_s\) queda cerca de
+\(0.056\,\mathrm{kVAr}\), mientras \(\verde{v_{dc}}\) se mueve menos de
+\(1\,\mathrm{mV}\) pico a pico. Esto permite usar la salida con
+\(\rojo{i_{PV}}\) como primera candidata no lineal; no demuestra todavía
+robustez con saturación activa, conmutado cerrado ni PLL acoplado.
+
+La auditoría sistemática respaldada en la
+Figura~\ref{fig:e11-exact-io-sweep} del apéndice transforma el recorrido
+anterior en un barrido sobre \(q_s\), con paso
+\(0.25\,\mathrm{kVAr}\). En este barrido, la matriz
+\(\morado{\mat{A}_y}\) no es el factor limitante: su condición se mantiene en
+\(\kappa(\morado{\mat{A}_y})=1.67\) y
+\(|\det(\morado{\mat{A}_y})|\approx6.10\times10^{12}\). El criterio que cierra
+la región es físico. La norma de modulación crece hacia el extremo capacitivo y
+la última muestra aceptada queda en \(q_s=6.25\,\mathrm{kVAr}\), con
+\(\|\azul{\vect{m}}\|_{fis}=1.152<1.155\). En \(6.5\,\mathrm{kVAr}\) la
+modulación sale del límite de tercer armónico y el punto se rechaza, aunque la
+matriz de desacoplo siga siendo invertible.
+
+La dinámica interna asociada a \(\verde{v_{dc}}\) permanece localmente
+amortiguada en toda la región aceptada, con
+\(\alpha(\morado{\mat{A}_{int}})\approx -2.13\times10^{-2}\,\mathrm{s^{-1}}\).
+El boost queda en un rango estrecho, aproximadamente
+\(0.452\le\azul{m_b}\le0.459\), por lo que el rechazo no aparece por duty sino
+por modulación AC. Esta lectura deja una regla operativa simple: para esta
+salida exacta, el borde de diseño nominal no se decide por invertibilidad
+matemática, sino por \(\|\azul{\vect{m}}\|_{fis}\) y por la factibilidad física
+del punto de operación.
+
+Una salida alternativa es
+
+\begin{equation}
+  \azul{\vect{y}}=
+  \begin{bmatrix}
+    \rojo{i_s^d} & \rojo{i_s^q} & \verde{v_{dc}}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+En ese caso,
+
+\begin{equation}
+  \morado{\mat{A}_y}(\azul{\vect{x}})
+  =
+  \begin{bmatrix}
+    \frac{\verde{v_{dc}}}{2\cyan{L_s}} & 0 & 0\\
+    0 & \frac{\verde{v_{dc}}}{2\cyan{L_s}} & 0\\
+    -\frac{\rojo{i_s^d}}{2\cyan{C_{dc}}} &
+    -\frac{\rojo{i_s^q}}{2\cyan{C_{dc}}} &
+    -\frac{\rojo{i_{PV}}}{\cyan{C_{dc}}}
+  \end{bmatrix},
+\end{equation}
+
+\begin{equation}
+  \det\left(\morado{\mat{A}_y}\right)
+  =
+  -\frac{\verde{v_{dc}}^2\rojo{i_{PV}}}
+  {4\cyan{L_s}^2\cyan{C_{dc}}}.
+\end{equation}
+
+Por lo tanto, esta alternativa es invertible si \(\verde{v_{dc}}\neq0\) e
+\(\rojo{i_{PV}}\neq0\). La dinámica interna queda asociada al panel, por lo que
+puede ser más natural si el objetivo principal es regular \(\verde{v_{dc}}\).
+La salida con \(\rojo{i_{PV}}\) deja como dinámica interna principal a
+\(\verde{v_{dc}}\); la salida con \(\verde{v_{dc}}\) deja como dinámica interna
+principal al panel. Esa elección no es estética: decide qué variable se linealiza
+y qué variable se debe vigilar como estado interno.
+
+También se puede usar una salida más cercana al lenguaje del compensador:
+
+\begin{equation}
+  \azul{\vect{y}_{pq}}=
+  \begin{bmatrix}
+    \rojo{p_s} & \rojo{q_s} & \rojo{i_{PV}}
+  \end{bmatrix}^{T},
+  \qquad
+  \begin{bmatrix}
+    \rojo{p_s}\\
+    \rojo{q_s}
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    \verde{v_s^d} & \verde{v_s^q}\\
+    \verde{v_s^q} & -\verde{v_s^d}
+  \end{bmatrix}
+  \begin{bmatrix}
+    \rojo{i_s^d}\\
+    \rojo{i_s^q}
+  \end{bmatrix}.
+\end{equation}
+
+En el caso nominal balanceado esta salida es, esencialmente, una rotación y
+escala de las corrientes \(dq\). Si \(\verde{\vect{v}_s}\) es constante en el
+marco síncrono,
+
+\begin{equation}
+  \begin{bmatrix}
+    \dot{\rojo{p}}_s\\
+    \dot{\rojo{q}}_s
+  \end{bmatrix}
+  =
+  \verde{\mat{M}_{pq}}\dot{\rojo{\vect{i}}}_s,
+  \qquad
+  \verde{\mat{M}_{pq}}=
+  \begin{bmatrix}
+    \verde{v_s^d} & \verde{v_s^q}\\
+    \verde{v_s^q} & -\verde{v_s^d}
+  \end{bmatrix}.
+\end{equation}
+
+La matriz desacopladora queda
+
+\begin{equation}
+  \morado{\mat{A}_{pq}}=
+  \begin{bmatrix}
+    \frac{\verde{v_{dc}}}{2\cyan{L_s}}\verde{\mat{M}_{pq}} &
+    \gris{\mat{0}_{2\times1}}\\[2mm]
+    \gris{\mat{0}_{1\times2}} &
+    \frac{\verde{v_{dc}}}{\cyan{L_{dc}}}
+  \end{bmatrix},
+\end{equation}
+
+con
+
+\begin{equation}
+  \det(\morado{\mat{A}_{pq}})
+  =
+  -\frac{\verde{v_{dc}}^3}{4\cyan{L_s}^2\cyan{L_{dc}}}
+  \left[
+    (\verde{v_s^d})^2+(\verde{v_s^q})^2
+  \right].
+\end{equation}
+
+Por lo tanto, es invertible si \(\verde{v_{dc}}>0\) y
+\(\|\verde{\vect{v}_s}\|\neq0\). Esta salida no cambia la física interna del
+problema, pero sí mejora la lectura operacional cuando se comparan puntos
+capacitivos e inductivos. La auditoría del script conserva
+\(\verde{v_{dc}}\) como dinámica interna y mantiene la modulación máxima en el
+mismo valor del caso de corrientes, por lo que esta salida queda habilitada
+como interfaz de referencia para estudios de compensación.
+
+\setcounter{table}{1}
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{@{}p{0.15\textwidth}p{0.075\textwidth}p{0.16\textwidth}p{0.105\textwidth}p{0.095\textwidth}p{0.085\textwidth}p{0.08\textwidth}p{0.145\textwidth}@{}}
+\toprule
+Salida candidata & Grado relativo & \(\det(\morado{\mat{A}_y})\) o condición & Dinámica interna & \(\max\|\azul{\vect{m}}\|_{fis}\) & Rango de \(\azul{m_b}\) & Resultado & Motivo \\
+\midrule
+\([\rojo{i_s^d},\rojo{i_s^q},\rojo{i_{PV}}]^T\) &
+\([1,1,1]\) &
+\(\verde{v_{dc}}>0\) &
+\(\verde{v_{dc}}\) &
+Dentro de límite en prueba local &
+Realizable &
+Aceptada &
+Primera candidata; actúa directo sobre corrientes y rama FV. \\
+\([\rojo{p_s},\rojo{q_s},\rojo{i_{PV}}]^T\) &
+\([1,1,1]\) &
+\(\verde{v_{dc}}>0,\ \|\verde{\vect{v}_s}\|\neq0\) &
+\(\verde{v_{dc}}\) &
+Equivalente al caso de corrientes &
+Realizable &
+Aceptada &
+Lectura equivalente en red balanceada; mejora interpretación de potencia. \\
+\([\rojo{i_s^d},\rojo{i_s^q},\verde{v_{dc}}]^T\) &
+\([1,1,1]\) &
+\(\verde{v_{dc}}\neq0,\ \rojo{i_{PV}}\neq0\) &
+\(\rojo{i_{PV}}\) &
+Puede ser realizable localmente &
+Debe verificarse &
+No primera candidata &
+Deja el panel como dinámica interna, por lo que pierde robustez física. \\
+\([\rojo{p_s},\rojo{q_s},\verde{v_{dc}}]^T\) &
+\([1,1,1]\) &
+\(\verde{v_{dc}}\neq0,\ \rojo{i_{PV}}\neq0,\ \|\verde{\vect{v}_s}\|\neq0\) &
+\(\rojo{i_{PV}}\) &
+Depende &
+Puede salir de rango &
+No aceptada como base &
+Si exige \(\azul{m_b}\) no realizable o dinámica FV riesgosa, queda descartada. \\
+\bottomrule
+\end{tabular}
+\caption{Auditoría de salidas candidatas. La decisión no se toma solo por
+invertibilidad local, sino por dinámica interna, modulación, duty del boost y
+dominio FV.}
+\label{tab:e11-output-choices}
+\end{table}
+
+La lectura operativa de la auditoría es más importante que la forma de las
+curvas. Las salidas que dejan \(\verde{v_{dc}}\) como dinámica interna pasan la
+validación local y conservan el boost dentro de rango. En cambio, la salida que
+intenta regular \(\verde{v_{dc}}\) directamente deja al panel como dinámica
+interna; en la rama FV usada aquí, el indicador \(P'_{PV}(\rojo{i_{PV}})\) es
+positivo y la simulación pide un \(\azul{m_b}\) no realizable. Por eso esa
+salida no se declara como primera candidata de control, aunque su matriz de
+desacoplo sea formalmente invertible.
+
+\section{Conclusión y candidatas aceptadas}
+
+La linealización exacta queda incorporada al manual como herramienta de diseño
+dentro de \(\morado{\Omega_{ctrl}}\). Una matriz de desacoplo invertible o un
+error de salida convergente no certifican por sí solos el convertidor: la ley
+queda descartada si pide una moduladora imposible, un duty fuera de rango o una
+corriente FV fuera del dominio del panel.
+
+Para linealización exacta de estados, la candidata más coherente del modelo
+base usa energía almacenada. La coordenada
+\([\rojo{i_s^d}\ \rojo{i_s^q}\ \morado{H_b}\ \morado{\phi_b}]^T\) permite una
+forma lineal sin dinámica interna, pero no entrega directamente una interfaz de
+potencia reactiva. Por eso se conserva como herramienta matemática fuerte y no
+como primera figura de operación.
+
+Para linealización entrada--salida sin LCL, la salida
+\([\rojo{i_s^d}\ \rojo{i_s^q}\ \rojo{i_{PV}}]^T\) queda como primera candidata
+operativa. Su matriz de desacoplo es diagonal, el recorrido multipunto
+\(5\to2\to1\to-1\to-2\,\mathrm{kVAr}\) queda dentro de modulación y la dinámica
+interna de \(\verde{v_{dc}}\) se mantiene localmente amortiguada. La salida
+\([\rojo{p_s}\ \rojo{q_s}\ \rojo{i_{PV}}]^T\) queda habilitada como lectura
+equivalente para compensación en el caso balanceado.
+
+Regular \(\verde{v_{dc}}\) directamente por linealización entrada--salida no
+queda aceptado como opción base. Esa elección deja al panel como dinámica
+interna y, en la rama FV usada, el indicador
+\(P'_{PV}(\rojo{i_{PV}})>0\) marca riesgo no mínimo fase. La auditoría numérica
+lo refleja: la simulación exige un \(\azul{m_b}\) no realizable y por eso no se
+declara certificada.
+
+Con LCL, la extensión natural es
+\([\rojo{i_g^d}\ \rojo{i_g^q}\ \rojo{i_{PV}}]^T\). Tiene grados relativos
+\((3,3,1)\), controla la corriente real de red y conserva
+\(\verde{v_{dc}}\) como dinámica interna. Si se reemplaza
+\(\rojo{i_{PV}}\) por \(\verde{v_{dc}}\), reaparece el panel como dinámica
+interna y se hereda la misma advertencia del modelo base.
+
+Cuando se agrega PLL, la linealización exacta eléctrica no controla por sí
+misma la sincronización. Al agregar \(\morado{\delta}\) y \(\morado{\xi}\), la
+ley puede linealizar salidas del convertidor en el marco estimado, pero el
+error angular, la frecuencia, el enlace DC, la modulación y la estacionariedad
+deben validarse como dinámica interna/acoplada. El siguiente paso lógico es
+observador, saturación, discretización y validación conmutada antes de usar
+redes no ideales.

@@ -1,0 +1,139 @@
+\chapter{Topología NPP FV y convenciones comunes}
+
+\section{Circuito de referencia}
+
+La Figura~\ref{fig:circuito} muestra el convertidor que se usa como referencia:
+panel FV, rama boost, enlace DC partido, inversor NPP trifásico y lado AC.
+Esta imagen fija el circuito de referencia usado por el paquete.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{convertidor_npp_base.png}
+  \caption{Compensador de potencia reactiva basado en NPP apoyado por panel FV.}
+  \label{fig:circuito}
+\end{figure}
+
+\section{Variables eléctricas}
+
+Las señales que deben mantenerse en todas las figuras son:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.28\textwidth}p{0.62\textwidth}}
+\toprule
+Señal & Lectura física \\
+\midrule
+\(\rojo{\vect{i}_{s}^{abc}}\) & Corrientes AC del lado de red o salida. \\
+\(\verde{\vect{v}_{s}^{abc}}\) & Tensiones de red. \\
+\(\verde{\vect{v}_{r}^{abc}}\) & Tensión aplicada por el convertidor. \\
+\(\verde{v_{dc1}}\), \(\verde{v_{dc2}}\) & Tensiones del enlace DC partido. \\
+\(\rojo{i_{dcp}}\), \(\rojo{i_{dcn}}\) & Corrientes de rama DC del inversor. \\
+\(\rojo{i_D}\) & Corriente de diodo de la rama boost. \\
+\(\verde{v_{PV}}\), \(\rojo{i_{PV}}\) & Tensión y corriente del panel. \\
+\(\naranja{p_s}\), \(\naranja{q_s}\) & Potencias instantáneas de red. \\
+\bottomrule
+\end{tabular}
+\caption{Señales mínimas del circuito NPP FV.}
+\label{tab:minimum-signals}
+\end{table}
+
+\section{Convención visual de ecuaciones}
+
+Las ecuaciones del manual siguen la misma convención de color usada en el
+desarrollo del benchmark. \rojo{rojo} para corrientes, \verde{verde} para
+tensiones, \azul{azul} para moduladoras, \azuloscuro{azul oscuro} para estados
+de conmutación, \cyan{cyan} para parámetros eléctricos, \morado{morado} para
+portadoras o frecuencias de conmutación y \naranja{naranjo} para potencias. Los
+vectores se escriben con \(\vect{\cdot}\), manteniendo notación en negrita para
+objetos vectoriales. La Tabla~\ref{tab:visual-convention} fija esta lectura
+para que los capítulos nominal, LCL, DC y PLL usen la misma puerta visual.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.34\textwidth}p{0.24\textwidth}p{0.30\textwidth}}
+\toprule
+Familia & Color & Señales o componentes \\
+\midrule
+Corrientes &
+\rojo{rojo} &
+\(\rojo{i_s}\), \(\rojo{i_r}\), \(\rojo{i_g}\), \(\rojo{i_c}\),
+\(\rojo{i_{PV}}\), \(\rojo{i_D}\) \\
+Tensiones &
+\verde{verde} &
+\(\verde{v_s}\), \(\verde{v_r}\), \(\verde{v_{pcc}}\),
+\(\verde{v_{dc}}\), \(\verde{v_{PV}}\) \\
+Moduladoras &
+\azul{azul} &
+\(\azul{m_r^d}\), \(\azul{m_r^q}\), \(\azul{m_b}\),
+\(\azul{m^{abc}}\) \\
+Estados de conmutación &
+\azuloscuro{azul oscuro} &
+\(\azuloscuro{s_{rp}}\), \(\azuloscuro{s_{rn}}\),
+\(\azuloscuro{s_b}\) \\
+Parámetros eléctricos &
+\cyan{cyan} &
+\(\cyan{L_s}\), \(\cyan{L_f}\), \(\cyan{L_g}\), \(\cyan{L_{dc}}\),
+\(\cyan{C_f}\), \(\cyan{C_{dc}}\), \(\cyan{R_s}\), \(\cyan{R_f}\),
+\(\cyan{R_g}\), \(\cyan{R_{dc}}\) \\
+Portadoras y frecuencias &
+\morado{morado} &
+\(\morado{f_{sw,r}}\), \(\morado{f_{sw,b}}\),
+\(\morado{\omega_{res}}\) \\
+Potencias &
+\naranja{naranjo} &
+\(\naranja{p_s}\), \(\naranja{q_s}\), \(\naranja{p_{PV}}\) \\
+Restricciones y límites &
+\gris{negro/gris} &
+\(\gris{\|\vect{m}\|_{\mathrm{fis}}\le 2/\sqrt{3}}\),
+\(\gris{0\le m_b\le1}\) \\
+\bottomrule
+\end{tabular}
+\caption{Convención visual de señales y componentes.}
+\label{tab:visual-convention}
+\end{table}
+
+\section{Panel fotovoltaico}
+
+El panel se modela mediante la relación no lineal
+
+\begin{equation}
+  \verde{v_{PV}}(\rojo{i_{PV}}) =
+  \cyan{V_{PV,\max}}+\cyan{k_{PV}}\ln\left(1-\frac{\rojo{i_{PV}}}{\cyan{I_{PV,\max}}}\right),
+  \label{eq:pv}
+\end{equation}
+
+con \(V_{PV,\max}=360\) V, \(I_{PV,\max}=8\) A y \(k_{PV}=50\). La potencia
+del panel es
+
+\begin{equation}
+  \naranja{p_{PV}}(t)=\verde{v_{PV}}(t)\rojo{i_{PV}}(t).
+\end{equation}
+
+Para una potencia requerida menor que \(P_{MPP}\), la curva FV puede entregar
+dos corrientes. En este manual se usa la rama de baja corriente y alto voltaje,
+salvo que se indique explícitamente otro criterio. Esta elección mantiene el
+boost lejos de la zona de corriente alta y deja una condición inicial más limpia
+para comparar el promedio y el conmutado.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\textwidth]{curva_panel_fv.png}
+  \caption{Curva \(v_{PV}(i_{PV})\) y potencia asociada del panel usado en el modelo. El máximo queda cerca de \(v_{MPP}=267.6\) V, \(i_{MPP}=6.74\) A y \(P_{MPP}=1.80\) kW; los puntos nominales del manual se toman en la rama de menor corriente.}
+  \label{fig:curva-pv}
+\end{figure}
+
+\section{Conclusión}
+
+Las variables de esta sección se separan en tres grupos. El primer grupo
+describe la interacción con la red:
+\(\verde{\vect{v}_s}\), \(\rojo{\vect{i}_s}\),
+\(\naranja{p_s}\) y \(\naranja{q_s}\). El segundo grupo describe la energía
+interna: \(\verde{v_{dc1}}\), \(\verde{v_{dc2}}\),
+\(\verde{v_{dc}}\), \(\verde{\delta v_{dc}}\) e \(\rojo{i_{PV}}\). El tercer
+grupo describe la actuación: \(\azul{m_r^d}\), \(\azul{m_r^q}\),
+\(\azul{m_b}\) y, en extensiones futuras, una componente de secuencia cero o
+redundancia \(\azul{m_0}\). Esta separación se conserva en los capítulos
+posteriores para no mezclar variables físicas, variables de control y variables
+de aceptación.

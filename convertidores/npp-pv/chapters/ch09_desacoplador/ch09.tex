@@ -1,0 +1,296 @@
+\chapter{Desacoplador estático e integral diagonal del convertidor nominal}
+Este capítulo valida el control normal con desacoplador sobre el modelo nominal
+sin LCL. La planta usada es el convertidor promedio reducido del benchmark, con
+salidas eléctricas \(\rojo{i_s^d}\), \(\rojo{i_s^q}\) e
+\(\rojo{i_{PV}}\).
+La extensión con filtro se trata después, en el bloque LCL, para no mezclar
+corriente interna, corriente de red ni tensión PCC con el caso nominal.
+
+\section{Salidas eléctricas del convertidor nominal}
+
+Para el modelo base sin LCL, el desacoplador queda formalizado como
+
+\begin{equation}
+  \cyan{\mat{H}}_0=\cyan{\mat{H}}(0)=-\cyan{\mat{C}}\cyan{\mat{A}}^{-1}\cyan{\mat{B}}+\cyan{\mat{D}},
+  \qquad
+  \naranja{\mat{K}_d}=\cyan{\mat{H}}_0^{-1}.
+\end{equation}
+
+Con \(\Delta\azul{\vect{u}}=\naranja{\mat{K}_d}\Delta\azul{\vect{y}}_r\),
+
+\begin{equation}
+  \cyan{\mat{H}}_d(s)=\cyan{\mat{H}}(s)\naranja{\mat{K}_d},
+  \qquad
+  \cyan{\mat{H}}_d(0)\approx\gris{\mat{I}}.
+\end{equation}
+
+El integrador diagonal se escribe
+
+\begin{equation}
+  \dot{\azul{\vect{y}}}_r
+  =
+  \naranja{k_c}
+  \left(\rojo{\vect{y}_{ref}}-\azul{\vect{y}}\right),
+\end{equation}
+
+y el sistema aumentado:
+
+\begin{equation}
+\begin{bmatrix}
+\Delta\dot{\azul{\vect{x}}}\\
+\Delta\dot{\azul{\vect{y}}}_r
+\end{bmatrix}
+=
+\begin{bmatrix}
+\cyan{\mat{A}} & \cyan{\mat{B}}\naranja{\mat{K}_d}\\
+-\naranja{k_c}\cyan{\mat{C}} & -\naranja{k_c}\cyan{\mat{D}}\naranja{\mat{K}_d}
+\end{bmatrix}
+\begin{bmatrix}
+\Delta\azul{\vect{x}}\\
+\Delta\azul{\vect{y}}_r
+\end{bmatrix}.
+\end{equation}
+
+Esta matriz aumentada es la que se usa para el barrido de
+\(\naranja{k_c}\), polos y chequeo de Lyapunov:
+
+\begin{equation}
+  \cyan{\mat{A}_{aug}}^T\morado{\mat{P}}
+  +\morado{\mat{P}}\cyan{\mat{A}_{aug}}
+  =
+  -\gris{\mat{I}},
+  \qquad
+  \morado{\mat{P}}\succ0.
+\end{equation}
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del desacoplador sin LCL.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch09_desacoplador/matlab')
+analyze_npp_pv_decoupler_integral
+analyze_npp_pv_decoupler_switched
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{decoupler_integral_e7.png}
+  \caption{Desacoplador sin LCL con desacoplador estático e integral diagonal sobre el
+  modelo promedio base. Se muestra el barrido de \(\naranja{k_c}\), polos de
+  planta y lazo aumentado, seguimiento del canal \(i_s^q\) para el salto
+  \(q_s=5\to2\,\mathrm{kVAr}\), y uso de modulación con y sin
+  \(\naranja{\mat{K}_d}\).}
+  \label{fig:e7-decoupler-integral}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{decoupler_augmented_lgr_kd.png}
+  \caption{LGR del sistema aumentado con \(\naranja{\mat{K}_d}\). Para
+  \(q_s\in\{-5,-2,2,5\}\,\mathrm{kVAr}\), se grafican los polos de
+  \(\cyan{\mat{A}_{aug}}(\naranja{q_s},\naranja{k_c})\) al variar
+  \(\naranja{k_c}\) desde \(0\) hasta \(\naranja{k_{cr}}\). Se marcan
+  \(0.2\naranja{k_{cr}}\), \(0.5\naranja{k_{cr}}\) y
+  \(0.8\naranja{k_{cr}}\) para mostrar cómo se escoge la ganancia integral
+  antes de validar el promedio y el conmutado.}
+  \label{fig:e7-decoupler-lgr}
+\end{figure}
+
+\paragraph{Lectura del LGR aumentado.}
+La Figura~\ref{fig:e7-decoupler-lgr} muestra que el parámetro
+\(\naranja{k_c}\) no se eligió por tanteo. En
+\(\naranja{k_c}=0\), el aumentado conserva los tres polos integradores en el
+origen; al aumentar \(\naranja{k_c}\), esos polos migran hacia el semiplano
+izquierdo junto con los modos eléctricos de la planta. El valor
+\(\naranja{k_{cr}}\) marca la frontera local donde la abscisa espectral vuelve
+a tocar el eje imaginario, por lo que el diseño debe quedar antes de esa
+frontera y dentro de \(\morado{\Omega_{ctrl}}\). Las marcas
+\(0.2\), \(0.5\) y \(0.8\,\naranja{k_{cr}}\) muestran el compromiso: valores
+bajos son lentos, valores muy altos se acercan al borde de estabilidad y pueden
+castigar la modulación. Por eso la simulación temporal usa
+\(\naranja{k_c}=3\naranja{k_{cr}}/4\): es suficientemente rápida para cerrar
+el error de cola, pero todavía deja margen antes de la pérdida local de
+estabilidad.
+
+\paragraph{Conclusión del caso base.}
+El desacoplador estático queda aceptado como primer cierre nominal de la ruta
+sin LCL. La planta base está muy mal condicionada en continua, con
+\(\kappa(\cyan{\mat{H}}_0)=336.45\), por lo que un integrador diagonal sin
+transformación de entrada pide movimientos físicamente más duros. El desacoplo
+estático queda numéricamente exacto en el punto de operación, ya que
+\(\|\cyan{\mat{H}}_0\naranja{\mat{K}_d}-\gris{\mat{I}}\|_\infty
+=1.83\cdot10^{-15}\). Con
+\(\naranja{k_c}=3\naranja{k_{cr}}/4=87.30\,\mathrm{s}^{-1}\), el aumentado
+queda Hurwitz, \(\morado{\alpha}=-0.0213\), y la prueba de Lyapunov entrega
+\(\lambda_{\min}(\morado{\mat{P}})=5.29\cdot10^{-3}\).
+
+El resultado más importante para la ruta sin LCL es el margen de modulación.
+Con \(\naranja{\mat{K}_d}\), el salto queda en
+\(\max\|m\|_{fis}=1.114\), bajo el límite \(2/\sqrt{3}=1.155\). Sin
+\(\naranja{\mat{K}_d}\), la misma prueba llega a \(1.372\), fuera del rango
+físico de modulación. Por eso el desacoplador no solo mejora la textura del
+transitorio: evita que el control normal pida una modulación no realizable
+durante el salto capacitivo. Esta ruta se acepta como primera validación, pero
+solo con alcance local y de baja frecuencia. No basta para estudiar PLLs porque
+no separa \(\rojo{\vect{i}_r}\), \(\rojo{\vect{i}_g}\) ni
+\(\verde{\vect{v}_{pcc}}\).
+
+\section{Validación conmutada del desacoplador nominal}
+
+La prueba promedio anterior no basta para aceptar el desacoplador como bloque
+usable en el convertidor nominal. El NPP real usa portadoras, estados discretos,
+corrientes pulsantes en el enlace DC y rama boost conmutada. Por eso se repite
+la misma idea sobre el modelo conmutado sin LCL, conservando
+\(f_{sw,r}=3.6\,\mathrm{kHz}\), \(f_{sw,b}=4.0\,\mathrm{kHz}\), inyección de
+tercer armónico y la misma inicialización de régimen del benchmark base.
+
+Se evalúan dos saltos. El primero es capacitivo,
+\(q_s:5\to2\,\mathrm{kVAr}\), y el segundo es inductivo,
+\(q_s:-5\to-2\,\mathrm{kVAr}\). En ambos casos se compara el controlador
+integral con \(\naranja{\mat{K}_d}\) contra el mismo integrador diagonal sin
+desacoplador. La aceptación no se define solo por seguimiento de
+\(\naranja{q_s}\). También se revisa la exigencia máxima de modulación, la
+amplitud de las moduladoras de fase, el rizado de \(\verde{v_{dc}}\), el error
+de cola, el THD de \(\rojo{i_s^a}\) y el número de conmutaciones observadas en
+la última ventana.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{decoupler_switched_nominal.png}
+  \caption{Validación conmutada del desacoplador nominal sin LCL. Se comparan
+  saltos capacitivos e inductivos con y sin \(\naranja{\mat{K}_d}\), usando la
+  misma modulación del benchmark NPP. El desacoplador se acepta solo si reduce
+  error de cola sin exigir modulación fuera del rango físico.}
+  \label{fig:e7-decoupler-switched-nominal}
+\end{figure}
+
+En el salto capacitivo con \(\naranja{\mat{K}_d}\), la potencia reactiva media
+de cola queda en \(1.996\,\mathrm{kVAr}\), con
+\(\max\|\azul{\vect{m}}\|_{fis}=1.117\), por debajo de
+\(2/\sqrt{3}=1.155\), y \(\max|m^{abc}|_\infty=0.965\). Sin desacoplador, la
+cola también llega cerca de \(2\,\mathrm{kVAr}\), pero durante el transitorio se
+exige \(\max\|\azul{\vect{m}}\|_{fis}=1.253\) y
+\(\max|m^{abc}|_\infty=1.066\). Esa diferencia define el criterio de aceptación relevante: el
+seguimiento promedio puede verse aceptable, pero el actuador pide una
+modulación físicamente no admisible.
+La muestra final confirma que ambos llegan al nuevo régimen, con
+\(q_s(t_f)=1.938\,\mathrm{kVAr}\) con desacoplador y
+\(1.959\,\mathrm{kVAr}\) sin desacoplador. El THD de
+\(\rojo{i_s^a}\), calculado sobre la ventana conmutada final, queda en
+\(363.3\) por ciento y \(343.6\) por ciento, respectivamente, por lo que en esta prueba el
+criterio de aceptación no es minimizar THD sino preservar factibilidad de
+modulación durante el tránsito.
+
+En el salto inductivo, ambos cierres permanecen dentro de modulación. Aun así,
+el desacoplador reduce el esfuerzo de entrada desde
+\(\max\|\azul{\vect{m}}\|_{fis}=1.081\) hasta \(0.900\), y baja el error de cola
+desde \(4.50\cdot10^{-1}\) hasta \(3.84\cdot10^{-1}\) en la norma de las
+salidas reguladas. El rizado de enlace DC queda bajo en ambos casos,
+\(\Delta v_{dc}=69.1\,\mathrm{mV}\) con desacoplador y
+\(71.0\,\mathrm{mV}\) sin desacoplador. El número de conmutaciones observado en
+el último ciclo se mantiene coherente con las portadoras sincronizadas:
+\(N_{sw,r}=426\)--\(432\) para las tres fases del NPP y \(N_{sw,b}=160\) para
+la rama boost. En la muestra final se obtiene
+\(q_s(t_f)=-2.133\,\mathrm{kVAr}\) con desacoplador y
+\(-2.163\,\mathrm{kVAr}\) sin desacoplador, con THD de
+\(\rojo{i_s^a}\) de \(361.5\) por ciento y \(360.4\) por ciento. Por lo tanto, la validación
+conmutada no cambia la conclusión
+del modelo promedio. La refuerza: \(\naranja{\mat{K}_d}\) es necesario como
+compensador nominal porque mantiene el salto capacitivo dentro de la región de
+modulación y reduce el esfuerzo en el salto inductivo, sin alterar la textura
+pulsante esperada del NPP.
+
+\section{Ganancia programada sobre la región nominal}
+
+En vez de usar un único desacoplador calculado en \(5\ \mathrm{kVAr}\), se
+define un parámetro de operación
+
+\begin{equation}
+  \morado{\vect{\rho}}=
+  \begin{bmatrix}
+    \naranja{q_s} & \verde{v_{dc}} & \verde{V_s} & \cyan{I_{PV,\max}}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+Para cada nodo:
+
+\begin{equation}
+  \azul{\vect{x}_o}(\morado{\vect{\rho}_i}),\quad
+  \azul{\vect{u}_o}(\morado{\vect{\rho}_i}),\quad
+  \cyan{\mat{A}}(\morado{\vect{\rho}_i}),\quad
+  \cyan{\mat{B}}(\morado{\vect{\rho}_i}),\quad
+  \cyan{\mat{C}}(\morado{\vect{\rho}_i}),\quad
+  \cyan{\mat{D}}(\morado{\vect{\rho}_i}).
+\end{equation}
+
+Luego,
+
+\begin{equation}
+  \naranja{\mat{K}_d}(\morado{\vect{\rho}_i})
+  =
+  \left[
+    -\cyan{\mat{C}}(\morado{\vect{\rho}_i})
+    \cyan{\mat{A}}(\morado{\vect{\rho}_i})^{-1}
+    \cyan{\mat{B}}(\morado{\vect{\rho}_i})
+    +\cyan{\mat{D}}(\morado{\vect{\rho}_i})
+  \right]^{-1}.
+\end{equation}
+
+La validación local en los nodos usa
+
+\begin{equation}
+  \cyan{\mat{A}_{cl}}(\morado{\vect{\rho}_i})^T\morado{\mat{P}_i}
+  +\morado{\mat{P}_i}\cyan{\mat{A}_{cl}}(\morado{\vect{\rho}_i})\prec0.
+\end{equation}
+
+Una garantía más fuerte requiere una matriz \(\morado{\mat{P}}\) común para
+todos los nodos aceptados. En el script se agrega la validación LMI
+
+\begin{equation}
+  \morado{\mat{P}}=\morado{\mat{P}}^T\succ0,\qquad
+  \cyan{\mat{A}_{cl}}(\morado{\vect{\rho}_i})^T\morado{\mat{P}}
+  +\morado{\mat{P}}\cyan{\mat{A}_{cl}}(\morado{\vect{\rho}_i})
+  +\epsilon\gris{\mat{I}}\prec0,
+  \quad \forall i\in\mathcal{N}_{ok}.
+\end{equation}
+
+Esta prueba no cambia las ganancias programadas; solo intenta certificar que
+una misma función cuadrática
+\(\morado{V}=\Delta\azul{\vect{z}}^T\morado{\mat{P}}\Delta\azul{\vect{z}}\)
+decrece en toda la grilla aceptada.
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo de ganancia programada.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch09_desacoplador/matlab')
+analyze_npp_pv_gain_scheduling
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{gain_scheduling_e9.png}
+  \caption{Grilla de ganancia programada para
+  \(\naranja{\mat{K}_d}(\naranja{q_s},\verde{v_{dc}})\). Se reportan la
+  condición de \(\cyan{\mat{H}}_0\), la norma de \(\naranja{\mat{K}_d}\), el
+  \(k_{cr}\) local y la validación de nodos aceptados.}
+  \label{fig:e9-gain-scheduling}
+\end{figure}
+
+En la grilla nominal seleccionada, casi todos los nodos son factibles y todos
+los nodos factibles cumplen la validación local
+\(\morado{\alpha}(\cyan{\mat{A}_{cl}})<0\) para
+\(k_c=3k_{cr}/4\), con \(\kappa(\cyan{\mat{H}}_0)<10^3\). Esto permite usar la
+tabla como base de interpolación de \(\naranja{\mat{K}_d}\). La validación
+adicional revisó \(1349\) nodos aceptados y no encontró una
+\(\morado{\mat{P}}\) común con \(\epsilon=10^{-6}\). Esta salida es útil: no
+invalida la estabilidad local por nodo, pero impide afirmar estabilidad para
+trayectorias entre nodos con la evidencia actual. Para cerrar esa garantía se
+debe rediseñar la interpolación, restringir la región o buscar un certificado
+LPV/politópico más estructurado.
+
+\subsection{Conclusión de ganancia programada}
+
+La ganancia programada queda aceptada como tabla local de desacopladores, no
+como certificado global de trayectorias. En los nodos factibles, el cierre
+local cumple \(\morado{\alpha}(\cyan{\mat{A}_{cl}})<0\) y
+\(\naranja{\mat{K}_d}(\morado{\vect{\rho}})\) puede interpolarse como mejora
+sobre un único desacoplador nominal. Sin embargo, al no encontrarse una matriz
+\(\morado{\mat{P}}\) común para la grilla aceptada, no se puede afirmar
+estabilidad cuadrática común en todo el dominio. Para avanzar, se debe
+restringir \(\morado{\Omega_{ctrl}}\), rediseñar la interpolación o usar un
+certificado LPV más estructurado.

@@ -1,0 +1,39 @@
+\chapter{Modelo conmutado NPP FV con LCL}
+El modelo conmutado con LCL reutiliza las reglas PWM del convertidor nominal.
+La tensión aplicada por fase sigue dada por el estado NPP
+
+\begin{equation}
+  \verde{v_{r,x}^{sw}}(t)=
+  \frac{\verde{v_{dc}}(t)}{2}\morado{s_x}(t),
+  \qquad
+  \morado{s_x}(t)\in\{-1,0,1\},
+  \qquad
+  x\in\{a,b,c\}.
+\end{equation}
+
+La diferencia no está en la portadora, sino en la planta que recibe ese voltaje.
+El voltaje conmutado excita primero la corriente del lado convertidor,
+después la tensión del capacitor y finalmente la corriente de red. Por eso la
+figura conmutada LCL debe mostrar, como mínimo,
+\(\rojo{i_r^a}\), \(\rojo{i_g^a}\), \(\verde{v_{pcc}^a}\),
+\(\verde{v_{dc}}\), estado NPP, pulsos DC y potencia reactiva. La
+Figura~\ref{fig:e4-lcl-switched} cumple ese contrato para los puntos
+capacitivos e inductivos de \(5\,\mathrm{kVAr}\).
+
+La lectura de esta figura no es estética. Si \(\rojo{i_r^a}\) queda limpia
+pero \(\rojo{i_g^a}\) muestra rizado persistente o si
+\(\verde{v_{pcc}^a}\) excita la resonancia, el punto no queda aceptado para
+PLL aunque el modelo promedio haya cerrado. Del mismo modo, si la modulación
+llega al límite durante el último ciclo, el caso no puede usarse como base para
+retardo, observador ni red no ideal.
+
+\section{Conclusión}
+
+El conmutado LCL valida que la misma PWM del NPP puede realizar el punto
+promedio cuando se inserta el filtro físico. Lo que queda aceptado es la
+separación temporal de \(\rojo{i_r}\), \(\rojo{i_g}\) y
+\(\verde{v_{pcc}}\) en régimen nominal balanceado. Lo que no queda aceptado es
+un cierre automático de PLL o de red no ideal. Esta capa habilita el diseño de
+desacoplador y observador con señales de red reales, pero obliga a repetir la
+validación conmutada cada vez que cambie el controlador, el punto de operación
+o la señal medida por el PLL.

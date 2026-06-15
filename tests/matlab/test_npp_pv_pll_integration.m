@@ -1,10 +1,10 @@
 function test_npp_pv_pll_integration(repo_dir)
 %TEST_NPP_PV_PLL_INTEGRATION Verifica que NPP FV consume modulos/pll.
 
-script_dir = fullfile(repo_dir, 'convertidores', 'npp-pv', 'matlab', ...
-    'extensions', 'pll_catalog');
+script_dir = fullfile(repo_dir, 'convertidores', 'npp-pv', 'chapters', ...
+    'ch13_pll_nominal', 'matlab');
 selected_csv = fullfile(repo_dir, 'convertidores', 'npp-pv', ...
-    'results_selected', 'csv', 'pll_catalog_coupling_summary.csv');
+    'chapters', 'ch13_pll_nominal', 'csv', 'pll_catalog_coupling_summary.csv');
 local_csv = fullfile(script_dir, 'outputs', 'pll_catalog', ...
     'pll_catalog_coupling_summary.csv');
 

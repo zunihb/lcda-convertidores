@@ -1,0 +1,287 @@
+\chapter{Región de operación y factibilidad del convertidor nominal}
+
+Antes de diseñar controladores, se determina la región físicamente admisible
+del convertidor. Para cada referencia \((\naranja{p_s},\naranja{q_s},\verde{v_{dc}})\)
+se resuelven las corrientes de red, las moduladoras promedio y la corriente de
+panel requerida. Un punto se considera factible si respeta el dominio del panel
+FV, el rango del convertidor DC--DC y el límite de modulación del inversor NPP.
+
+\section{Cálculo del equilibrio factible}
+
+El punto de equilibrio queda definido por
+
+\begin{equation}
+  \gris{\vect{0}}=
+  \vect{f}\left(\azul{\vect{x}_o},\azul{\vect{u}_o},\verde{\vect{p}_o}\right),
+  \qquad
+  \azul{\vect{x}}=
+  \begin{bmatrix}
+    \rojo{i_s^d} & \rojo{i_s^q} & \verde{v_{dc}} & \rojo{i_{PV}}
+  \end{bmatrix}^{T},
+  \quad
+  \azul{\vect{u}}=
+  \begin{bmatrix}
+    \azul{m_r^d} & \azul{m_r^q} & \azul{m_b}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+Para imponer potencia activa y reactiva se usa
+
+\begin{equation}
+  \begin{bmatrix}
+    \rojo{i_s^d}\\
+    \rojo{i_s^q}
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    \verde{v_s^d} & \verde{v_s^q}\\
+    \verde{v_s^q} & -\verde{v_s^d}
+  \end{bmatrix}^{-1}
+  \begin{bmatrix}
+    \naranja{p_s}\\
+    \naranja{q_s}
+  \end{bmatrix}.
+\end{equation}
+
+En el caso nominal del manual, \(\verde{v_s^q}=0\) y \(\naranja{p_s}=0\), por
+lo que
+
+\begin{equation}
+  \rojo{i_s^d}=0,
+  \qquad
+  \rojo{i_s^q}=-\frac{\naranja{q_s}}{\verde{v_s^d}}.
+\end{equation}
+
+Desde las ecuaciones de corriente en equilibrio:
+
+\begin{align}
+  \azul{m_r^d}
+  &=
+  \frac{2}{\verde{v_{dc}}}
+  \left(
+    \verde{v_s^d}+\cyan{R_s}\rojo{i_s^d}
+    -\morado{\omega_s}\cyan{L_s}\rojo{i_s^q}
+  \right),\\
+  \azul{m_r^q}
+  &=
+  \frac{2}{\verde{v_{dc}}}
+  \left(
+    \verde{v_s^q}+\cyan{R_s}\rojo{i_s^q}
+    +\morado{\omega_s}\cyan{L_s}\rojo{i_s^d}
+  \right).
+\end{align}
+
+La potencia que debe entregar el panel queda
+
+\begin{equation}
+  \naranja{P_{PV,req}}
+  =
+  \verde{v_{dc}}
+  \left[
+    \frac{\azul{m_r^d}\rojo{i_s^d}+\azul{m_r^q}\rojo{i_s^q}}{2}
+    +\frac{\verde{v_{dc}}}{\cyan{R_{dc}}}
+  \right],
+  \qquad
+  \naranja{P_{PV,req}}=\verde{v_{PV}}(\rojo{i_{PV}})\rojo{i_{PV}}.
+\end{equation}
+
+La región factible se declara con
+
+\begin{equation}
+  0<\rojo{i_{PV}}<\cyan{I_{PV,\max}},
+  \qquad
+  0\le\azul{m_b}\le 1,
+  \qquad
+  \azul{\|\vect{m}\|_{\mathrm{fis}}}\le \azul{m_{\mathrm{fis},\max}}.
+\end{equation}
+
+Para inyección de tercer armónico,
+
+\begin{equation}
+  \azul{m_{\mathrm{fis},\max}}=\frac{2}{\sqrt{3}}.
+\end{equation}
+
+Sobre el corte principal del manual, con \(\naranja{p_s}=0\) y
+\(\verde{v_{dc}}=650\,\mathrm{V}\), la operación máxima no se toma por
+suposición sino desde el barrido de factibilidad. En el código se evalúa la
+grilla
+
+\begin{equation}
+  \naranja{q_s}\in[-12,8]\,\mathrm{kVAr},
+  \qquad
+  \Delta \naranja{q_s}=0.04\,\mathrm{kVAr},
+\end{equation}
+
+y para cada punto se calcula \(\rojo{i_s^q}\), \(\azul{m_r^d}\),
+\(\azul{m_r^q}\), \(\azul{m_b}\), \(\rojo{i_{PV}}\) y
+\(\azul{\|m\|_{\mathrm{fis}}}\). El indicador
+\(\code{feasible\_low}\) queda verdadero solo si la rama FV de baja corriente,
+el boost y la modulación cumplen simultáneamente sus límites. Por tanto, los
+límites usados en el manual son
+
+\begin{equation}
+  \naranja{Q_{\max}^{cap}}=
+  \max\{\naranja{q_s}:\code{feasible\_low}(\naranja{q_s})=1\},
+  \qquad
+  \naranja{Q_{\max}^{ind}}=
+  \min\{\naranja{q_s}:\code{feasible\_low}(\naranja{q_s})=1\}.
+\end{equation}
+
+Esta lectura coincide con el gráfico de corte de
+la Figura~\ref{fig:qs-cut-ps0}: el borde capacitivo aparece cuando la curva de
+\(\azul{\|m\|_{\mathrm{fis}}}\) alcanza \(2/\sqrt{3}\). En la grilla, el punto
+\(+6.32\,\mathrm{kVAr}\) todavía cumple
+\(\azul{\|m\|_{\mathrm{fis}}}=1.153858\), mientras que el punto siguiente
+\(+6.36\,\mathrm{kVAr}\) sube a \(1.155104\), por sobre el límite
+\(1.154701\). En el lado inductivo, \(-12.00\,\mathrm{kVAr}\) sigue cumpliendo
+con margen; por eso se reporta como extremo evaluado, no como frontera física
+continua cerrada. La Tabla~\ref{tab:qmax-ps0} resume esos valores:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.24\textwidth}rrrrp{0.24\textwidth}}
+\toprule
+Lado de operación & \(q_s\) [kVAr] & \(\|m\|_{\mathrm{fis}}\) & \(i_{PV}\) [A] & \(m_b\) & Criterio activo \\
+\midrule
+Máximo inductivo & \(-12.00\) & \(0.586\) & \(2.048\) & \(0.469\) & Punto extremo de la malla factible evaluada. \\
+Nominal inductivo & \(-5.00\) & \(0.802\) & \(0.839\) & \(0.455\) & Punto de diseño con margen amplio. \\
+Nominal capacitivo & \(+5.00\) & \(1.113\) & \(0.839\) & \(0.455\) & Punto de diseño exigente. \\
+Máximo capacitivo & \(+6.32\) & \(1.154\) & \(0.987\) & \(0.456\) & Límite de modulación con tercer armónico. \\
+\bottomrule
+\end{tabular}
+\caption{Valores de operación máxima sobre el corte \(p_s=0\), \(v_{dc}=650\,\mathrm{V}\). El máximo capacitivo es el último punto aceptado antes de superar \(\|m\|_{\mathrm{fis}}\le2/\sqrt{3}\); el extremo inductivo queda dentro de margen en la malla evaluada.}
+\label{tab:qmax-ps0}
+\end{table}
+
+\section{Mapa máximo de operación \texorpdfstring{\((p_s-q_s)\)}{(ps-qs)}}
+
+Los puntos \(\pm 5\ \mathrm{kVAr}\) y \(\pm 2\ \mathrm{kVAr}\) no definen por sí
+solos la capacidad del convertidor. Para cada par \((\naranja{p_s},\naranja{q_s})\),
+primero se calculan las corrientes de red mediante
+
+\begin{equation}
+  \begin{bmatrix}
+    \rojo{i_s^d}\\
+    \rojo{i_s^q}
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    \verde{v_s^d} & \verde{v_s^q}\\
+    \verde{v_s^q} & -\verde{v_s^d}
+  \end{bmatrix}^{-1}
+  \begin{bmatrix}
+    \naranja{p_s}\\
+    \naranja{q_s}
+  \end{bmatrix}.
+\end{equation}
+
+Luego se obtiene el voltaje requerido por el convertidor,
+
+\begin{equation}
+  \verde{v_r^d}
+  =
+  \verde{v_s^d}+\cyan{R_s}\rojo{i_s^d}
+  -\morado{\omega_s}\cyan{L_s}\rojo{i_s^q},
+  \qquad
+  \verde{v_r^q}
+  =
+  \verde{v_s^q}+\cyan{R_s}\rojo{i_s^q}
+  +\morado{\omega_s}\cyan{L_s}\rojo{i_s^d},
+\end{equation}
+
+y la norma física de modulación,
+
+\begin{equation}
+  \azul{|m|_{\mathrm{fis}}}
+  =
+  \sqrt{\frac{2}{3}}\,
+  \frac{2}{\verde{v_{dc}}}
+  \sqrt{(\verde{v_r^d})^2+(\verde{v_r^q})^2}.
+\end{equation}
+
+El par \((\naranja{p_s},\naranja{q_s})\) se acepta solo si cumple
+simultáneamente el límite de modulación, el dominio del panel FV, el rango del
+boost y la potencia disponible del panel. En este mapa, el barrido se realiza
+con \(\verde{v_{dc}}=650\ \mathrm{V}\), la rama FV de baja corriente y la
+inyección de tercer armónico. Por eso los puntos usados en control deben leerse
+como puntos de diseño dentro de una región admisible mayor, no como frontera
+absoluta del convertidor.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{feasibility_ps_qs_capacity_map.png}
+  \caption{Mapa de factibilidad del convertidor NPP FV nominal para \(v_{dc}=650\ \mathrm{V}\). La región aceptada corresponde a puntos que cumplen simultáneamente modulación, panel FV, boost y potencia disponible. Los puntos \(\pm5\ \mathrm{kVAr}\) y \(\pm2\ \mathrm{kVAr}\) se usan como puntos de diseño, no como límites absolutos de operación.}
+  \label{fig:ps-qs-capacity-map}
+\end{figure}
+
+La lectura cuantitativa del mapa confirma por qué el punto
+\(+5\ \mathrm{kVAr}\) es exigente: queda bajo el límite con tercer armónico,
+pero cerca de \(\azul{2/\sqrt{3}}\). En \(p_s=0\) y
+\(\verde{v_{dc}}=650\ \mathrm{V}\), el barrido MATLAB acepta
+aproximadamente desde \(-12.0\ \mathrm{kVAr}\) hasta
+\(+6.32\ \mathrm{kVAr}\) dentro de la malla seleccionada, como se resume en la
+Tabla~\ref{tab:qmax-ps0}. Los contornos
+\(\azul{m_b=0}\) y \(\azul{m_b=1}\) se auditan como restricciones del boost;
+para la rama FV de baja corriente usada en el manual no cruzan el dominio
+graficado, porque \(m_b\) queda alrededor de \(0.45\)--\(0.59\).
+
+\section{Corte de factibilidad para \texorpdfstring{\(p_s=0\)}{ps=0}}
+
+El mapa bidimensional fija la región general, pero el diseño del manual se
+mueve principalmente sobre el eje \(\naranja{p_s}=0\). Por eso se agrega un
+corte unidimensional en \(\naranja{q_s}\), manteniendo
+\(\verde{v_{dc}}=650\ \mathrm{V}\). Este corte muestra de forma directa qué
+variable impone la frontera capacitiva, cómo se comportan las dos soluciones
+del panel FV y si el equilibrio promedio conserva estabilidad local antes de
+pasar a controladores.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{feasibility_qs_cut_ps0.png}
+  \caption{Corte de operación con \(p_s=0\), \(v_{dc}=650\ \mathrm{V}\). El límite capacitivo aparece por modulación; la rama FV seleccionada es la de baja corriente y alto voltaje. El gráfico no reemplaza la validación conmutada, pero fija el rango donde tiene sentido linealizar y diseñar controladores.}
+  \label{fig:qs-cut-ps0}
+\end{figure}
+
+La figura confirma que el punto \(+5\ \mathrm{kVAr}\) se usa como prueba
+exigente y no como máximo absoluto del convertidor. La norma
+\(\azul{|m|_{\mathrm{fis}}}\) llega a \(1.1128\) en ese punto, por debajo de
+\(2/\sqrt{3}\), pero con poco margen respecto del borde capacitivo. La rama FV
+de baja corriente mantiene \(\rojo{i_{PV}}\) pequeño y
+\(\azul{m_b}\) alrededor de \(0.45\), mientras que la rama alta se acerca al
+límite superior de corriente y exige un duty mayor. La abscisa espectral
+\(\alpha(\mathbf{A})\) queda negativa sobre el corte evaluado, de modo que el
+equilibrio promedio es localmente estable como punto de partida. Esa lectura no
+autoriza todavía un controlador cerrado. Solo habilita linealizar, diseñar y
+luego exigir la validación temporal y conmutada.
+
+\section{Mapa complementario \texorpdfstring{\((q_s-v_{dc})\)}{(qs-vdc)}}
+
+Esta extensión debe producir mapas de factibilidad contra \(\naranja{q_s}\),
+\(\verde{v_{dc}}\), \(\cyan{R_s}\), \(\cyan{R_{dc}}\), \(\verde{V_s}\) e
+\(\cyan{I_{PV,\max}}\).
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo de factibilidad.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch04_factibilidad/matlab')
+plot_npp_pv_feasibility_region
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{feasibility_qs_vdc_map.png}
+  \caption{Mapa de factibilidad del NPP FV en función de \(q_s\) y \(v_{dc}\). Se muestran la región admisible, la norma física de modulación, la corriente FV requerida y el duty promedio del boost.}
+  \label{fig:e1-feasibility}
+\end{figure}
+
+\section{Conclusión}
+
+Este capítulo define el dominio donde el convertidor puede ser usado como
+planta de control. Los puntos \(\pm5\,\mathrm{kVAr}\) y
+\(\pm2\,\mathrm{kVAr}\) quedan aceptados como puntos nominales porque cumplen
+dominio del panel, rango del boost y límite de modulación. Esa aceptación es
+estática: solo certifica el equilibrio. Todo controlador posterior debe
+demostrar nuevamente, durante el transitorio completo, que
+\(\|\azul{\vect{m}}\|_{fis}\le2/\sqrt{3}\), \(0\le\azul{m_b}\le1\) y
+\(0<\rojo{i_{PV}}<I_{PV,\max}\). Si una ley de control abandona estas
+restricciones, el punto deja de estar certificado aunque el equilibrio
+pertenezca a \(\morado{\Omega_{op}}\).

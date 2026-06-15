@@ -1,0 +1,43 @@
+\chapter{Uso del código}
+
+\section{Ejecución recomendada}
+
+El orden de uso recomendado es:
+
+\begin{lstlisting}[style=matlabstyle,caption={Orden recomendado de ejecución.}]
+cd('convertidores/npp-pv/chapters/ch03_modelo_promedio_nominal/matlab')
+plot_npp_pv_operating_points
+run_lcda_npp_pv_base_benchmark
+
+cd('../filter/lcl')
+run_npp_pv_lcl_operating_points
+run_npp_pv_lcl_switched_benchmark
+\end{lstlisting}
+
+\section{Cambiar entre tercer armónico y min-max}
+
+En los scripts de figuras promedio y LCL se puede cambiar la línea de
+configuración:
+
+\begin{lstlisting}[style=matlabstyle]
+cfg.zero_sequence_mode = "third_harmonic";
+cfg.zero_sequence_mode = "minmax";
+\end{lstlisting}
+
+En el benchmark base se puede pasar como opción:
+
+\begin{lstlisting}[style=matlabstyle]
+opts = struct('zero_sequence_mode','minmax');
+report = run_lcda_npp_pv_base_benchmark(opts);
+\end{lstlisting}
+
+\section{Figuras que se deben conservar}
+
+Para cada punto conmutado se deben conservar, como mínimo:
+
+\begin{enumerate}
+  \item figura tipo benchmark: \(i_{dcp}\), \(i_{dcn}\), \(i_D\), \(p_s\), \(|q_s|\);
+  \item figura de voltajes AC del convertidor;
+  \item figura compacta de moduladoras, estados, corrientes y potencias;
+  \item si hay LCL, figura de separación \(\vect{i}_g\), \(\vect{i}_r\), \(\vect{v}_{pcc}\).
+\end{enumerate}

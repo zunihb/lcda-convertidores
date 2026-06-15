@@ -1,0 +1,141 @@
+\chapter{Análisis MIMO en frecuencia con LCL}
+\section{Plantas MIMO con salidas internas y de red}
+
+El análisis MIMO con LCL usa la planta linealizada
+
+\begin{equation}
+  \cyan{\mat{H}_{LCL}}(s)=
+  \cyan{\mat{C}_{LCL}}
+  \left(s\gris{\mat{I}}-\cyan{\mat{A}_{LCL}}\right)^{-1}
+  \cyan{\mat{B}_{LCL}}
+  +\cyan{\mat{D}_{LCL}}.
+\end{equation}
+
+La diferencia respecto del modelo nominal es que la matriz de transferencia
+contiene la resonancia entre \(\rojo{\vect{i}_r}\),
+\(\verde{\vect{v}_{pcc}}\) y \(\rojo{\vect{i}_g}\). A baja frecuencia,
+\(\cyan{\mat{H}_{LCL}}(0)\) permite calcular un desacoplador estático sobre
+las salidas de red. A frecuencias cercanas a la resonancia, la misma matriz
+puede quedar mal condicionada y amplificar acoplamientos. Por eso el
+desacoplador LCL se interpreta como una herramienta estacionaria y no como un
+compensador dinámico completo.
+
+Cuando la salida es \(\azul{\vect{y}_r}\), la planta vista por el control es
+más directa porque la entrada modifica inmediatamente la corriente del
+convertidor. Cuando la salida es \(\azul{\vect{y}_g}\), la entrada pasa por el
+capacitor y la inductancia de red antes de aparecer en la medición. Esa ruta es
+más exigente, pero es la única que mide la corriente que realmente sale a la
+red. La evidencia del desacoplador LCL en las
+Figuras~\ref{fig:e7-lcl-decoupler-average} y
+\ref{fig:e7-lcl-decoupler-switched} debe leerse con esta separación: primero
+se corrige el acoplamiento de baja frecuencia y luego se verifica que el
+conmutado no excite el filtro.
+
+\section{Resonancia y Bode MIMO del LCL}
+
+Para comparar de forma limpia las dos lecturas del filtro se usan las salidas
+
+\begin{equation}
+  \azul{\vect{y}_1}=
+  \begin{bmatrix}
+  \rojo{i_r^d} & \rojo{i_r^q} & \rojo{i_{PV}}
+  \end{bmatrix}^{T},
+  \qquad
+  \azul{\vect{y}_2}=
+  \begin{bmatrix}
+  \rojo{i_g^d} & \rojo{i_g^q} & \rojo{i_{PV}}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+La frecuencia natural aproximada del filtro queda dada por
+
+\begin{equation}
+  \morado{\omega_{res}}=
+  \sqrt{
+  \frac{\cyan{L_f}+\cyan{L_g}}
+  {\cyan{L_f}\cyan{L_g}\cyan{C_f}}
+  },
+  \qquad
+  \morado{f_{res}}=
+  \frac{\morado{\omega_{res}}}{2\pi}.
+\end{equation}
+
+Con los parámetros nominales del manual,
+\(\cyan{L_f}=\cyan{L_g}=7.5\,\mathrm{mH}\) y
+\(\cyan{C_f}=2.2\,\mu\mathrm{F}\), se obtiene
+
+\begin{equation}
+  \morado{\omega_{res}}\approx1.10\cdot10^{4}\,\mathrm{rad/s},
+  \qquad
+  \morado{f_{res}}\approx1.75\,\mathrm{kHz}.
+\end{equation}
+
+El módulo que genera la evidencia compara los puntos balanceados
+\(q_s=\pm5\,\mathrm{kVAr}\), porque son los casos más exigentes del banco
+nominal usado para diseñar controladores. En cada salida se reportan
+\(\morado{\sigma_{\max}}\), \(\morado{\sigma_{\min}}\) y
+\(\morado{\kappa}=\morado{\sigma_{\max}}/\morado{\sigma_{\min}}\), marcando
+\(50\,\mathrm{Hz}\), \(\morado{f_{res}}\) y
+\(f_{sw,r}=3.6\,\mathrm{kHz}\).
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del MIMO LCL.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch20_mimo_lcl/matlab')
+analyze_npp_pv_lcl_mimo_frequency
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{lcl_mimo_bode_converter_current.png}
+  \caption{Respuesta MIMO vista desde la corriente del convertidor. La salida
+  \(\rojo{\vect{i}_r}\) ve la acción del inversor antes del capacitor del
+  filtro, por lo que es menos exigente que controlar
+  \(\rojo{\vect{i}_g}\).}
+  \label{fig:lcl-mimo-bode-ir}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{lcl_mimo_bode_grid_current.png}
+  \caption{Respuesta MIMO vista desde la corriente de red. La salida
+  \(\rojo{\vect{i}_g}\) es físicamente más relevante para servicios de red y
+  PLL, pero expone al controlador a la resonancia LCL.}
+  \label{fig:lcl-mimo-bode-ig}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{lcl_mimo_conditioning_comparison.png}
+  \caption{Condicionamiento de las plantas MIMO para salidas internas y de red.
+  El desacoplador estático se justifica en baja frecuencia; cerca de la
+  resonancia no debe interpretarse como compensador dinámico completo.}
+  \label{fig:lcl-mimo-conditioning}
+\end{figure}
+
+Las Figuras~\ref{fig:lcl-mimo-bode-ir} y~\ref{fig:lcl-mimo-bode-ig} usan los
+mismos ejes para que la comparación no dependa de la escala gráfica. En ambos
+casos aparece una zona de buen condicionamiento relativo en baja frecuencia,
+seguida por un aumento fuerte alrededor de la resonancia. La lectura práctica
+es directa: calcular
+\(\naranja{\mat{K}_{d,LCL}}=\cyan{\mat{H}_{LCL}}(0)^{-1}\) puede ser correcto
+para cerrar integradores lentos, pero no convierte al desacoplador en un filtro
+de resonancia ni en una compensación válida hasta la frecuencia de conmutación.
+
+La Figura~\ref{fig:lcl-mimo-conditioning} resume la diferencia de ruta. La
+salida \(\rojo{\vect{i}_r}\) es más cercana al inversor y resulta útil para
+diagnosticar cómo entra la acción de modulación al filtro. La salida
+\(\rojo{\vect{i}_g}\), en cambio, es la variable que realmente se entrega a la
+red y por eso es el criterio de aceptación correcto para servicios de red, potencia
+reactiva y PLL. La comparación confirma que el controlador debe diseñarse con
+la salida de red si el objetivo es estudiar interacción con la red, pero esa
+decisión obliga a validar que el cierre promedio y conmutado no excite la
+resonancia.
+
+\section{Conclusión}
+
+El MIMO con LCL valida por qué el desacoplador estático se puede usar en baja
+frecuencia y por qué no debe extrapolarse como solución dinámica completa. La
+ganancia estacionaria \(\cyan{\mat{H}_{LCL}}(0)\) habilita
+\(\naranja{\mat{K}_{d,LCL}}\), pero la resonancia obliga a revisar polos,
+condicionamiento, modulación y respuesta conmutada. Este capítulo no demuestra
+robustez ante retardo ni ante PLL. Lo que habilita es una comparación honesta
+entre control sobre corriente interna y control sobre corriente de red.

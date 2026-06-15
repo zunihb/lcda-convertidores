@@ -1,0 +1,52 @@
+\chapter{Scripts MATLAB}
+
+Este apéndice lista los puntos de entrada que se deben usar para regenerar la
+evidencia del manual. Las rutas se entregan relativas a
+\path{convertidores/npp-pv/matlab/}.
+
+\section{Convertidor nominal promedio}
+
+\begin{lstlisting}[style=matlabstyle]
+cd('converter')
+plot_npp_pv_operating_points
+\end{lstlisting}
+
+\section{Convertidor nominal conmutado}
+
+\begin{lstlisting}[style=matlabstyle]
+cd('converter')
+run_lcda_npp_pv_base_benchmark
+\end{lstlisting}
+
+\section{Región de operación}
+
+\begin{lstlisting}[style=matlabstyle]
+cd('extensions/feasibility')
+plot_npp_pv_feasibility_region
+\end{lstlisting}
+
+\section{Linealización, MIMO, desacoplador y observador}
+
+\begin{lstlisting}[style=matlabstyle]
+cd('extensions/linearization')
+analyze_npp_pv_linearization_stability
+cd('../mimo_frequency')
+analyze_npp_pv_mimo_frequency
+cd('../decoupler')
+analyze_npp_pv_decoupler_integral
+cd('../state_observer')
+analyze_npp_pv_state_observer
+\end{lstlisting}
+
+\section{Filtro LCL y PLL}
+
+\begin{lstlisting}[style=matlabstyle]
+cd('filter/lcl')
+run_npp_pv_lcl_operating_points
+run_npp_pv_lcl_switched_benchmark
+cd('../../extensions/lcl_decoupler')
+analyze_npp_pv_lcl_decoupler
+analyze_npp_pv_lcl_decoupler_switched
+cd('../srf_pll')
+analyze_npp_pv_srf_pll
+\end{lstlisting}

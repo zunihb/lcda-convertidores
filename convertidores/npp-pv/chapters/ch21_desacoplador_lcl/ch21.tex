@@ -1,0 +1,128 @@
+\chapter{Desacoplador estático e integral diagonal con LCL}
+El desacoplador LCL reutiliza la lectura de baja frecuencia, pero debe validarse con las señales separadas del filtro.
+
+\section{Desacoplador sobre corriente de red}
+
+Para el filtro LCL se usa exactamente la misma estructura, pero reemplazando la
+planta reducida por el modelo extendido de linealización local. En ese caso:
+
+\begin{equation}
+  \cyan{\mat{H}_{0,LCL}}
+  =
+  -\cyan{\mat{C}_{LCL}}\cyan{\mat{A}_{LCL}}^{-1}
+  \cyan{\mat{B}_{LCL}}+\cyan{\mat{D}_{LCL}},
+  \qquad
+  \naranja{\mat{K}_{d,LCL}}=\cyan{\mat{H}_{0,LCL}}^{-1}.
+\end{equation}
+
+El estado aumentado LCL queda
+
+\begin{equation}
+  \azul{\vect{z}_{LCL}}=
+  \begin{bmatrix}
+    \Delta\azul{\vect{x}_{LCL}}\\
+    \Delta\azul{\vect{y}_{r,LCL}}
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    \Delta\rojo{i_r^d}\\
+    \Delta\rojo{i_r^q}\\
+    \Delta\verde{v_{pcc}^d}\\
+    \Delta\verde{v_{pcc}^q}\\
+    \Delta\rojo{i_g^d}\\
+    \Delta\rojo{i_g^q}\\
+    \Delta\verde{v_{dc}}\\
+    \Delta\rojo{i_{PV}}\\
+    \Delta\azul{y_{r}^{d}}\\
+    \Delta\azul{y_{r}^{q}}\\
+    \Delta\azul{y_{r}^{PV}}
+  \end{bmatrix}.
+\end{equation}
+
+Por tanto, el cierre lineal usado para polos, \(\naranja{k_{cr}}\) y prueba de
+Lyapunov es
+
+\begin{equation}
+  \cyan{\mat{A}_{aug,LCL}}=
+  \begin{bmatrix}
+    \cyan{\mat{A}_{LCL}} &
+    \cyan{\mat{B}_{LCL}}\naranja{\mat{K}_{d,LCL}}\\
+    -\naranja{k_c}\cyan{\mat{C}_{LCL}} &
+    -\naranja{k_c}\cyan{\mat{D}_{LCL}}\naranja{\mat{K}_{d,LCL}}
+  \end{bmatrix}.
+  \label{eq:a-aug-lcl}
+\end{equation}
+
+Como las salidas elegidas son
+\(\azul{\vect{y}_{LCL}}=[\rojo{i_g^d}\ \rojo{i_g^q}\ \rojo{i_{PV}}]^T\), este
+aumentado controla la corriente de red y la corriente FV, mientras
+\(\rojo{\vect{i}_r}\) y \(\verde{\vect{v}_{pcc}}\) quedan como estados internos
+del filtro. Esa distinción es importante: el desacoplador actúa sobre las
+salidas de red, pero la estabilidad debe certificarse sobre los once estados
+del sistema aumentado.
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del desacoplador con LCL.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch21_desacoplador_lcl/matlab')
+analyze_npp_pv_lcl_decoupler
+analyze_npp_pv_lcl_decoupler_switched
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{lcl_decoupler_cap_ind_evidence.png}
+  \caption{Desacoplador con LCL promedio usando control normal con desacoplador sobre las
+  salidas \(\rojo{i_g^d}\), \(\rojo{i_g^q}\) e \(\rojo{i_{PV}}\). Se comparan
+  saltos capacitivos e inductivos con y sin \(\naranja{\mat{K}_{d,LCL}}\).}
+  \label{fig:e7-lcl-decoupler-average}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{lcl_decoupler_switched_cap_ind.png}
+  \caption{Desacoplador con LCL conmutado y comparación directa del control normal con
+  \(\naranja{\mat{K}_{d,LCL}}\) y sin desacoplador para los mismos saltos
+  capacitivos e inductivos.}
+  \label{fig:e7-lcl-decoupler-switched}
+\end{figure}
+
+En el modelo promedio LCL, el salto capacitivo \(5\to2\,\mathrm{kVAr}\) queda
+localmente estable con \(\morado{\alpha}=-0.0213\). Con
+\(\naranja{\mat{K}_{d,LCL}}\), la modulación máxima es \(1.114\) y el error de
+cola queda en \(5.26\cdot10^{-5}\); sin desacoplador, la modulación sube a
+\(1.236\) y el error de cola queda en \(2.09\cdot10^{-2}\). La lectura es que
+el desacoplador mantiene el salto capacitivo dentro del rango físico de
+modulación, mientras que el caso sin desacoplador excede el límite.
+
+En el salto inductivo \(-5\to-2\,\mathrm{kVAr}\), el promedio LCL también queda
+con \(\morado{\alpha}=-0.0213\). Con \(\naranja{\mat{K}_{d,LCL}}\), el máximo
+uso de modulación es \(0.897\) y el error de cola queda en
+\(2.62\cdot10^{-4}\); sin desacoplador, la modulación llega a \(1.081\) y el
+error de cola a \(2.39\cdot10^{-2}\). En este caso ambos quedan bajo el límite
+de modulación, pero el desacoplador reduce el acoplamiento y mejora el error
+final.
+
+La validación conmutada confirma que el cierre no es solo una propiedad del
+modelo promedio. En el caso capacitivo con
+\(\naranja{\mat{K}_{d,LCL}}\), la potencia reactiva final queda en
+\(\overline{q_s}=2.036\,\mathrm{kVAr}\), la norma máxima de modulación en
+\(1.116\) y \code{stationary\_core}=1. Sin desacoplador, el caso también cierra
+con \(\overline{q_s}=2.000\,\mathrm{kVAr}\), pero opera prácticamente sobre el
+límite, con \(\max\|m\|=1.155\). En el caso inductivo, el desacoplador deja
+\(\overline{q_s}=-2.083\,\mathrm{kVAr}\), \(\max\|m\|=0.892\) y
+\code{stationary\_core}=1; sin desacoplador, la potencia queda en
+\(-1.999\,\mathrm{kVAr}\), pero la modulación vuelve a \(1.155\). Así, el LCL
+conmutado muestra que el desacoplador deja más margen de modulación para el
+mismo caso nominal.
+
+\paragraph{Conclusión con LCL.}
+El desacoplador LCL queda aceptado como controlador nominal base para las
+salidas de red, porque cierra sobre \(\rojo{\vect{i}_g}\) e
+\(\rojo{i_{PV}}\) y mantiene realizable la modulación en los saltos
+capacitivos e inductivos auditados. Su alcance sigue siendo estático: no
+elimina la resonancia del filtro, no reemplaza el análisis de PLL y no certifica
+robustez ante retardos o redes no ideales. El caso capacitivo es el borde más
+exigente; por eso cualquier análisis posterior de retardo, PLL discreto, CIGRE
+o desbalance debe partir verificando nuevamente
+\(\|\vect{m}\|_{fis}\le2/\sqrt{3}\) y la estacionariedad de
+\(\rojo{\vect{i}_g}\), \(\rojo{\vect{i}_r}\), \(\verde{v_{pcc}}\) y
+\(\verde{v_{dc}}\).

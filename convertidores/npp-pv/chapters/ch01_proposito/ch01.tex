@@ -1,0 +1,166 @@
+\chapter{Propósito, alcance y forma de lectura}
+
+Este manual fija una base común para trabajar con el convertidor trifásico NPP
+apoyado por panel fotovoltaico. La idea es que cualquier estudiante del
+laboratorio pueda entrar al repositorio, ejecutar un caso nominal y reconocer
+las mismas señales en el mismo orden.
+
+El paquete se organiza como una ruta comparativa por capas. Primero se valida
+el convertidor sin LCL; luego se repite el análisis con LCL, separando
+\(\rojo{\vect{i}_r}\), \(\rojo{\vect{i}_g}\) y
+\(\verde{\vect{v}_{pcc}}\); finalmente se acopla el SRF--PLL nominal a las
+señales disponibles de cada ruta. En todas las capas se conserva la misma
+condición de validez física.
+
+La ruta mínima de lectura es:
+
+\begin{enumerate}
+  \item ruta sin LCL: promedio base, conmutado base, linealización, MIMO,
+  desacoplador aumentado y Lyapunov local;
+  \item ruta con LCL: promedio LCL, conmutado LCL, separación
+  \(\rojo{\vect{i}_r}/\rojo{\vect{i}_g}/\verde{\vect{v}_{pcc}}\),
+  desacoplador LCL promedio/conmutado y aumentado de once estados;
+  \item ruta SRF--PLL: medición de red en el caso sin LCL y comparación
+  red/PCC en el caso con LCL;
+  \item extensiones futuras: discretización completa, retardos digitales,
+  saturación dura, casos no nominales, CIGRE y supervisor.
+\end{enumerate}
+
+El caso base es nominal: red balanceada, corrientes balanceadas y compensación
+reactiva pura. Los casos desbalanceados, redes CIGRE y eventos se deben acoplar
+después de pasar esta validación. Cualquier estrategia avanzada de actuación
+debe entrar como línea externa al cierre normal, con su propia validación de
+modulación, estacionariedad y régimen conmutado.
+
+\section{Conclusión}
+
+Este manual no entrega un único controlador final para todo escenario. Entrega
+una ruta reproducible para estudiar el convertidor NPP FV por capas. La ruta
+base permite validar equilibrio, conmutación y límites físicos; la ruta LCL
+permite separar corriente del convertidor, corriente de red y tensión PCC; la
+ruta de control permite comparar desacopladores, observadores y leyes no
+lineales; y la ruta PLL permite estudiar sincronización solo después de que el
+convertidor eléctrico conserva régimen. Toda extensión posterior debe declarar
+explícitamente qué capa modifica y qué validación vuelve a verificar.
+
+\section{Protocolo nominal de simulación}
+
+Cada nuevo punto de operación debe seguir el mismo orden de validación:
+
+\begin{enumerate}
+  \item calcular primero el equilibrio del modelo promedio;
+  \item verificar que el punto sea factible en panel FV, boost y modulación;
+  \item ejecutar después el modelo conmutado con las mismas referencias;
+  \item tomar las figuras solo desde la ventana final en régimen;
+  \item si el caso incluye LCL, separar \(\vect{i}_g\), \(\vect{i}_r\) y
+  \(\vect{v}_{pcc}\) antes de acoplar control o PLL.
+\end{enumerate}
+
+Para el caso balanceado no es necesario repetir todas las fases en cada figura.
+La vista de una fase, normalmente \(a\), es suficiente si el CSV de respaldo
+confirma estacionariedad y el caso se declara como nominal balanceado. En esta
+versión los puntos de comparación principales son \(q_s=5\,\mathrm{kVAr}\)
+capacitivo e inductivo; los casos de máxima modulación se reservan para
+barridos de factibilidad, no para la figura base.
+
+\section{Dominio físico de validez}
+
+Todo análisis de control, linealización, Lyapunov, PLL o discretización se
+interpreta únicamente dentro de la región físicamente admisible del convertidor.
+Para esta versión nominal, la validación se resume como
+
+\begin{equation}
+  \Omega_{op}=
+  \left\{
+  (\naranja{p_s},\naranja{q_s},\verde{v_{dc}};
+  \rojo{i_{PV}},\azul{m_b},\azul{\vect{m}}):
+  0<\rojo{i_{PV}}<\cyan{I_{PV,\max}},
+  \quad
+  0\le\azul{m_b}\le1,
+  \quad
+  \azul{\|\vect{m}\|_{\mathrm{fis}}}\le\frac{2}{\sqrt{3}}
+  \right\}.
+\end{equation}
+
+La región de diseño de control se toma como subconjunto de
+\(\Omega_{op}\). Por eso los puntos \(q_s=\pm5\,\mathrm{kVAr}\) y
+\(q_s=\pm2\,\mathrm{kVAr}\) se usan como comparación nominal, mientras que el
+borde de modulación se usa solo para declarar hasta dónde el convertidor
+puede operar sin pedir una moduladora físicamente imposible.
+
+La regla rectora del manual es más estricta que la estabilidad local. Una
+simulación con polos cerrados en el semiplano izquierdo, error de seguimiento
+convergente o un PLL enganchado no se considera certificada si durante el
+transitorio exige una modulación fuera de la región física, si satura la rama
+boost o si el modelo conmutado pierde régimen. En la práctica, cada capítulo de
+control debe leerse como una validación:
+
+\begin{equation}
+  \begin{aligned}
+  \morado{\Omega_{op}}
+  &\longrightarrow
+  \morado{\Omega_{ctrl}}
+  \longrightarrow
+  \text{modelo continuo}
+  \longrightarrow
+  \text{linealización local}
+  \longrightarrow
+  \text{control continuo}\\
+  &\longrightarrow
+  \text{discretización y retardo}
+  \longrightarrow
+  \text{validación conmutada}
+  \longrightarrow
+  \text{PLL}
+  \longrightarrow
+  \text{red no ideal}.
+  \end{aligned}
+\end{equation}
+
+Por eso, \(\morado{\Omega_{ctrl}}\) no es solo una notación: es el subconjunto
+donde se permite interpretar MIMO, desacopladores, control de estados,
+observadores, Lyapunov, linealización exacta y PLL. Si una herramienta solo
+demuestra una propiedad local, el texto debe decirlo explícitamente y debe
+mantener separadas la conclusión matemática, la factibilidad de modulación y la
+evidencia conmutada.
+
+La primera ruta es el convertidor sin LCL. Sus señales principales son
+\(\rojo{\vect{i}_s}\), \(\verde{\vect{v}_s}\), \(\verde{v_{dc}}\) e
+\(\rojo{i_{PV}}\). Esta ruta solo queda lista para avanzar cuando el promedio y
+el conmutado están en régimen, la modulación permanece bajo
+\(2/\sqrt{3}\), los polos locales son Hurwitz y el aumentado con integradores
+pasa la prueba de Lyapunov local.
+
+La segunda ruta agrega el LCL y cambia la lectura física del convertidor. Ahora
+se separan \(\rojo{\vect{i}_r}\), \(\rojo{\vect{i}_g}\) y
+\(\verde{\vect{v}_{pcc}}\), por lo que la validación ya no puede mirar solo la
+corriente del convertidor. El LCL debe cerrar en promedio y conmutado, el
+desacoplador debe operar dentro de modulación y la estabilidad local debe
+auditarse sobre el aumentado de once estados.
+
+La tercera ruta agrega el SRF--PLL. Sus señales propias son
+\(\morado{\hat{\theta}}\), \(\morado{\hat{\omega}}\) y
+\(\verde{v_q^{\hat{\theta}}}\), siempre con error definido como referencia
+menos estimado. En la ruta sin LCL el PLL mide la red ideal/base; en la ruta
+con LCL se compara red, PCC y PCC filtrado. Esta validación sigue siendo
+nominal: no concluye todavía sobre eventos, desbalance ni red no ideal.
+
+\section{Archivos principales}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.40\textwidth}p{0.50\textwidth}}
+\toprule
+Archivo & Rol \\
+\midrule
+\code{plot\_npp\_pv\_operating\_points.m} & Calcula y grafica puntos de operación promedio. \\
+\code{run\_lcda\_npp\_pv\_base\_benchmark.m} & Simula el NPP FV conmutado base. \\
+\code{run\_npp\_pv\_lcl\_operating\_points.m} & Calcula puntos promedio con filtro LCL. \\
+\code{run\_npp\_pv\_lcl\_switched\_benchmark.m} & Simula el NPP FV conmutado con LCL. \\
+\code{docs/figuras\_estandar.md} & Define el contrato visual de figuras. \\
+\code{docs/trazabilidad\_modelo.md} & Resume las convenciones técnicas del modelo NPP FV. \\
+\bottomrule
+\end{tabular}
+\caption{Mapa mínimo para usar el convertidor base.}
+\end{table}

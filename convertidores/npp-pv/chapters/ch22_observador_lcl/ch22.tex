@@ -1,0 +1,155 @@
+\chapter{Control de estados y observador con LCL}
+Con LCL, la realimentación y la estimación deben reconocer mediciones de red, corriente del convertidor y tensión PCC.
+
+\section{Observador sobre señales de red y PCC}
+
+Con LCL el estado eléctrico usado para auditoría es
+
+\begin{equation}
+  \azul{\vect{x}_{LCL}}=
+  \begin{bmatrix}
+    \rojo{i_r^d} & \rojo{i_r^q} &
+    \verde{v_{pcc}^d} & \verde{v_{pcc}^q} &
+    \rojo{i_g^d} & \rojo{i_g^q} &
+    \verde{v_{dc}} & \rojo{i_{PV}}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+La salida regulada se mantiene como
+
+\begin{equation}
+  \rojo{\vect{y}_{r,LCL}}=
+  \begin{bmatrix}
+    \rojo{i_g^d} & \rojo{i_g^q} & \rojo{i_{PV}}
+  \end{bmatrix}^{T},
+\end{equation}
+
+porque es la misma validación usada por el desacoplador LCL. Para el
+observador se habilita una medición más rica,
+
+\begin{equation}
+  \azul{\vect{y}_{m,LCL}}=
+  \begin{bmatrix}
+    \verde{v_{pcc}^d} & \verde{v_{pcc}^q} &
+    \rojo{i_g^d} & \rojo{i_g^q} &
+    \verde{v_{dc}} & \rojo{i_{PV}}
+  \end{bmatrix}^{T},
+\end{equation}
+
+lo que permite estimar el estado LCL completo sin exigir que todas las señales
+se usen como salidas reguladas. El cierre aceptado en esta versión conserva el
+control normal con desacoplador:
+
+\begin{equation}
+  \dot{\morado{\vect{\eta}}}_{LCL}
+  =
+  k_c\left(\rojo{\vect{r}_{LCL}}-\rojo{\vect{y}_{r,LCL}}\right),
+  \qquad
+  \Delta\azul{\vect{u}}=
+  \naranja{\mat{K}_{d,LCL}}\morado{\vect{\eta}}_{LCL},
+\end{equation}
+
+y agrega el observador
+
+\begin{equation}
+  \Delta\dot{\hat{\azul{\vect{x}}}}_{LCL}
+  =
+  \cyan{\mat{A}_{LCL}}\Delta\hat{\azul{\vect{x}}}_{LCL}
+  +\cyan{\mat{B}_{LCL}}\Delta\azul{\vect{u}}
+  +\morado{\mat{L}_{LCL}}
+  \left(
+    \Delta\azul{\vect{y}_{m,LCL}}
+    -\cyan{\mat{C}_{m,LCL}}\Delta\hat{\azul{\vect{x}}}_{LCL}
+  \right).
+\end{equation}
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del control de estados con LCL.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch22_observador_lcl/matlab')
+analyze_npp_pv_state_observer_lcl
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{state_observer_lcl_e8.png}
+  \caption{Control aumentado de salidas con LCL y desacoplador
+  y observador LCL. Se comparan saltos locales en
+  \(q_s=\{-5,-2,2,5\}\,\mathrm{kVAr}\), la convergencia de
+  \(\hat{x}_{LCL}\) y el uso de modulación frente al límite con tercer
+  armónico.}
+  \label{fig:e8-state-observer-lcl}
+\end{figure}
+
+La corrida LCL seleccionada queda simétrica respecto de la ruta base en el
+sentido importante: existe modelo promedio linealizado, sistema aumentado de
+11 estados, observador, simulación temporal, lectura de modulación y resultado
+capacitivo/inductivo. En los cuatro saltos \(-5\to-4.5\),
+\(-2\to-1.5\), \(2\to1.5\) y \(5\to4.5\,\mathrm{kVAr}\), la salida de red
+converge en régimen y \(\|\vect{m}\|_{fis}\) permanece bajo
+\(2/\sqrt{3}\). La diferencia es que el cierre certificado para LCL no se
+declara como realimentación total de estados: se conserva el
+desacoplador/integrador de salida y se usa el observador para reconstruir
+\(\azul{\vect{x}_{LCL}}\). Esto evita confundir una colocación de polos local
+con una trayectoria admisible del convertidor.
+
+\section{Barrido reactivo con LCL}
+
+La prueba temporal se complementa con un barrido de equilibrio sobre el mismo
+corte reactivo,
+
+\begin{equation}
+  \morado{q_s}=\morado{q_{\min}}:0.25:\morado{q_{\max}}
+  \quad [\mathrm{kVAr}],
+\end{equation}
+
+manteniendo \(p_s=0\) y \(v_{dc}=650\,\mathrm{V}\). El paso se interpreta como
+\(0.25\,\mathrm{kVAr}\), porque la variable barrida es la potencia reactiva.
+Este barrido no reemplaza las simulaciones temporales de la
+Figura~\ref{fig:e8-state-observer-lcl}; solo indica dónde el equilibrio LCL,
+el desacoplador estático, el integrador de salida y el observador tienen
+sentido físico antes de aplicar una trayectoria.
+
+La auditoría LCL respaldada en la
+Figura~\ref{fig:e8-state-observer-lcl-q-sweep} del apéndice conserva la misma
+frontera práctica que aparece en el convertidor nominal: en el corte
+\(p_s=0\), la
+grilla con paso \(0.25\,\mathrm{kVAr}\) queda factible aproximadamente desde
+\(-12\) hasta \(6.25\,\mathrm{kVAr}\). El límite capacitivo lo impone la
+modulación, no la observabilidad. Los rangos de observabilidad y las ganancias
+del observador se mantienen calculables en el barrido, pero el
+condicionamiento de \(\mathcal{O}\) es alto porque se mezclan corrientes,
+tensiones PCC, enlace DC y rama FV. Por eso el observador LCL se acepta como
+herramienta de reconstrucción para la ruta con desacoplador, no como excusa
+para cerrar una realimentación total de estados sin revisar escalamiento,
+saturación y retardo.
+
+La saturación todavía no se implementa como dinámica de antiwindup. En esta
+versión, la saturación entra como validación de aceptación: toda simulación debe
+reportar \(\max\|\vect{m}\|_{fis}\), \(\Omega_{ctrl}\) y si la trayectoria
+permanece dentro del límite con tercer armónico. La capa siguiente, antes de
+eventos grandes, red no ideal o PLL exigente, debe incorporar explícitamente
+\(\operatorname{sat}_{\Omega_m}(\cdot)\) y una realimentación de antiwindup para
+los integradores.
+
+Esta ruta deja listo el paso a PLL porque separa las señales que el PLL puede
+medir. Sin LCL, la fuente angular se acopla a una tensión de red ideal/base; con
+LCL, el PLL puede comparar \(\verde{\vect{v}_s}\) y
+\(\verde{\vect{v}_{pcc}}\), mientras el control sigue leyendo
+\(\rojo{\vect{i}_g}\), \(\rojo{\vect{i}_r}\), \(\verde{\vect{v}_{pcc}}\) y
+\(\verde{v_{dc}}\) como señales eléctricas distintas.
+
+\section{Conclusión}
+
+El observador LCL queda habilitado como herramienta local de reconstrucción
+sobre \(\verde{\vect{v}_{pcc}}\), \(\rojo{\vect{i}_g}\), \(\verde{v_{dc}}\) e
+\(\rojo{i_{PV}}\). A diferencia del modelo reducido, aquí la validación no se
+declara sobre una corriente AC única: se separan corriente del convertidor,
+corriente de red y tensión PCC. En los cuatro puntos
+\(\{-5,-2,2,5\}\,\mathrm{kVAr}\), el cierre con desacoplador integral y
+observador converge y queda dentro del límite de modulación, por lo que la ruta
+LCL es más defendible como base para PLL y señales filtradas.
+
+El barrido cada \(0.25\,\mathrm{kVAr}\) no convierte al observador en un
+controlador global. Solo delimita una región donde tiene sentido linealizar,
+comparar condicionamiento y diseñar ganancias. El siguiente criterio de aceptación
+sigue siendo físico: saturación, antiwindup, discretización, retardo y validación
+conmutada antes de usar el observador como parte de un cierre final.

@@ -1,0 +1,139 @@
+\chapter{SRF-PLL nominal sin LCL}
+
+Esta extensión cierra el caso nominal balanceado antes de agregar mediciones en
+PCC. Se introduce el
+ángulo estimado \(\morado{\hat{\theta}}\) y el error
+
+\begin{equation}
+  \morado{\delta}=\theta_s-\morado{\hat{\theta}}.
+\end{equation}
+
+Un SRF--PLL básico se plantea como
+
+\begin{equation}
+  \dot{\morado{\hat{\theta}}}=\morado{\hat{\omega}},
+  \qquad
+  \morado{\hat{\omega}}=
+  \omega_0+k_p\verde{v_q^{\hat{\theta}}}+k_i\morado{\xi},
+  \qquad
+  \dot{\morado{\xi}}=\verde{v_q^{\hat{\theta}}}.
+\end{equation}
+
+El modelo extendido propuesto es
+
+\begin{equation}
+  \azul{\vect{x}_{PLL}}=
+  \begin{bmatrix}
+    \azul{\vect{x}_{conv}} & \morado{\delta} & \morado{\xi}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+Como el marco \(dq\) gira con \(\morado{\hat{\omega}}\), los términos de
+acoplamiento pasan de \(\morado{\omega_s}\) a \(\morado{\hat{\omega}}\). En la
+ruta base sin LCL, la tensión de red vista desde el marco estimado es
+
+\begin{equation}
+  \verde{\vect{v}_s^{\hat{\theta}}}=
+  \verde{V_s}
+  \begin{bmatrix}
+    \cos\morado{\delta}\\
+    \sin\morado{\delta}
+  \end{bmatrix}.
+\end{equation}
+
+Si el PLL mide la red ideal, entonces
+\(\verde{v_{PLL,q}^{\hat{\theta}}}=\verde{V_s}\sin\morado{\delta}\). El estado
+extendido de la ruta base queda
+
+\begin{equation}
+  \azul{\vect{x}_{b,PLL}}=
+  \begin{bmatrix}
+    \rojo{i_s^d} & \rojo{i_s^q} &
+    \verde{v_{dc}} & \rojo{i_{PV}} &
+    \morado{\delta} & \morado{\xi}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+El modelo AC se modifica como
+
+\begin{equation}
+  \cyan{L_s}\dot{\rojo{\vect{i}}}_s
+  =
+  \frac{\verde{v_{dc}}}{2}\azul{\vect{m}_r}
+  -\verde{\vect{v}_s^{\hat{\theta}}}
+  -\cyan{R_s}\rojo{\vect{i}_s}
+  -\cyan{L_s}\morado{\hat{\omega}}\mat{J}\rojo{\vect{i}_s},
+\end{equation}
+
+mientras que el enlace DC y el panel conservan la forma del modelo base. Las
+dos ecuaciones del PLL son
+
+\begin{equation}
+  \dot{\morado{\delta}}=
+  \morado{\omega_s}
+  -
+  \left(
+    \omega_0
+    +k_p\verde{V_s}\sin\morado{\delta}
+    +k_i\morado{\xi}
+  \right),
+  \qquad
+  \dot{\morado{\xi}}=\verde{V_s}\sin\morado{\delta}.
+\end{equation}
+
+Para pequeña señal, \(\sin\morado{\delta}\simeq\morado{\delta}\), y se obtiene
+
+\begin{equation}
+  \ddot{\morado{\delta}}
+  +k_p\verde{V_s}\dot{\morado{\delta}}
+  +k_i\verde{V_s}\morado{\delta}
+  \simeq
+  \dot{\Delta\morado{\omega_s}}.
+\end{equation}
+
+Por lo tanto, una parametrización nominal de segundo orden es
+
+\begin{equation}
+  k_p=\frac{2\morado{\zeta}\morado{\omega_n}}{\verde{V_s}},
+  \qquad
+  k_i=\frac{\morado{\omega_n}^2}{\verde{V_s}}.
+\end{equation}
+
+Antes de usar el PLL para conclusiones de control se debe declarar la señal de
+medición. En este capítulo la señal es la tensión de red ideal/base, por lo que
+no se concluye todavía sobre PCC, rizado LCL ni señales filtradas.
+Desde el punto de vista del repositorio, el PLL no pertenece al convertidor:
+las topologías reutilizables viven en \code{modulos/pll} y este capítulo solo
+valida cómo una fuente angular externa se acopla al NPP FV.
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo SRF--PLL.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch13_pll_nominal/matlab')
+analyze_npp_pv_srf_pll
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{srf_pll_e12.png}
+  \caption{SRF--PLL nominal balanceado midiendo la tensión de red/base. Se
+  muestran el error de fase respecto de la referencia, el error de frecuencia
+  estimada, \(v_q^{\hat\theta}\) usado por el PLL y una ventana final de la
+  tensión de fase medida.}
+  \label{fig:e12-srf-pll}
+\end{figure}
+
+La lectura del caso nominal es directa: con tensión de red balanceada, el PLL
+converge a la fase de la señal medida y conserva error estacionario
+prácticamente nulo en la ventana de régimen. La figura no intenta comparar
+sensibilidad al rizado ni desfases de PCC, porque esas señales aparecen recién
+cuando se agrega el filtro LCL. Por lo tanto, este resultado sirve como
+referencia angular mínima para el convertidor nominal y como patrón de signo
+para el error \(\theta_s-\hat{\theta}\).
+
+\section{Conclusión}
+
+El SRF--PLL nominal queda aceptado como fuente angular para el convertidor sin
+LCL. La prueba demuestra enganche respecto de una tensión balanceada disponible
+en el modelo nominal y permite fijar la convención de error como referencia
+menos estimado. No certifica todavía desempeño ante tensión PCC, rizado LCL,
+red débil, desbalance, armónicos externos ni CIGRE; esas lecturas pertenecen al
+bloque LCL y a extensiones posteriores.

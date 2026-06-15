@@ -1,0 +1,82 @@
+\chapter{Trabajo futuro y conclusión global}
+
+El orden de avance queda dado por
+
+\begin{enumerate}
+  \item Cerrar la ruta base: región de operación, modelo NPP partido, modulación,
+  LCL, linealización, análisis MIMO y desacoplador con integrador.
+  \item Continuar con observadores, ganancia programada y energía
+  incremental local sobre la región factible.
+  \item Cerrar la linealización exacta como prueba local promedio:
+  entrada--salida, sin afirmar estabilidad global ni cerrar dinámica interna
+  sin evidencia conmutada.
+  \item Cerrar el PLL como validación nominal: comparar medición red/PCC, rizado
+  y filtro de medición; conectar \code{RPLL} al LCL cerrado y dejar
+  desbalances, eventos y CIGRE para una etapa posterior.
+  \item Ejecutar el cierre integrado del bloque LCL: LCL promedio, control
+  normal, PLL nominal auditado y certificado local de Lyapunov del aumentado.
+  \item Usar la matriz de validación para el modelo unificado: cualquier
+  acoplamiento posterior debe mantener intactas las figuras estándar del caso
+  nominal antes de pasar a eventos, CIGRE o desbalances.
+\end{enumerate}
+
+\section{Conclusión}
+
+El cierre actual del manual es nominal y por capas. Quedan aceptados el
+convertidor base, el LCL, el desacoplador normal, la auditoría local de
+Lyapunov, la ruta de linealización exacta como herramienta de análisis y el
+SRF--PLL nominal acoplable. No quedan cerrados todavía la discretización total
+del control, los retardos, la saturación activa con antiwindup, los eventos de
+red, CIGRE ni los casos desbalanceados. Ese orden es intencional: primero se
+conserva la validación visual y matemática del convertidor normal; después se
+sube la complejidad sin perder trazabilidad.
+
+\section{Conclusión global}
+
+El manual deja preparado el NPP FV como banco de investigación por capas. La
+contribución principal no es un único controlador definitivo, sino una ruta
+reproducible para decidir qué herramientas pueden usarse en cada etapa. La
+región de operación define qué referencias son físicamente realizables; el
+modelo promedio entrega equilibrio y linealización; el modelo conmutado verifica
+régimen; el LCL separa variables de red; el análisis MIMO justifica desacoplo
+estático; los observadores y la ganancia programada amplían la ruta local;
+Lyapunov y linealización exacta entregan herramientas no lineales; y el PLL
+agrega el marco angular para estudios posteriores.
+
+Con la evidencia actual, el cierre defendible de esta edición es nominal:
+operación balanceada, puntos \(\pm5\,\mathrm{kVAr}\) y
+\(\pm2\,\mathrm{kVAr}\), LCL estacionario, desacoplador estático, observador
+como contrato, energía incremental local, linealización exacta como auditoría
+local y SRF--PLL nominal. No quedan cerrados todavía la saturación dura, el
+antiwindup, la discretización completa
+del control, los retardos digitales, CIGRE, desbalance, eventos ni estrategias
+avanzadas de actuación.
+
+Por lo tanto, cualquier investigador futuro puede tomar una ruta del
+repositorio, pero debe respetar el criterio común: equilibrio factible, control
+local, actuadores dentro de rango, validación conmutada y, recién después,
+sincronización o red no ideal. Esa es la vida útil del manual: no entregar una
+respuesta única, sino una plataforma ordenada para comparar controladores y
+sincronizadores sin perder consistencia física.
+
+\section{Extensiones pendientes}
+
+El LCL es la primera extensión física y ya quedó como base para separar señales
+de red y convertidor. Después del cierre nominal del PLL, las siguientes
+extensiones deben
+centrarse en:
+
+\begin{itemize}
+  \item supervisor \(abc\) para referencias y mediciones;
+  \item filtros de medición avanzados para PLL usando tensión PCC;
+  \item redes no ideales y casos CIGRE;
+  \item corrientes desbalanceadas y eventos;
+  \item estrategias avanzadas de actuación solo cuando se justifiquen contra el
+  control normal y se reactive una línea de validación propia;
+  \item discretización digital del control: retención ZOH, modelo discreto en
+  \(z\), ubicación de polos discretos y selección de \(T_s\) para implementar
+  el desacoplador y futuros controladores en tiempo discreto.
+\end{itemize}
+
+Cada extensión debe declarar qué señal mide, qué señal filtra y qué figura
+estándar conserva.
