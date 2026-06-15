@@ -20,20 +20,20 @@ caso desbalanceado. La compuerta tecnica queda:
 
 Evidencia actual:
 
-- Script: `matlab/converter/run_lcda_npp_pv_base_benchmark.m`.
-- CSV: `results_selected/csv/base_converter_stationarity_summary.csv`.
+- Script: `chapters/ch03_modelo_promedio_nominal/matlab/run_lcda_npp_pv_base_benchmark.m`.
+- CSV: `chapters/ch03_modelo_promedio_nominal/csv/base_converter_stationarity_summary.csv`.
 - Figuras:
-  - `results_selected/figures/base_dc_pulse_detail_last20ms.png`.
-  - `results_selected/figures/base_ac_converter_voltages_last20ms.png`.
-  - `results_selected/figures/base_compact_last20ms.png`.
+  - `chapters/ch03_modelo_promedio_nominal/figures/base_dc_pulse_detail_last20ms.png`.
+  - `chapters/ch03_modelo_promedio_nominal/figures/base_ac_converter_voltages_last20ms.png`.
+  - `chapters/ch03_modelo_promedio_nominal/figures/base_compact_last20ms.png`.
 - Resultado auditado: `q_s = 5000 VAR`, `|q_s| medio = 5134.64 VAR`,
   error relativo `2.69 %` y `stationary_core = 1`.
 
 ## Trazabilidad por extension
 
 En la tabla, los nombres de scripts se refieren a los archivos dentro de
-`matlab/`, los CSV a `results_selected/csv/` y las figuras a
-`results_selected/figures/`, salvo cuando se indica una ruta completa.
+`chapters/chXX_*/matlab/`, los CSV a `chapters/chXX_*/csv/` y las figuras a
+`chapters/chXX_*/figures/`, salvo cuando se indica una ruta completa.
 
 | Bloque | Requisito del objetivo | Evidencia actual | Estado |
 | --- | --- | --- | --- |
@@ -53,7 +53,7 @@ En la tabla, los nombres de scripts se refieren a los archivos dentro de
 | E10 | Energia incremental y Lyapunov no lineal. | `analyze_npp_pv_incremental_energy.m`, `incremental_energy_summary.csv`, `incremental_energy_e10.png`. | Cubierto como prueba local; no global. |
 | E11 | Linealizacion exacta entrada-salida. | `analyze_npp_pv_exact_linearization.m`, `exact_linearization_summary.csv`, `exact_linearization_e11.png`. | Cubierto localmente; falta conmutado/saturacion. |
 | E12 | PLL nominal con marco sincronico estimado. | `analyze_npp_pv_srf_pll.m`, `srf_pll_summary.csv`, `srf_pll_e12.png`. | Cubierto como gate nominal con medicion red/PCC, rizado y filtro; faltan eventos/CIGRE. |
-| E12-IF | Preparar acople comun de PLL/control. | `modulos/pll/matlab/angle_source/lcda_make_angle_source.m`, wrappers NPP en `matlab/common/`, `analyze_npp_pv_pll_interface.m`, `pll_interface_contract.csv`, `lcl_pll_coupling_summary.csv`. | Cubierto como contrato de acople y compuerta cerrada nominal: `oracle` y `RPLL` pasan con `control_angle_ready=1`; `DSOGI-FLL` queda acoplable, pero no como baseline cerrado. |
+| E12-IF | Preparar acople comun de PLL/control. | `modulos/pll/matlab/angle_source/lcda_make_angle_source.m`, wrappers NPP en `common/matlab/`, `analyze_npp_pv_pll_interface.m`, `pll_interface_contract.csv`, `lcl_pll_coupling_summary.csv`. | Cubierto como contrato de acople y compuerta cerrada nominal: `oracle` y `RPLL` pasan con `control_angle_ready=1`; `DSOGI-FLL` queda acoplable, pero no como baseline cerrado. |
 | E12-PLLCAT | Dejar otros PLLs en GitHub y acoplables al convertidor. | `modulos/pll/matlab/catalog/lcda_pll_rpll_discrete.m`, `modulos/pll/matlab/catalog/lcda_pll_dsogi_fll_discrete.m`, `analyze_npp_pv_pll_catalog_coupling.m`, `pll_catalog_coupling_summary.csv`. | Cerrado para esta entrega con `RPLL` y `DSOGI-FLL` discretos a `Ts_pll=20 us`; el catalogo reusable queda fuera de `convertidores/`; DDSRF, FFDSOGI, DSOGI+RC y Perez-RWF quedan inventariados para etapa posterior. |
 | E13 | MPC del conmutado como extension futura anclable. | `analyze_npp_pv_fcs_mpc_candidates.m`, `fcs_mpc_summary.csv`, `fcs_mpc_candidates.csv`, `fcs_mpc_e13.png`. | Fuera del cierre actual. Se conserva como artefacto, pero no se trabajara de momento. |
 | Final | Modelo unificado NPP FV + LCL + PLL + observador + control. | Manual, capitulo "Modelo unificado e integracion por capas"; `extension_validation_matrix.csv`. | Definido como arquitectura centrada en control normal y PLL; no incluye cierre predictivo. |

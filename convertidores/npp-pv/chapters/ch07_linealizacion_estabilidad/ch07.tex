@@ -1,0 +1,152 @@
+\chapter{Linealización local y estabilidad del convertidor nominal}
+\section{Marco de linealización por equilibrio}
+
+Para cada equilibrio \((\azul{\vect{x}_o},\azul{\vect{u}_o},\verde{\vect{p}_o})\)
+se calcula
+
+\begin{equation}
+  \Delta\dot{\azul{\vect{x}}}
+  =
+  \cyan{\mat{A}}\Delta\azul{\vect{x}}
+  +\cyan{\mat{B}}\Delta\azul{\vect{u}}
+  +\cyan{\mat{E}}\Delta\verde{\vect{p}},
+  \qquad
+  \Delta\azul{\vect{y}}
+  =
+  \cyan{\mat{C}}\Delta\azul{\vect{x}}
+  +\cyan{\mat{D}}\Delta\azul{\vect{u}}
+  +\cyan{\mat{F}}\Delta\verde{\vect{p}}.
+\end{equation}
+
+La idea no es definir una única matriz universal para todos los usos, sino una
+familia de linealizaciones coherentes alrededor del mismo punto de operación.
+En este capítulo se usa solo el núcleo reducido del convertidor nominal, que
+permite estudiar el acoplamiento mínimo entre corrientes AC, enlace DC y panel
+FV antes de agregar nuevas dinámicas físicas.
+
+\section{Núcleo promedio del convertidor}
+
+La primera linealización se construye sobre el núcleo promedio del NPP FV. Este
+modelo concentra la rama AC en una impedancia equivalente y usa el estado
+
+\begin{equation}
+  \azul{\vect{x}_{0}}=
+  \begin{bmatrix}
+    \rojo{i_s^d} & \rojo{i_s^q} &
+    \verde{v_{dc}} & \rojo{i_{PV}}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+En ese caso, las matrices principales quedan
+
+\begin{equation}
+\cyan{\mat{A}}=
+\begin{bmatrix}
+-\frac{R_s}{L_s} & \omega_s & \frac{m_{d,o}}{2L_s} & 0\\
+-\omega_s & -\frac{R_s}{L_s} & \frac{m_{q,o}}{2L_s} & 0\\
+-\frac{m_{d,o}}{2C_{dc}} & -\frac{m_{q,o}}{2C_{dc}} &
+-\frac{1}{R_{dc}C_{dc}} & \frac{1-m_{b,o}}{C_{dc}}\\
+0 & 0 & -\frac{1-m_{b,o}}{L_{dc}} & \frac{g_{PV,o}}{L_{dc}}
+\end{bmatrix},
+\end{equation}
+
+\begin{equation}
+\cyan{\mat{B}}=
+\begin{bmatrix}
+\frac{v_{dc,o}}{2L_s} & 0 & 0\\
+0 & \frac{v_{dc,o}}{2L_s} & 0\\
+-\frac{i_{s,o}^d}{2C_{dc}} & -\frac{i_{s,o}^q}{2C_{dc}} &
+-\frac{i_{PV,o}}{C_{dc}}\\
+0 & 0 & \frac{v_{dc,o}}{L_{dc}}
+\end{bmatrix},
+\qquad
+\cyan{\mat{E}}=
+\begin{bmatrix}
+-\frac{1}{L_s} & 0\\
+0 & -\frac{1}{L_s}\\
+0 & 0\\
+0 & 0
+\end{bmatrix}.
+\end{equation}
+
+\begin{equation}
+  \cyan{g_{PV,o}}
+  =
+  \left.
+  \frac{d\verde{v_{PV}}}{d\rojo{i_{PV}}}
+  \right|_{\rojo{i_{PV,o}}}
+  =
+  -\frac{\cyan{k_{PV}}}{\cyan{I_{PV,\max}}-\rojo{i_{PV,o}}}.
+\end{equation}
+
+\section{Criterio de estabilidad local}
+
+La estabilidad local se resume con
+
+\begin{equation}
+  \morado{\lambda_i}(\cyan{\mat{A}_\star}),
+  \qquad
+  \morado{\alpha}=
+  \max_i\operatorname{Re}\{\morado{\lambda_i}(\cyan{\mat{A}_\star})\},
+\end{equation}
+
+donde \(\cyan{\mat{A}_\star}\) se toma como la matriz del núcleo promedio del convertidor nominal para el equilibrio auditado.
+
+Si todos los valores propios quedan en el semiplano izquierdo, la linealización
+permite concluir estabilidad local del equilibrio no lineal. Si aparece un valor
+propio con parte real positiva, el equilibrio es inestable. Si queda marginal,
+la linealización no concluye por sí sola. Los mapas mínimos son
+\(\morado{\alpha}(\naranja{q_s})\), \(\morado{\alpha}(\cyan{R_{dc}})\),
+\(\morado{\alpha}(\verde{v_{dc}})\) y
+\(\morado{\alpha}(\naranja{q_s},\cyan{R_s})\).
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo de linealización local.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch07_linealizacion_estabilidad/matlab')
+analyze_npp_pv_linearization_stability
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{linearization_stability_e5.png}
+  \caption{Polos del modelo promedio y barridos de estabilidad
+  local. Se muestran puntos nominales balanceados capacitivos e inductivos,
+  barrido de \(q_s\), sensibilidad a \(v_{dc}\) y sensibilidad a \(R_{dc}\).}
+  \label{fig:e5-linearization-stability}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{linearization_pole_migration_qs.png}
+  \caption{Migración de polos del modelo promedio nominal sobre el rango
+  factible de potencia reactiva. El barrido no certifica estabilidad global;
+  solo muestra estabilidad local de cada equilibrio linealizado.}
+  \label{fig:e5-pole-migration}
+\end{figure}
+
+En la corrida seleccionada, los puntos
+\(q_s=\pm 5\,\mathrm{kVAr}\) y \(q_s=\pm 2\,\mathrm{kVAr}\) son Hurwitz. La
+abscisa espectral queda negativa en el barrido nominal de \(q_s\), con peor
+caso cercano a \(-0.79\,\mathrm{s}^{-1}\) al extender el corte factible.
+
+La Figura~\ref{fig:e5-pole-migration} abre el barrido completo de
+\(\naranja{q_s}\) sobre el corte factible con \(p_s=0\) y paso
+\(0.25\,\mathrm{kVAr}\). El color indica el punto reactivo usado para calcular
+\(\cyan{\mat{A}}(\naranja{q_s})\), mientras que los marcadores resaltan
+\(q_s=\{-5,-2,2,5\}\,\mathrm{kVAr}\), que son los puntos usados después para
+MIMO, desacoplador y observador. La lectura que importa no es la forma del
+dibujo por sí sola, sino que cada equilibrio linealizado permanece en el
+semiplano izquierdo dentro de la región aceptada. Esa evidencia permite seguir
+con control local; no reemplaza la prueba conmutada ni valida trayectorias
+entre equilibrios.
+
+
+\section{Conclusión}
+
+Los barridos de polos habilitan el uso del modelo promedio nominal como planta
+local para análisis MIMO y control, pero no certifican el conmutado ni la
+respuesta ante transitorios grandes. En la corrida seleccionada, los puntos
+nominales y el barrido de \(\naranja{q_s}\) se mantienen Hurwitz dentro de la
+región factible, por lo que el equilibrio promedio es localmente
+asintóticamente estable. Esta lectura se anula si el punto sale de
+\(\morado{\Omega_{op}}\), si la matriz linealizada se acerca a singularidad o
+si el controlador exige modulación no realizable.

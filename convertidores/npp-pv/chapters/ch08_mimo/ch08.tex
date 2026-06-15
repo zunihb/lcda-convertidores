@@ -1,0 +1,102 @@
+\chapter{Análisis MIMO en frecuencia del convertidor nominal}
+
+El análisis multivariable usa
+
+\begin{equation}
+  \cyan{\mat{H}}(s)
+  =
+  \cyan{\mat{C}}\left(s\gris{\mat{I}}-\cyan{\mat{A}}\right)^{-1}
+  \cyan{\mat{B}}+\cyan{\mat{D}}.
+\end{equation}
+
+El Arreglo de Ganancias Relativas dinámico es
+
+\begin{equation}
+  \morado{\mat{\Lambda}}(j\omega)
+  =
+  \cyan{\mat{H}}(j\omega)
+  \circ
+  \left[
+    \cyan{\mat{H}}(j\omega)^{-1}
+  \right]^T,
+\end{equation}
+
+donde \(\circ\) es el producto elemento a elemento. Se reportan
+
+\begin{equation}
+  |\morado{\lambda_{ij}}(j\omega)|,\quad
+  \angle\morado{\lambda_{ij}}(j\omega),\quad
+  \morado{\sigma_i}\left(\cyan{\mat{H}}(j\omega)\right),\quad
+  \morado{\kappa}=
+  \frac{\overline{\sigma}\left(\cyan{\mat{H}}(j\omega)\right)}
+  {\underline{\sigma}\left(\cyan{\mat{H}}(j\omega)\right)}.
+\end{equation}
+
+El lugar característico se obtiene con
+
+\begin{equation}
+  \morado{\mu_i}(j\omega)
+  =
+  \lambda_i\left\{\cyan{\mat{H}}(j\omega)\right\},
+  \qquad
+  \morado{\mu_i}^{L}(j\omega)
+  =
+  \lambda_i\left\{\cyan{\mat{H}}(j\omega)\azul{\mat{C}_o}(j\omega)\right\}.
+\end{equation}
+
+Las comparaciones mínimas son planta base, planta con transformación de entrada
+y planta desacoplada \(\cyan{\mat{H}}(s)\naranja{\mat{K}_d}\).
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del análisis MIMO.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch08_mimo/matlab')
+analyze_npp_pv_mimo_frequency
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{mimo_frequency_e6.png}
+  \caption{AGR dinámico, valores singulares, condicionamiento y
+  lugar característico del modelo promedio. Se comparan los puntos
+  \(q_s=5\,\mathrm{kVAr}\) capacitivo e inductivo, en planta base y con
+  desacoplador estático \(\naranja{\mat{K}_d}=\cyan{\mat{H}}(0)^{-1}\).}
+  \label{fig:e6-mimo-frequency}
+\end{figure}
+
+\paragraph{Lectura de la Figura~\ref{fig:e6-mimo-frequency}.}
+La evidencia importante es que \(\naranja{\mat{K}_d}\) normaliza la planta en
+continua: \(\cyan{\mat{H}}(0)\naranja{\mat{K}_d}\approx\gris{\mat{I}}\). En
+baja frecuencia, el AGR fuera de la diagonal baja desde \(11.67/8.15\) hasta
+menos de \(5\cdot10^{-4}\) para los puntos capacitivo/inductivo, y el
+condicionamiento baja desde \(336/219\) hasta \(1.11/1.09\). Esto confirma que
+el desacoplador es correcto como compensador estático.
+
+En baja frecuencia, la lectura de la Figura~\ref{fig:e6-mimo-frequency} es
+favorable: con \(\naranja{\mat{K}_d}\), \(\lambda_{off}<5\cdot10^{-4}\) y
+\(\kappa\simeq1.1\). Esto deja una planta casi diagonal en continua y justifica
+usar el integrador diagonal del desacoplador. Sin embargo, esa conclusión no se puede
+extrapolar a toda la dinámica. Cerca de \(1\,\mathrm{Hz}\),
+\(\lambda_{off}\) con \(\naranja{\mat{K}_d}\) sube a aproximadamente
+\(9.24/9.77\) y \(\kappa\) vuelve a \(314/219\), de modo que subir
+\(\naranja{k_c}\) sin revisar polos, saturación y respuesta temporal puede
+amplificar acoplamientos.
+
+A frecuencia de red la advertencia es todavía más clara: a \(50\,\mathrm{Hz}\),
+el condicionamiento con \(\naranja{\mat{K}_d}\) supera \(2000\). Por tanto, este análisis
+no dice que \(\naranja{\mat{K}_d}\) desacopla toda la dinámica; dice que corrige
+el acoplamiento estático del punto de operación. La mejora real debe exigirse
+después en el desacoplador, la ganancia programada, la respuesta temporal, la norma de modulación, la estabilidad
+local y la comparación promedio--conmutada. Además, las trayectorias del lugar
+característico se alejan de la zona de baja frecuencia al cerrar con
+\(\naranja{\mat{K}_d}\), por lo que \(\cyan{\mat{H}}(0)^{-1}\) es solo el punto
+de partida del control, no una validación dinámica completa.
+
+\section{Conclusión}
+
+El análisis MIMO no diseña el controlador; explica qué puede esperarse del
+desacoplador. La evidencia muestra que
+\(\naranja{\mat{K}_d}=\cyan{\mat{H}}(0)^{-1}\) corrige el acoplamiento estático
+y deja una planta casi diagonal en continua. Esa mejora no se mantiene en toda
+la banda: al aumentar la frecuencia reaparecen acoplamientos y mal
+condicionamiento. Por lo tanto, \(\naranja{\mat{K}_d}\) queda justificado como
+precompensador de baja frecuencia para integradores diagonales, no como
+desacoplador dinámico completo.

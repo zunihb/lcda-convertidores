@@ -1,0 +1,81 @@
+\chapter{Análisis no lineal del convertidor nominal}
+
+Antes de linealización exacta, el modelo no lineal puede estudiarse con energía
+incremental alrededor de un punto de equilibrio promedio. Para el estado
+\(\azul{\vect{x}}=[\rojo{i_s^d}\ \rojo{i_s^q}\ \verde{v_{dc}}\
+\rojo{i_{PV}}]^T\), se usa:
+
+\begin{equation}
+  \morado{V}
+  =
+  \frac{1}{2}\cyan{L_s}\left[
+    (\rojo{i_s^d}-\rojo{i_{s,o}^d})^2+
+    (\rojo{i_s^q}-\rojo{i_{s,o}^q})^2
+  \right]
+  +\frac{1}{2}\cyan{C_{dc}}(\verde{v_{dc}}-\verde{v_{dc,o}})^2
+  +\frac{1}{2}\cyan{L_{dc}}(\rojo{i_{PV}}-\rojo{i_{PV,o}})^2.
+\end{equation}
+
+La propiedad útil del panel es
+
+\begin{equation}
+  \left(\rojo{i_{PV}}-\rojo{i_{PV,o}}\right)
+  \left[
+    \verde{v_{PV}}(\rojo{i_{PV}})
+    -\verde{v_{PV}}(\rojo{i_{PV,o}})
+  \right]\le0,
+\end{equation}
+
+porque \(\verde{v_{PV}}(\rojo{i_{PV}})\) es decreciente en el dominio físico.
+El objetivo inicial no es vender estabilidad global, sino separar
+\(\dot{\morado{V}}\) en términos disipativos, acoplamientos y términos de
+control. Por eso la prueba computacional se hace con la entrada promedio fija
+en el equilibrio de \(q_s=5\,\mathrm{kVAr}\) capacitivo:
+
+\begin{equation}
+  \dot{\morado{V}}
+  =
+  \nabla \morado{V}(\azul{\vect{x}})^T
+  \vect{f}\left(\azul{\vect{x}},\azul{\vect{u}_o},\verde{\vect{p}_o}\right).
+\end{equation}
+
+Esta evaluación es local y del modelo promedio. No reemplaza el modelo
+conmutado ni demuestra estabilidad global del convertidor controlado; sirve
+como validación para decidir si tiene sentido avanzar hacia linealización exacta
+o control no lineal.
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo de energía incremental.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch11_energia_incremental/matlab')
+analyze_npp_pv_incremental_energy
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{incremental_energy_e10.png}
+  \caption{Energía incremental local del modelo promedio para
+  \(q_s=5\,\mathrm{kVAr}\) capacitivo. Se muestran cortes de
+  \(\dot{\morado{V}}\), monotonicidad local del panel FV y nube de
+  perturbaciones alrededor del equilibrio.}
+  \label{fig:e10-incremental-energy}
+\end{figure}
+
+En la vecindad seleccionada, los cortes
+\(\Delta\rojo{i_s^q}\)--\(\Delta\verde{v_{dc}}\) y
+\(\Delta\rojo{i_{PV}}\)--\(\Delta\verde{v_{dc}}\) quedan con
+\(\dot{\morado{V}}\le0\). La nube local aleatoria también cumple la validación
+en todos los puntos muestreados, y el término del panel FV conserva signo no
+positivo. La lectura correcta es conservadora: el promedio nominal tiene una
+estructura local disipativa alrededor del equilibrio usado en desacoplador y ganancia programada, pero una
+prueba cerrada para control no lineal debe incluir saturación, dinámica del
+control y validación conmutada posterior.
+
+\section{Conclusión}
+
+La energía incremental del convertidor nominal queda aceptada como diagnóstico
+físico local, no como certificado global del convertidor controlado. En el
+modelo base aparecen términos disipativos claros en la resistencia AC, el enlace
+DC y la rama FV, siempre que \(\rojo{i_{PV}}\) permanezca dentro del dominio del
+panel. Lo que queda abierto es \(\morado{\Phi}\): si el controlador, el PLL o
+la discretización inyectan acoplamientos grandes, la prueba local deja de ser
+suficiente y la validación debe volver a simulación promedio/conmutada dentro de
+\(\morado{\Omega_{ctrl}}\).

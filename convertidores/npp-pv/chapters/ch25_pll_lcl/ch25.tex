@@ -1,0 +1,71 @@
+\chapter{SRF-PLL en PCC con LCL}
+El PLL en PCC se interpreta como una extensión del PLL nominal, pero aquí la
+pregunta cambia. El capítulo nominal ya verificó el enganche sobre una tensión
+ideal balanceada. Con LCL, la señal relevante es la tensión del punto común de
+conexión, porque esa tensión contiene el efecto del filtro, del rizado
+conmutado y de la interacción entre \(\rojo{\vect{i}_r}\),
+\(\rojo{\vect{i}_g}\) y \(\verde{\vect{v}_{pcc}}\).
+
+\section{Medición de red, PCC y PCC filtrado}
+
+La señal medida se declara explícitamente como
+
+\begin{equation}
+  \verde{\vect{v}_{PLL}^{\hat{\theta}}}\in
+  \left\{
+    \verde{\vect{v}_{s}^{\hat{\theta}}},
+    \verde{\vect{v}_{pcc}^{\hat{\theta}}},
+    \verde{\vect{v}_{f}^{\hat{\theta}}}
+  \right\}.
+\end{equation}
+
+La primera opción se usa solo como referencia de comparación. La segunda es la
+medición física directa en PCC. La tercera representa el PCC filtrado antes de
+entrar al SRF--PLL:
+
+\begin{equation}
+  \dot{\azul{\vect{x}}}_f=
+  \cyan{\mat{A}_f}\azul{\vect{x}}_f+
+  \cyan{\mat{B}_f}\verde{\vect{v}_{pcc}^{\hat{\theta}}},
+  \qquad
+  \verde{\vect{v}_{f}^{\hat{\theta}}}=
+  \cyan{\mat{C}_f}\azul{\vect{x}}_f+
+  \cyan{\mat{D}_f}\verde{\vect{v}_{pcc}^{\hat{\theta}}}.
+\end{equation}
+
+La medición de red \(\verde{\vect{v}_s}\) no representa directamente lo que
+vería un PLL conectado al PCC; sirve para medir el desfase que introduce el
+filtro. Cuando el PLL mide \(\verde{\vect{v}_{pcc}}\), el PCC promedio engancha
+correctamente. Si se agrega rizado conmutado, aparece
+\(\mathrm{rms}(\hat f-f_0)=0.36\,\mathrm{Hz}\), y el filtro de
+\(500\,\mathrm{Hz}\) baja esa métrica a \(0.049\,\mathrm{Hz}\). Esta separación
+evita mezclar dos preguntas: la red ideal verifica referencia angular, mientras
+que el PCC verifica la señal física disponible para sincronización. En todos
+los casos el error se reporta como referencia menos estimado, y la prueba
+sigue siendo nominal balanceada: no incluye armónicos impuestos por la red,
+desbalance ni CIGRE.
+
+El script exporta además \path{srf_pll_route_summary.csv}, que condensa la
+decisión por ruta sin usar una tabla dentro del manual. La ruta sin LCL pasa la
+validación nominal midiendo \(\verde{\vect{v}_s}\). La ruta con LCL pasa cuando
+el PLL mide el PCC promedio y también cuando mide PCC con rizado filtrado; en
+cambio, PCC con rizado sin filtro no pasa la validación de frecuencia seleccionada
+para este cierre nominal. Por eso el siguiente paso no debe ser todavía un
+evento grande, sino conectar el catálogo discreto al mismo contrato y repetir
+la validación usando \(T_{s,PLL}=20\,\mu\mathrm{s}\), señal medida declarada y
+la misma convención referencia menos estimado.
+
+\section{Conclusión}
+
+El SRF--PLL sobre LCL queda aceptado como fuente angular nominal cuando la
+señal de entrada se declara y se filtra si contiene rizado de PCC. Lo que
+valida este capítulo es la diferencia física entre medir red, medir PCC directo
+y medir PCC filtrado. Lo que no valida es robustez de sincronización ante
+desbalance, armónicos externos, red débil o eventos. La consecuencia para el
+manual es concreta: todo PLL futuro debe indicar si usa
+\(\verde{\vect{v}_s}\), \(\verde{\vect{v}_{pcc}}\) o
+\(\verde{\vect{v}_f}\), debe mantener \(T_{s,PLL}=20\,\mu\mathrm{s}\) cuando se
+compare con los PLLs discretos del repositorio, y debe reportar error de fase y
+frecuencia con la convención referencia menos estimado. La implementación del
+PLL debe agregarse en \code{modulos/pll}; dentro del convertidor solo queda la
+prueba de acoplamiento y la señal medida usada por esa prueba.

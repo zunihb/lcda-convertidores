@@ -1,0 +1,469 @@
+\chapter{Linealización exacta vía realimentación con LCL}
+La extensión LCL conserva la herramienta matemática, pero cambia la salida regulada, el grado relativo y la dinámica interna.
+
+\section{Linealización exacta de estados con LCL}
+
+Con LCL, la energía almacenada debe incluir el lado del convertidor, el
+capacitor de filtro, la red, el enlace DC y la rama FV:
+
+\begin{equation}
+  \morado{H_{LCL}}=
+  \frac{1}{2}\cyan{L_f}\|\rojo{\vect{i}_r}\|^2
+  +\frac{1}{2}\cyan{C_f}\|\verde{\vect{v}_{pcc}}\|^2
+  +\frac{1}{2}\cyan{L_g}\|\rojo{\vect{i}_g}\|^2
+  +\frac{1}{2}\cyan{C_{dc}}\verde{v_{dc}}^2
+  +\frac{1}{2}\cyan{L_{dc}}\rojo{i_{PV}}^2 .
+\end{equation}
+
+La derivada sin entrada directa es
+
+\begin{equation}
+  \morado{\phi_{LCL}}=
+  L_{\vect{f}_{LCL}}\morado{H_{LCL}}
+  =
+  P_{PV}(\rojo{i_{PV}})
+  -\verde{\vect{v}_s}^{T}\rojo{\vect{i}_g}
+  -\cyan{R_f}\|\rojo{\vect{i}_r}\|^2
+  -\cyan{R_g}\|\rojo{\vect{i}_g}\|^2
+  -\frac{\verde{v_{dc}}^2}{\cyan{R_{dc}}}.
+\end{equation}
+
+Una linealización exacta completa del subsistema LCL se obtiene escogiendo
+\(h_1=\rojo{i_g^d}\), \(h_2=\rojo{i_g^q}\) y \(h_3=\morado{H_{LCL}}\). Los
+grados relativos son
+
+\begin{equation}
+  r_1=3,\qquad r_2=3,\qquad r_3=2,\qquad
+  r_T=8=n_{LCL}.
+\end{equation}
+
+Por lo tanto, no queda dinámica interna. El estado linealizante puede escribirse
+como
+
+\begin{equation}
+  \azul{\vect{z}_{LCL}}=
+  \begin{bmatrix}
+    \rojo{i_g^d} &
+    L_{\vect{f}}\rojo{i_g^d} &
+    L_{\vect{f}}^2\rojo{i_g^d} &
+    \rojo{i_g^q} &
+    L_{\vect{f}}\rojo{i_g^q} &
+    L_{\vect{f}}^2\rojo{i_g^q} &
+    \morado{H_{LCL}} &
+    \morado{\phi_{LCL}}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+En esas coordenadas se tienen dos cadenas de tercer orden para
+\(\rojo{i_g^d}\), \(\rojo{i_g^q}\), y una cadena de segundo orden para
+\(\morado{H_{LCL}}\). La matriz desacopladora principal es
+
+\begin{equation}
+  \morado{\mat{E}_{z,LCL}}=
+  \begin{bmatrix}
+    \morado{k_{LCL}} & 0 & 0\\
+    0 & \morado{k_{LCL}} & 0\\
+    \morado{a_{r,d}} & \morado{a_{r,q}} & \morado{a_b}
+  \end{bmatrix},
+  \qquad
+  \morado{k_{LCL}}=
+  \frac{\verde{v_{dc}}}{2\cyan{L_f}\cyan{C_f}\cyan{L_g}},
+\end{equation}
+
+donde
+
+\begin{align}
+  \morado{a_{r,d}}
+  &=
+  \verde{v_{dc}}\rojo{i_r^d}
+  \left(
+    \frac{1}{\cyan{C_{dc}}\cyan{R_{dc}}}
+    -\frac{\cyan{R_f}}{\cyan{L_f}}
+  \right),\\
+  \morado{a_{r,q}}
+  &=
+  \verde{v_{dc}}\rojo{i_r^q}
+  \left(
+    \frac{1}{\cyan{C_{dc}}\cyan{R_{dc}}}
+    -\frac{\cyan{R_f}}{\cyan{L_f}}
+  \right),\\
+  \morado{a_b}
+  &=
+  \verde{v_{dc}}
+  \left[
+    \frac{2\rojo{i_{PV}}}{\cyan{C_{dc}}\cyan{R_{dc}}}
+    +\frac{P'_{PV}(\rojo{i_{PV}})}{\cyan{L_{dc}}}
+  \right].
+\end{align}
+
+La ley compacta es
+
+\begin{equation}
+  \azul{\vect{u}}=
+  \morado{\mat{E}_{z,LCL}}^{-1}
+  \left[
+    \morado{\vect{\nu}_{LCL}}
+    -\morado{\vect{b}_{z,LCL}}
+  \right],
+  \qquad
+  \morado{\vect{b}_{z,LCL}}=
+  \begin{bmatrix}
+    L_{\vect{f}_{LCL}}^3\rojo{i_g^d}\\
+    L_{\vect{f}_{LCL}}^3\rojo{i_g^q}\\
+    L_{\vect{f}_{LCL}}^2\morado{H_{LCL}}
+  \end{bmatrix}.
+\end{equation}
+
+En el cuerpo principal se conserva esta forma por derivadas de Lie: expandir
+completamente \(L_{\vect{f}_{LCL}}^3\rojo{i_g^d}\),
+\(L_{\vect{f}_{LCL}}^3\rojo{i_g^q}\) y
+\(L_{\vect{f}_{LCL}}^2\morado{H_{LCL}}\) hace que la lectura sea menos útil y
+debe quedar trazado en scripts simbólicos si se implementa. La ventaja de esta
+formulación es matemática: linealiza todo el subsistema LCL. Su costo práctico
+es alto, porque exige derivadas o estimaciones de \(\dot{\rojo{i}}_g\),
+\(\ddot{\rojo{i}}_g\), una estimación consistente de energía y una cancelación
+precisa de términos del filtro; por eso no reemplaza todavía al desacoplador
+LCL certificado.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}p{0.18\textwidth}p{0.095\textwidth}p{0.165\textwidth}p{0.115\textwidth}p{0.11\textwidth}p{0.22\textwidth}@{}}
+\toprule
+Salida candidata & Grados relativos & Condición de invertibilidad & Dinámica interna & Resultado & Motivo operativo \\
+\midrule
+\([\rojo{i_g^d},\rojo{i_g^q},\morado{H_{LCL}}]^T\) &
+\((3,3,2)\) &
+\(\verde{v_{dc}}>0\), \(\cyan{L_f L_g C_f}\neq0\) y rango completo de \(\morado{\mat{E}_{z,LCL}}\) &
+Sin dinámica interna &
+Aceptada matemática &
+Linealiza el subsistema LCL completo, pero exige derivadas de alto orden, energía estimada y cancelación precisa. Es implementación exigente. \\
+\([\rojo{i_g^d},\rojo{i_g^q},\rojo{i_{PV}}]^T\) &
+\((3,3,1)\) &
+\(\verde{v_{dc}}>0\) &
+\(\verde{v_{dc}}\) &
+Primera candidata operativa &
+Regula la corriente de red y conserva la rama FV como salida explícita. Es la ruta más natural para comparar promedio y conmutado. \\
+\([\rojo{p_s},\rojo{q_s},\rojo{i_{PV}}]^T\) &
+\((3,3,1)\) &
+\(\|\verde{\vect{v}_{pcc}}\|\neq0\), \(\verde{v_{dc}}>0\) y marco angular confiable &
+\(\verde{v_{dc}}\) &
+Aceptada como lectura equivalente &
+Es útil cuando \(\verde{v_{pcc}}\) y el ángulo del PLL son confiables. Traduce el control de \(\rojo{\vect{i}_g}\) a potencia de red. \\
+\([\rojo{i_g^d},\rojo{i_g^q},\verde{v_{dc}}]^T\) &
+\((3,3,1)\) &
+\(\verde{v_{dc}}\neq0\), \(\rojo{i_{PV}}\neq0\) &
+\(\rojo{i_{PV}}\) &
+No primera candidata &
+Deja la rama FV como dinámica interna. Puede ser invertible localmente, pero no es la primera ruta para certificar operación física. \\
+\bottomrule
+\end{tabular}
+\caption{Linealización exacta LCL: candidatas aceptadas y rechazadas.}
+\label{tab:e11-lcl-candidates}
+\end{table}
+
+La Tabla~\ref{tab:e11-lcl-candidates} deja la extensión LCL en su lugar
+correcto. La candidata con \(\morado{H_{LCL}}\) es la más completa desde el
+punto de vista matemático, porque no deja dinámica interna y conserva el rango
+del cambio de coordenadas en los puntos revisados. Sin embargo, su costo de
+implementación es alto: requiere derivadas o estimaciones de
+\(\dot{\rojo{\vect{i}}}_g\), \(\ddot{\rojo{\vect{i}}}_g\), energía almacenada y
+cancelación de términos sensibles al rizado. Por eso se conserva como diseño
+promedio y auditoría matemática, no como ley conmutada aceptada
+automáticamente.
+
+La primera candidata operativa con LCL sigue siendo
+\([\rojo{i_g^d},\rojo{i_g^q},\rojo{i_{PV}}]^T\). Esa elección separa la
+corriente del convertidor, la tensión del PCC y la corriente de red, pero evita
+que el controlador dependa de derivadas crudas de tercer orden. La auditoría
+gráfica original se conserva en el apéndice como evidencia secundaria; la
+decisión de diseño queda en esta tabla y en la validación con saturación,
+discretización y conmutación.
+
+La auditoría respaldada en la Figura~\ref{fig:e11-exact-lcl-sweep} del
+apéndice repite el barrido con la energía LCL y el cambio de coordenadas
+completo. El rango de
+\(\partial\morado{T}_{LCL}/\partial\azul{\vect{x}}\) se mantiene en ocho dentro
+de la región aceptada, por lo que el cambio local no pierde dimensión. La
+condición de \(\morado{\mat{E}_{z,LCL}}\) queda alta, del orden de
+\(5.7\times10^5\), y la condición de la transformación queda del orden de
+\(2.5\times10^8\). Esto no invalida la formulación, pero explica por qué no se
+debe interpretar como una ley conmutada robusta sin filtrado, observador y
+antiwindup.
+
+El borde operativo vuelve a aparecer por modulación. El barrido LCL acepta
+desde \(-8.0\) hasta \(6.25\,\mathrm{kVAr}\), con
+\(\|\azul{\vect{m}}\|_{fis,\max}=1.153<1.155\), y rechaza
+\(6.5\,\mathrm{kVAr}\). El duty del boost permanece en el mismo orden que el
+modelo base y la energía \(\morado{H_{LCL}}\) cambia suavemente con \(q_s\).
+Por lo tanto, la candidata LCL es matemáticamente consistente como análisis
+promedio local, pero su condicionamiento obliga a mantenerla como herramienta
+de diseño y no como cierre conmutado automático.
+
+\subsection*{Validación discreta y conmutada de la candidata LCL}
+
+Para cerrar la pregunta anterior no basta con decir que la linealización exacta
+LCL es delicada. Se implementó una validación específica con las condiciones
+mínimas de realización: la ley se calcula sobre señales \(dq\) filtradas, no
+sobre derivadas crudas; el controlador se ejecuta a
+\(T_s=20\,\mu\mathrm{s}\); se agrega retención de orden cero y retardo
+computacional de una muestra; y antes de entrar al modulador se aplica
+saturación explícita,
+
+\begin{equation}
+  \|\azul{\vect{m}}\|_{fis}\le\frac{2}{\sqrt{3}},
+  \qquad
+  0\le\azul{m_b}\le1.
+\end{equation}
+
+El mismo script corre dos rutas. La primera usa el modelo promedio LCL con el
+control discreto y filtrado. La segunda usa el NPP LCL conmutado con inyección
+de tercer armónico, \(f_{sw,r}=3.6\,\mathrm{kHz}\), \(f_{sw,b}=4.0\,\mathrm{kHz}\)
+y las mismas validaciones de saturación.
+
+\begin{lstlisting}[style=matlabstyle,caption={Validación discreta/conmutada de la linealización exacta de estados LCL.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch24_linealizacion_exacta_lcl/matlab')
+validate_lcl_exact_state_switched
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{exact_lcl_switched_validation_e11.png}
+  \caption{Validación de la candidata exacta LCL con señales filtradas,
+  \(T_s=20\,\mu\mathrm{s}\), retardo de una muestra y saturación. Se compara
+  el modelo promedio discreto con el NPP LCL conmutado.}
+  \label{fig:e11-exact-lcl-switched-validation}
+\end{figure}
+
+La Figura~\ref{fig:e11-exact-lcl-switched-validation} separa claramente las dos
+lecturas. En el promedio discreto, el salto \(5\to4.5\,\mathrm{kVAr}\) queda
+aceptado: la cola entrega \(q_s=4.526\,\mathrm{kVAr}\), el error queda en
+\(0.027\,\mathrm{kVAr}\), \(\|\azul{\vect{m}}\|_{fis,\max}=1.114<1.155\), el
+boost opera entre \(0.449\) y \(0.466\), y no hay actividad de saturación. En
+el conmutado, la misma ley no queda aceptada: el saturador actúa durante
+aproximadamente \(8.7\%\) de la simulación, la norma de modulación toca el
+límite \(2/\sqrt{3}\), la cola de \(q_s\) queda lejos de la referencia y la
+corriente LCL muestra crecimiento de rizado. Por lo tanto, la candidata no se
+rechaza por teoría promedio; se rechaza porque al cruzar al NPP conmutado
+discreto aparece una interacción entre cancelación exacta, rizado LCL y
+saturación.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{exact_lcl_switched_last_cycle_e11.png}
+  \caption{Último ciclo de la validación conmutada de la candidata exacta LCL.
+  Se muestran corrientes de red/convertidor, tensión PCC, moduladora,
+  potencia reactiva, enlace DC y rama FV.}
+  \label{fig:e11-exact-lcl-switched-last-cycle}
+\end{figure}
+
+La Figura~\ref{fig:e11-exact-lcl-switched-last-cycle} confirma por qué no se
+declara cierre conmutado. En el último ciclo, las corrientes de red y del
+convertidor ya no tienen una envolvente compatible con régimen nominal, la
+tensión PCC queda excitada por el filtro y la moduladora pasa largos tramos
+pegada al borde. Esta no es una falla del saturador: el saturador está haciendo
+su trabajo al impedir una orden imposible. La conclusión es que la
+linealización exacta de estados LCL queda aceptada como herramienta promedio
+discreta, pero la versión conmutada requiere una etapa adicional antes de
+defenderla: observador/filtrado diseñado para derivadas de orden alto,
+antiwindup explícito y una ley suavizada o de menor ancho de banda que no
+excite la resonancia del LCL.
+
+\section{Extensión entrada--salida con LCL}
+
+En el LCL, la salida natural para control de red es
+
+\begin{equation}
+  \azul{\vect{y}_{LCL,1}}=
+  \begin{bmatrix}
+    \rojo{i_g^d} & \rojo{i_g^q} & \rojo{i_{PV}}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+La elección no es arbitraria. Las corrientes de red son variables eléctricas
+rápidas y directamente ligadas al servicio de compensación; por eso conviene
+linealizarlas como salida principal. La tensión \(\verde{v_{dc}}\) evoluciona
+en una escala más lenta y queda mejor tratada como dinámica interna supervisada,
+salvo que el objetivo explícito sea regular el enlace DC y se acepte el costo de
+dejar la rama FV como dinámica interna.
+
+Los grados relativos son
+
+\begin{equation}
+  \morado{\vect{r}_{LCL}}=
+  \begin{bmatrix}
+    3 & 3 & 1
+  \end{bmatrix}^{T}.
+\end{equation}
+
+La razón física es directa: \(\morado{m_d}\) y \(\morado{m_q}\) afectan primero
+a \(\rojo{\vect{i}_r}\), luego a \(\verde{\vect{v}_{pcc}}\), y recién después a
+\(\rojo{\vect{i}_g}\). En cambio, \(\morado{m_b}\) aparece directamente en la
+ecuación de \(\rojo{i_{PV}}\). La parte principal de la matriz de desacoplo es
+
+\begin{equation}
+  \morado{\mat{A}_{y,LCL,1}}(\azul{\vect{x}})=
+  \begin{bmatrix}
+    \morado{k_{LCL}} & 0 & 0\\
+    0 & \morado{k_{LCL}} & 0\\
+    0 & 0 & \frac{\verde{v_{dc}}}{\cyan{L_{dc}}}
+  \end{bmatrix},
+  \qquad
+  \morado{k_{LCL}}=
+  \frac{\verde{v_{dc}}}
+  {2\cyan{L_f}\cyan{C_f}\cyan{L_g}}.
+\end{equation}
+
+Por lo tanto,
+
+\begin{equation}
+  \det\left(\morado{\mat{A}_{y,LCL,1}}\right)=
+  \frac{\verde{v_{dc}}^3}
+  {4\cyan{L_f}^2\cyan{C_f}^2\cyan{L_g}^2\cyan{L_{dc}}},
+\end{equation}
+
+y la matriz es invertible si \(\verde{v_{dc}}>0\). El vector de deriva se
+mantiene en forma de derivadas de Lie para no llenar el cuerpo principal con una
+expansión poco legible:
+
+\begin{equation}
+  \morado{\vect{b}_{LCL,1}}(\azul{\vect{x}},\verde{\vect{p}})
+  =
+  \begin{bmatrix}
+    L_{\vect{f}_{LCL}}^3 h_{g,d}\\
+    L_{\vect{f}_{LCL}}^3 h_{g,q}\\
+    L_{\vect{f}_{LCL}} h_{PV}
+  \end{bmatrix}.
+\end{equation}
+
+Como \(n=8\) y \(\sum r_i=7\), queda una dinámica interna de dimensión uno,
+naturalmente asociada a \(\verde{v_{dc}}\). Si en cambio se escoge
+\([\rojo{i_g^d}\ \rojo{i_g^q}\ \verde{v_{dc}}]^T\), la matriz de desacoplo
+cambia a
+
+\begin{equation}
+  \morado{\mat{A}_{y,LCL,2}}(\azul{\vect{x}})=
+  \begin{bmatrix}
+    \morado{k_{LCL}} & 0 & 0\\
+    0 & \morado{k_{LCL}} & 0\\
+    -\frac{\rojo{i_r^d}}{2\cyan{C_{dc}}} &
+    -\frac{\rojo{i_r^q}}{2\cyan{C_{dc}}} &
+    -\frac{\rojo{i_{PV}}}{\cyan{C_{dc}}}
+  \end{bmatrix},
+\end{equation}
+
+con
+
+\begin{equation}
+  \det\left(\morado{\mat{A}_{y,LCL,2}}\right)=
+  -\morado{k_{LCL}}^2\frac{\rojo{i_{PV}}}{\cyan{C_{dc}}}.
+\end{equation}
+
+Esta segunda salida requiere \(\verde{v_{dc}}\neq0\) e
+\(\rojo{i_{PV}}\neq0\), y deja la dinámica interna asociada al panel. En ambas
+rutas, la linealización entrada--salida no debe confundirse con una prueba de
+estabilidad completa: si la dinámica interna, el PLL o la saturación empujan al
+convertidor fuera de \(\morado{\Omega_{ctrl}}\), la ley no queda certificada.
+
+Para comparar directamente servicios de red se puede usar
+
+\begin{equation}
+  \azul{\vect{y}_{LCL,pq}}=
+  \begin{bmatrix}
+    \rojo{p_g} & \rojo{q_g} & \rojo{i_{PV}}
+  \end{bmatrix}^{T},
+  \qquad
+  \begin{bmatrix}
+    \rojo{p_g}\\
+    \rojo{q_g}
+  \end{bmatrix}
+  =
+  \verde{\mat{M}_{pq}}
+  \begin{bmatrix}
+    \rojo{i_g^d}\\
+    \rojo{i_g^q}
+  \end{bmatrix}.
+\end{equation}
+
+Los grados relativos siguen siendo \((3,3,1)\) y la matriz desacopladora queda
+
+\begin{equation}
+  \morado{\mat{A}_{y,LCL,pq}}=
+  \begin{bmatrix}
+    \verde{\mat{M}_{pq}}
+    \begin{bmatrix}
+      \morado{k_{LCL}} & 0\\
+      0 & \morado{k_{LCL}}
+    \end{bmatrix}
+    &
+    \gris{\mat{0}_{2\times1}}\\[2mm]
+    \gris{\mat{0}_{1\times2}} &
+    \frac{\verde{v_{dc}}}{\cyan{L_{dc}}}
+  \end{bmatrix}.
+\end{equation}
+
+Su determinante es
+
+\begin{equation}
+  \det(\morado{\mat{A}_{y,LCL,pq}})
+  =
+  -\morado{k_{LCL}}^2
+  \frac{\verde{v_{dc}}}{\cyan{L_{dc}}}
+  \left[
+    (\verde{v_s^d})^2+(\verde{v_s^q})^2
+  \right].
+\end{equation}
+
+Esta salida es la más cercana al uso como compensador, pero no debe ser la
+primera implementación no lineal si todavía se están cerrando PLL, sensores y
+red no ideal. Para una primera validación, la salida
+\([\rojo{i_g^d}\ \rojo{i_g^q}\ \rojo{i_{PV}}]^T\) mantiene separada la física
+del filtro y evita mezclar la cancelación exacta con cambios de tensión o error
+angular.
+
+\section{Conclusión y candidatas aceptadas}
+
+La linealización exacta queda incorporada al manual como herramienta de diseño
+dentro de \(\morado{\Omega_{ctrl}}\). Una matriz de desacoplo invertible o un
+error de salida convergente no certifican por sí solos el convertidor: la ley
+queda descartada si pide una moduladora imposible, un duty fuera de rango o una
+corriente FV fuera del dominio del panel.
+
+Para linealización exacta de estados, la candidata más coherente del modelo
+base usa energía almacenada. La coordenada
+\([\rojo{i_s^d}\ \rojo{i_s^q}\ \morado{H_b}\ \morado{\phi_b}]^T\) permite una
+forma lineal sin dinámica interna, pero no entrega directamente una interfaz de
+potencia reactiva. Por eso se conserva como herramienta matemática fuerte y no
+como primera figura de operación.
+
+Para linealización entrada--salida sin LCL, la salida
+\([\rojo{i_s^d}\ \rojo{i_s^q}\ \rojo{i_{PV}}]^T\) queda como primera candidata
+operativa. Su matriz de desacoplo es diagonal, el recorrido multipunto
+\(5\to2\to1\to-1\to-2\,\mathrm{kVAr}\) queda dentro de modulación y la dinámica
+interna de \(\verde{v_{dc}}\) se mantiene localmente amortiguada. La salida
+\([\rojo{p_s}\ \rojo{q_s}\ \rojo{i_{PV}}]^T\) queda habilitada como lectura
+equivalente para compensación en el caso balanceado.
+
+Regular \(\verde{v_{dc}}\) directamente por linealización entrada--salida no
+queda aceptado como opción base. Esa elección deja al panel como dinámica
+interna y, en la rama FV usada, el indicador
+\(P'_{PV}(\rojo{i_{PV}})>0\) marca riesgo no mínimo fase. La auditoría numérica
+lo refleja: la simulación exige un \(\azul{m_b}\) no realizable y por eso no se
+declara certificada.
+
+Con LCL, la extensión natural es
+\([\rojo{i_g^d}\ \rojo{i_g^q}\ \rojo{i_{PV}}]^T\). Tiene grados relativos
+\((3,3,1)\), controla la corriente real de red y conserva
+\(\verde{v_{dc}}\) como dinámica interna. Si se reemplaza
+\(\rojo{i_{PV}}\) por \(\verde{v_{dc}}\), reaparece el panel como dinámica
+interna y se hereda la misma advertencia del modelo base.
+
+Cuando se agrega PLL, la linealización exacta eléctrica no controla por sí
+misma la sincronización. Al agregar \(\morado{\delta}\) y \(\morado{\xi}\), la
+ley puede linealizar salidas del convertidor en el marco estimado, pero el
+error angular, la frecuencia, el enlace DC, la modulación y la estacionariedad
+deben validarse como dinámica interna/acoplada. El siguiente paso lógico es
+observador, saturación, discretización y validación conmutada antes de usar
+redes no ideales.

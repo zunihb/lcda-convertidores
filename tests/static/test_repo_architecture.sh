@@ -9,9 +9,9 @@ required_files=(
   "modulos/pll/matlab/catalog/lcda_pll_dsogi_fll_discrete.m"
   "modulos/pll/matlab/angle_source/lcda_make_angle_source.m"
   "modulos/pll/matlab/angle_source/lcda_eval_angle_source.m"
-  "convertidores/npp-pv/matlab/common/lcda_npp_pv_make_angle_source.m"
-  "convertidores/npp-pv/matlab/common/lcda_npp_pv_eval_angle_source.m"
-  "convertidores/npp-pv/matlab/extensions/pll_catalog/analyze_npp_pv_pll_catalog_coupling.m"
+  "convertidores/npp-pv/common/matlab/lcda_npp_pv_make_angle_source.m"
+  "convertidores/npp-pv/common/matlab/lcda_npp_pv_eval_angle_source.m"
+  "convertidores/npp-pv/chapters/ch13_pll_nominal/matlab/analyze_npp_pv_pll_catalog_coupling.m"
 )
 
 for path in "${required_files[@]}"; do
@@ -27,29 +27,33 @@ if find convertidores -path '*/matlab/extensions/pll_catalog/lcda_pll_*.m' -prin
   exit 1
 fi
 
-grep -q "lcda_make_angle_source" convertidores/npp-pv/matlab/common/lcda_npp_pv_make_angle_source.m || {
+grep -q "lcda_make_angle_source" convertidores/npp-pv/common/matlab/lcda_npp_pv_make_angle_source.m || {
   echo "NPP angle-source wrapper does not call lcda_make_angle_source." >&2
   exit 1
 }
 
-grep -q "lcda_eval_angle_source" convertidores/npp-pv/matlab/common/lcda_npp_pv_eval_angle_source.m || {
+grep -q "lcda_eval_angle_source" convertidores/npp-pv/common/matlab/lcda_npp_pv_eval_angle_source.m || {
   echo "NPP angle-source wrapper does not call lcda_eval_angle_source." >&2
   exit 1
 }
 
-grep -q "modulos.*pll.*matlab.*catalog" convertidores/npp-pv/matlab/extensions/pll_catalog/analyze_npp_pv_pll_catalog_coupling.m || {
+grep -q "modulos.*pll.*matlab.*catalog" convertidores/npp-pv/chapters/ch13_pll_nominal/matlab/analyze_npp_pv_pll_catalog_coupling.m || {
   echo "NPP PLL catalog validation does not load modulos/pll catalog." >&2
   exit 1
 }
 
-grep -q "modulos.*pll.*matlab.*catalog" convertidores/npp-pv/matlab/extensions/lcl_decoupler/analyze_npp_pv_lcl_decoupler_switched.m || {
+grep -q "modulos.*pll.*matlab.*catalog" convertidores/npp-pv/chapters/ch21_desacoplador_lcl/matlab/analyze_npp_pv_lcl_decoupler_switched.m || {
   echo "LCL switched validation does not load modulos/pll catalog." >&2
   exit 1
 }
 
-if rg -n "extensions/pll_catalog/lcda_pll|pll_catalog/lcda_pll|matlab/extensions/pll_catalog/lcda" . \
-    -g '!*.pdf' \
-    -g '!tests/static/test_repo_architecture.sh'; then
+if find . \
+    -path './.git' -prune -o \
+    -path './convertidores/npp-pv/.context' -prune -o \
+    -path './tests/static/test_repo_architecture.sh' -prune -o \
+    -name '*.pdf' -prune -o \
+    -type f -print0 |
+    xargs -0 grep -nE "extensions/pll_catalog/lcda_pll|pll_catalog/lcda_pll|matlab/extensions/pll_catalog/lcda"; then
   echo "Documentation or code still points to reusable PLLs in the old convertidor path." >&2
   exit 1
 fi

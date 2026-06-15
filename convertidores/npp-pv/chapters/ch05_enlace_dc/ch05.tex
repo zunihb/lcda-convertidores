@@ -1,0 +1,114 @@
+\chapter{Enlace DC partido y punto neutro en el convertidor nominal}
+
+El modelo con \(\verde{v_{dc1}}\) y \(\verde{v_{dc2}}\) permite estudiar
+fenómenos que desaparecen al usar solo \(\verde{v_{dc}}\). En particular, la
+diferencia
+
+\begin{equation}
+  \verde{\delta v_{dc}}=\verde{v_{dc1}}-\verde{v_{dc2}},
+  \qquad
+  \verde{v_{dc}}=\verde{v_{dc1}}+\verde{v_{dc2}}
+\end{equation}
+
+sirve para evaluar balance del enlace partido, sensibilidad a estados
+redundantes del NPP y efectos de modulación sobre el punto neutro. Para el
+modelo conmutado se conserva
+
+\begin{equation}
+  \verde{\vect{v}_r^{abc}}
+  =
+  \cyan{\mat{T}_{\ell n}}
+  \left(
+    \azul{\vect{s}_{rp}^{abc}}\verde{v_{dc1}}
+    -
+    \azul{\vect{s}_{rn}^{abc}}\verde{v_{dc2}}
+  \right),
+\end{equation}
+
+\begin{equation}
+  \rojo{i_{dcp}}=
+  \left(\azul{\vect{s}_{rp}^{abc}}\right)^T\rojo{\vect{i}_s^{abc}},
+  \qquad
+  \rojo{i_{dcn}}=
+  \left(\azul{\vect{s}_{rn}^{abc}}\right)^T\rojo{\vect{i}_s^{abc}}.
+\end{equation}
+
+La dinámica agregada se obtiene desde
+
+\begin{equation}
+  \dot{\verde{v}}_{dc}=\dot{\verde{v}}_{dc1}+\dot{\verde{v}}_{dc2},
+  \qquad
+  \dot{\verde{\delta v}}_{dc}
+  =
+  \dot{\verde{v}}_{dc1}-\dot{\verde{v}}_{dc2}.
+\end{equation}
+
+Para mantener la lectura ordenada, esta extensión se ejecuta primero en el
+modelo promedio y luego en el modelo conmutado. Como el caso nominal es
+balanceado, las figuras muestran solo la fase \(a\); las fases \(b\) y \(c\)
+son desplazamientos de \(120^\circ\).
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo de enlace DC partido.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch05_enlace_dc/matlab')
+analyze_npp_pv_dc_link_balance
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{dc_link_average_cap_ind_one_phase.png}
+  \caption{Modelo promedio del enlace DC partido para \(q_s=5\,\mathrm{kVAr}\) capacitivo e inductivo. El equilibrio promedio queda con \(v_{dc1}=v_{dc2}=v_{dc}/2\), \(\delta v_{dc}=0\), corrientes balanceadas y moduladora con inyección de tercer armónico.}
+  \label{fig:e2-dc-average}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{dc_link_switched_cap_ind_one_phase.png}
+  \caption{Modelo conmutado en ventana final para los mismos puntos de operación. Se muestran corriente de fase \(a\), semienlaces DC, punto neutro y pulsos \(i_{dcp}\), \(i_{dcn}\). La validación de estacionariedad se evalúa sobre \(v_{dc}\), \(i_s^a\) y \(\delta v_{dc}\).}
+  \label{fig:e2-dc-switched}
+\end{figure}
+
+La lectura de los CSV seleccionados muestra que el modelo promedio queda
+estacionario en ambos puntos. En el conmutado, \(\verde{v_{dc}}\) y
+\(\rojo{i_s^a}\) pasan la validación de ventana final, mientras que
+\(\verde{\delta v_{dc}}\) conserva una deriva lenta. Esa deriva no invalida el
+caso base para corrientes balanceadas, pero sí indica que el balance activo del
+punto neutro debe tratarse como una extensión de control si se desea cerrar
+explícitamente \(\verde{\delta v_{dc}}\).
+
+Sin embargo, esto deja de ser trivial con desbalances, selección redundante de
+estados, inyección de secuencia cero o control activo del punto neutro. Una
+extensión futura introduce
+
+\begin{equation}
+  \azul{\vect{u}}=
+  \begin{bmatrix}
+    \azul{m_r^d} & \azul{m_r^q} & \azul{m_b} & \azul{m_0}
+  \end{bmatrix}^{T},
+  \qquad
+  \azul{m_0}=k_\delta(\verde{\delta v_{dc,ref}}-\verde{\delta v_{dc}}),
+\end{equation}
+
+o una ley optimizada sobre el grado de libertad redundante:
+
+\begin{equation}
+  \azul{m_0^\star}
+  =
+  \operatorname*{arg\,min}_{m_0}
+  \left[
+    w_\delta\left(\verde{\delta v_{dc}^{+}}\right)^2
+    +w_s N_{sw}
+    +w_m\|\azul{\vect{m}^{abc}}\|^2
+  \right].
+\end{equation}
+
+\section{Conclusión}
+
+El modelo con enlace DC partido queda aceptado para operación nominal
+balanceada, pero no queda aceptado como control activo del punto neutro. En el
+promedio se obtiene \(\verde{\delta v_{dc}}=0\); en el conmutado,
+\(\verde{v_{dc}}\) e \(\rojo{i_s^a}\) pasan la validación de régimen, pero
+\(\verde{\delta v_{dc}}\) puede conservar una deriva lenta. Esa deriva no
+invalida las figuras base de corriente y potencia, pero sí impide afirmar que
+el punto neutro está regulado. Cualquier uso futuro de redundancia del NPP,
+secuencia cero o una ley \(\azul{m_0}\) debe tener una validación propia para
+\(\verde{\delta v_{dc}}\), modulación y eventos de conmutación.

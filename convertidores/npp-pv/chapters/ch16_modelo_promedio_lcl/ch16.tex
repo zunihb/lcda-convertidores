@@ -1,0 +1,129 @@
+\chapter{Modelo promedio y equilibrio con LCL}
+
+La extensión LCL en \(abc\) ya separa corriente del convertidor, tensión de PCC
+y corriente de red. Para análisis promedio y control se usa
+
+\begin{equation}
+  \cyan{\mat{W}}(\omega_s)=
+  \begin{bmatrix}
+    0 & -\morado{\omega_s}\\
+    \morado{\omega_s} & 0
+  \end{bmatrix}.
+\end{equation}
+
+Entonces,
+
+\begin{align}
+  \cyan{L_f}\dot{\rojo{\vect{i}}}_{r}
+  &=
+  \verde{\vect{v}_{r}}
+  -\cyan{R_f}\rojo{\vect{i}_{r}}
+  -\verde{\vect{v}_{pcc}}
+  -\cyan{L_f}\cyan{\mat{W}}\rojo{\vect{i}_{r}},\\
+  \cyan{C_f}\dot{\verde{\vect{v}}}_{pcc}
+  &=
+  \rojo{\vect{i}_{r}}-\rojo{\vect{i}_{g}}
+  -\cyan{C_f}\cyan{\mat{W}}\verde{\vect{v}_{pcc}},\\
+  \cyan{L_g}\dot{\rojo{\vect{i}}}_{g}
+  &=
+  \verde{\vect{v}_{pcc}}
+  -\cyan{R_g}\rojo{\vect{i}_{g}}
+  -\verde{\vect{v}_{s}}
+  -\cyan{L_g}\cyan{\mat{W}}\rojo{\vect{i}_{g}}.
+\end{align}
+
+El enlace DC debe alimentarse con la corriente del lado convertidor, no con la
+corriente de red:
+
+\begin{equation}
+  \cyan{C_{dc}}\dot{\verde{v}}_{dc}
+  =
+  (1-\azul{m_b})\rojo{i_{PV}}
+  -\frac{\azul{m_r^d}\rojo{i_r^d}+\azul{m_r^q}\rojo{i_r^q}}{2}
+  -\frac{\verde{v_{dc}}}{\cyan{R_{dc}}}.
+\end{equation}
+
+El vector promedio queda
+
+\begin{equation}
+  \azul{\vect{x}_{LCL}^{dq}}=
+  \begin{bmatrix}
+    \rojo{i_r^d} & \rojo{i_r^q} &
+    \verde{v_{pcc}^d} & \verde{v_{pcc}^q} &
+    \rojo{i_g^d} & \rojo{i_g^q} &
+    \verde{v_{dc}} & \rojo{i_{PV}}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+Para laboratorio se deben comparar dos salidas:
+
+\begin{equation}
+  \azul{\vect{y}_1}=
+  \begin{bmatrix}
+    \rojo{i_r^d} & \rojo{i_r^q} & \rojo{i_{PV}}
+  \end{bmatrix}^{T},
+  \qquad
+  \azul{\vect{y}_2}=
+  \begin{bmatrix}
+    \rojo{i_g^d} & \rojo{i_g^q} & \rojo{i_{PV}}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+\(\azul{\vect{y}_1}\) controla la corriente del convertidor; \(\azul{\vect{y}_2}\)
+controla la corriente real de red. La segunda salida es más significativa para
+servicios de red y PLLs, pero puede excitar más la resonancia LCL.
+
+La frecuencia natural del filtro sirve como primera escala de lectura:
+
+\begin{equation}
+  \morado{\omega_{res}}=
+  \sqrt{
+    \frac{\cyan{L_f}+\cyan{L_g}}
+    {\cyan{L_f}\cyan{L_g}\cyan{C_f}}
+  },
+  \qquad
+  \morado{f_{res}}=\frac{\morado{\omega_{res}}}{2\pi}.
+\end{equation}
+
+La elección de \(\azul{\vect{y}_1}\) o \(\azul{\vect{y}_2}\) no es solo una
+elección de salida. Controlar \(\azul{\vect{y}_1}\) regula la corriente interna
+del convertidor y suele ser menos exigente dinámicamente; controlar
+\(\azul{\vect{y}_2}\) regula la corriente que efectivamente ve la red, pero
+expone al controlador a la dinámica resonante del LCL.
+
+La versión ejecutable mantiene el mismo orden de validación:
+primero modelo promedio, luego modelo conmutado. Para evitar redundancia en el
+caso balanceado se muestra solo la fase \(a\), en los puntos
+\(q_s=5\,\mathrm{kVAr}\) capacitivo e inductivo.
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del módulo LCL.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch16_modelo_promedio_lcl/matlab')
+run_npp_pv_lcl_operating_points
+run_npp_pv_lcl_switched_benchmark
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{lcl_average_cap_ind_one_phase.png}
+  \caption{Modelo promedio LCL en puntos capacitivo e inductivo. Se separan corriente de red \(i_g^a\), corriente del convertidor \(i_r^a\), corriente del capacitor \(i_c^a\), tensión PCC y tensión fundamental del convertidor.}
+  \label{fig:e4-lcl-average}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{lcl_standard_one_phase_last20ms.png}
+  \caption{Panel estándar LCL en la misma escala temporal del benchmark nominal. Se muestra solo la fase (a) porque el caso es balanceado; el CSV asociado verifica estacionariedad de \(i_g\), \(i_r\), \(v_{pcc}\), \(v_{dc}\) y modulación.}
+  \label{fig:e4-lcl-switched}
+\end{figure}
+
+\section{Conclusión}
+
+La ruta LCL queda habilitada porque separa las señales que el modelo base no
+puede distinguir: corriente del convertidor, corriente de red y tensión PCC. En
+la corrida seleccionada, los cuatro puntos nominales
+\(\pm 5\,\mathrm{kVAr}\) y \(\pm 2\,\mathrm{kVAr}\) pasan la validación
+conmutada, de modo que el LCL queda listo como base para comparar control sobre
+\(\azul{\vect{y}_1}\) versus control sobre \(\azul{\vect{y}_2}\). Este capítulo
+no cierra todavía un diseño de amortiguamiento ni una estrategia robusta frente
+a resonancia; solo deja definida la planta física mínima para que las
+siguientes capas de control y PLL tengan sentido.

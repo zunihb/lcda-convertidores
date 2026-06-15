@@ -1,0 +1,26 @@
+\chapter{Resumen de parámetros}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{0.16\textwidth}p{0.16\textwidth}p{0.58\textwidth}@{}}
+\toprule
+Parámetro & Valor & Descripción \\
+\midrule
+\(R_s\) & \(0.5~\Omega\) & Resistencia AC base. \\
+\(L_s\) & \(15\) mH & Inductancia AC base. \\
+\(C_{dc}\) & \(47\) mF & Capacitancia equivalente del modelo promedio del enlace DC; en los scripts conmutados cada mitad usa \(C_{\mathrm{fisico}}=2C_{dc}\) para conservar la dinámica de \(v_{dc}=v_{dc1}+v_{dc2}\). \\
+\(L_{dc}\) & \(50\) mH & Inductancia de rama FV. \\
+\(R_{dc}\) & \(2\) k\(\Omega\) & Resistencia de balance del enlace. \\
+\(V_{PV,\max}\) & \(360\) V & Parámetro de curva FV. \\
+\(I_{PV,\max}\) & \(8\) A & Parámetro de curva FV. \\
+\(k_{PV}\) & \(50\) & Parámetro de curva FV. \\
+\(f_{n,r}\) & \(72\) & Frecuencia normalizada del inversor. \\
+\(f_{n,b}\) & \(80\) & Frecuencia normalizada del boost. \\
+\(R_f,L_f\) & \(0.25~\Omega,\ 7.5\) mH & Rama del convertidor en el filtro LCL. \\
+\(C_f\) & \(2.2~\mu\mathrm{F}\) & Capacitor del PCC en el filtro LCL. \\
+\(R_g,L_g\) & \(0.25~\Omega,\ 7.5\) mH & Rama de red en el filtro LCL. \\
+\bottomrule
+\end{tabular}
+\caption{Parámetros base del manual.}
+\end{table}

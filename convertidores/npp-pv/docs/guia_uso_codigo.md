@@ -31,7 +31,7 @@ numerico con regimen.
 Despues de validar el NPP base, correr:
 
 ```matlab
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/filter/lcl')
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch16_modelo_promedio_lcl/matlab')
 run_npp_pv_lcl_operating_points
 run_npp_pv_lcl_switched_benchmark
 ```

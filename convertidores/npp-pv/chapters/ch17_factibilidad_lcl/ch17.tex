@@ -1,0 +1,73 @@
+\chapter{Región de operación con LCL y salidas alternativas}
+La región LCL hereda el dominio físico del convertidor nominal, pero agrega
+una restricción de lectura que no existe en el modelo reducido. Ya no basta con
+decir que la corriente AC está en régimen. Se debe declarar si la variable
+regulada es la corriente del convertidor, la corriente real de red o una
+combinación de ambas. Esta distinción evita concluir sobre servicios de red o
+PLLs usando una señal interna del filtro.
+
+El dominio admisible se conserva como
+
+\begin{equation}
+  0<\rojo{i_{PV}}<\cyan{I_{PV,\max}},
+  \qquad
+  0\le\azul{m_b}\le1,
+  \qquad
+  \azul{\|\vect{m}\|_{\mathrm{fis}}}\le\frac{2}{\sqrt{3}}.
+\end{equation}
+
+Con LCL se agregan condiciones de régimen sobre las variables del filtro:
+
+\begin{equation}
+  \rojo{\vect{i}_r},\quad
+  \rojo{\vect{i}_g},\quad
+  \verde{\vect{v}_{pcc}},\quad
+  \verde{v_{dc}}
+  \quad
+  \text{deben quedar estacionarias en la ventana final.}
+\end{equation}
+
+Las dos salidas candidatas se mantienen separadas:
+
+\begin{equation}
+  \azul{\vect{y}_r}=
+  \begin{bmatrix}
+    \rojo{i_r^d} & \rojo{i_r^q} & \rojo{i_{PV}}
+  \end{bmatrix}^{T},
+  \qquad
+  \azul{\vect{y}_g}=
+  \begin{bmatrix}
+    \rojo{i_g^d} & \rojo{i_g^q} & \rojo{i_{PV}}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+La primera salida es útil para auditar la tensión aplicada por el convertidor y
+el esfuerzo interno del filtro. La segunda es la salida que realmente se
+entrega a la red y, por lo tanto, es la salida usada en el desacoplador LCL y
+en la ruta hacia PLL. La frecuencia de resonancia
+
+\begin{equation}
+  \morado{\omega_{res}}=
+  \sqrt{
+    \frac{\cyan{L_f}+\cyan{L_g}}
+    {\cyan{L_f}\cyan{L_g}\cyan{C_f}}
+  }
+\end{equation}
+
+fija la escala dinámica que debe vigilarse. Un controlador que regula
+\(\rojo{\vect{i}_g}\) puede parecer más lento que uno sobre
+\(\rojo{\vect{i}_r}\), pero esa lentitud es parte de la física del filtro. Lo
+que no se acepta es esconder la resonancia usando la corriente del convertidor
+como sustituto de la corriente de red.
+
+\section{Conclusión}
+
+La región LCL queda definida como una región de operación eléctrica, no solo
+como un conjunto de puntos promedio factibles. El capítulo valida qué salidas
+pueden usarse para cada lectura: \(\azul{\vect{y}_r}\) para esfuerzo interno
+del convertidor y \(\azul{\vect{y}_g}\) para servicios de red, desacoplador y
+PLL. No valida todavía amortiguamiento activo ni robustez ante red no ideal.
+Lo que habilita es el análisis siguiente: cada figura LCL debe separar
+\(\rojo{\vect{i}_r}\), \(\rojo{\vect{i}_g}\) y \(\verde{\vect{v}_{pcc}}\), y
+cada controlador debe demostrar que esas tres señales permanecen estacionarias
+dentro de \(\morado{\Omega_{ctrl}}\).

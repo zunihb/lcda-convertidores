@@ -1,0 +1,260 @@
+\chapter{Control de estados y observador del convertidor nominal}
+Esta extensión valida el modelo promedio base con control de estados,
+integradores y observador. La lectura se hace solo dentro de
+\(\morado{\Omega_{ctrl}}\): si durante el transitorio se exige
+\(\|\azul{\vect{m}}\|_{fis}>2/\sqrt{3}\), el resultado no queda certificado
+aunque el modelo lineal cierre polos en el semiplano izquierdo.
+
+\section{Controlabilidad, observabilidad e integradores}
+
+Primero se verifican controlabilidad y observabilidad:
+
+\begin{equation}
+  \morado{\mathcal C}=
+  \begin{bmatrix}
+    \cyan{\mat{B}} & \cyan{\mat{A}}\cyan{\mat{B}} & \cdots &
+    \cyan{\mat{A}}^{n-1}\cyan{\mat{B}}
+  \end{bmatrix},
+  \qquad
+  \operatorname{rank}(\morado{\mathcal C})=n,
+\end{equation}
+
+\begin{equation}
+  \morado{\mathcal O}=
+  \begin{bmatrix}
+    \cyan{\mat{C}}\\
+    \cyan{\mat{C}}\cyan{\mat{A}}\\
+    \vdots\\
+    \cyan{\mat{C}}\cyan{\mat{A}}^{n-1}
+  \end{bmatrix},
+  \qquad
+  \operatorname{rank}(\morado{\mathcal O})=n.
+\end{equation}
+
+El control de estados con integrador se plantea como
+
+\begin{equation}
+  \dot{\morado{\vect{\eta}}}=\rojo{\vect{r}}-\azul{\vect{y}},
+  \qquad
+  \Delta\azul{\vect{u}}
+  =
+  -\naranja{\mat{K}_x}\Delta\azul{\vect{x}}
+  +\naranja{\mat{K}_i}\morado{\vect{\eta}}.
+\end{equation}
+
+El observador lineal asociado es
+
+\begin{equation}
+  \Delta\dot{\hat{\azul{\vect{x}}}}
+  =
+  \cyan{\mat{A}}\Delta\hat{\azul{\vect{x}}}
+  +\cyan{\mat{B}}\Delta\azul{\vect{u}}
+  +\morado{\mat{L}}
+  \left(
+    \Delta\azul{\vect{y}}-\cyan{\mat{C}}\Delta\hat{\azul{\vect{x}}}
+  \right),
+  \qquad
+  \dot{\morado{\vect{e}}}=(\cyan{\mat{A}}-\morado{\mat{L}}\cyan{\mat{C}})\morado{\vect{e}}.
+\end{equation}
+
+Si existen perturbaciones constantes, como error de \(\verde{v_s^d}\),
+\(\verde{v_s^q}\), pérdidas o variación equivalente de irradiancia, se aumenta
+el modelo:
+
+\begin{equation}
+  \Delta\dot{\azul{\vect{x}}}
+  =
+  \cyan{\mat{A}}\Delta\azul{\vect{x}}
+  +\cyan{\mat{B}}\Delta\azul{\vect{u}}
+  +\cyan{\mat{E}}\morado{\vect{d}},
+  \qquad
+  \dot{\morado{\vect{d}}}=\gris{\vect{0}}.
+\end{equation}
+
+\begin{equation}
+  \azul{\vect{x}_a}=
+  \begin{bmatrix}
+    \azul{\vect{x}}\\
+    \morado{\vect{d}}
+  \end{bmatrix},
+  \qquad
+  \cyan{\mat{A}_a}=
+  \begin{bmatrix}
+    \cyan{\mat{A}} & \cyan{\mat{E}}\\
+    \gris{\mat{0}} & \gris{\mat{0}}
+  \end{bmatrix},
+  \qquad
+  \cyan{\mat{B}_a}=
+  \begin{bmatrix}
+    \cyan{\mat{B}}\\
+    \gris{\mat{0}}
+  \end{bmatrix}.
+\end{equation}
+
+\section{Control nominal con observador}
+
+En la ruta base se usa
+\(\azul{\vect{x}}=[i_s^d\ i_s^q\ v_{dc}\ i_{PV}]^T\),
+\(\azul{\vect{u}}=[m_r^d\ m_r^q\ m_b]^T\) y
+\(\azul{\vect{y}}=[i_s^d\ i_s^q\ i_{PV}]^T\). Esta ruta sí aplica
+realimentación de estados con integrador y observador sobre el modelo promedio
+base. La simulación usa inicialización local consistente y un salto pequeño de
+referencia para no confundir la respuesta del controlador con un transitorio de
+arranque artificial.
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del control de estados sin LCL.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch10_observador/matlab')
+analyze_npp_pv_state_observer
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{state_observer_e8.png}
+  \caption{Control de estados local con integrador y observador.
+  Se verifica controlabilidad/observabilidad del modelo promedio, se ubican los
+  polos de estado+integrador y del observador, y se simula el salto local
+  \(q_s=5\to4.5\,\mathrm{kVAr}\).}
+  \label{fig:e8-state-observer}
+\end{figure}
+
+La matriz de controlabilidad aumentada debe evaluarse con escalamiento físico:
+sin escalar queda numéricamente mal condicionada por mezclar amperes, volts y
+estados integrales; con escalamiento, el rango coincide con el orden aumentado.
+La corrida seleccionada deja la norma de modulación en el borde del límite de
+tercer armónico y muestra convergencia rápida del observador. Esta prueba es
+local alrededor del punto de \(5\,\mathrm{kVAr}\), por lo que no sustituye las
+validaciones promedio y conmutadas de los capítulos de factibilidad,
+enlace DC, modulación y LCL.
+
+\section{Selección de polos del observador}
+
+El observador no debe diseñarse con polos arbitrarios. Primero se define la
+dinámica dominante del lazo de control,
+
+\begin{equation}
+  \azul{\lambda_c}=\lambda(\cyan{\mat{A}_{cl}}),
+\end{equation}
+
+donde \(\cyan{\mat{A}_{cl}}\) corresponde al sistema aumentado con
+integradores. Luego se propone una familia de observadores
+
+\begin{equation}
+  \morado{\lambda_o}(\naranja{\alpha})
+  =
+  \naranja{\alpha}\,\azul{\lambda_{c,\mathrm{dom}}},
+  \qquad
+  \naranja{\alpha}\in\{3,5,8,10\},
+\end{equation}
+
+o una distribución Butterworth equivalente con frecuencia
+\(\omega_o=\naranja{\alpha}\omega_c\). El valor final de
+\(\naranja{\alpha}\) se acepta solo si el error de estimación converge más
+rápido que la salida regulada, no amplifica el rizado de conmutación, mantiene
+realizable la modulación y conserva buen condicionamiento numérico. Por defecto
+se prueba \(\naranja{\alpha}=5\); si la respuesta estimada es lenta, se sube a
+\(\naranja{\alpha}=8\); si aparece ruido, sobreoscilación o sensibilidad
+numérica, se baja a \(\naranja{\alpha}=3\).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{observer_pole_sweep_nominal.png}
+  \caption{Barrido de rapidez del observador nominal. Se comparan los polos de
+  \(\cyan{\mat{A}}-\morado{\mat{L}}\cyan{\mat{C}}\) para
+  \(\naranja{\alpha}\in\{3,5,8,10\}\), el error
+  \(\|\morado{\vect{e}_x}(t)\|_2\), las salidas estimadas y reales para
+  \(\naranja{\alpha}=5\), la norma de modulación durante el salto y una tabla
+  de tiempo de asentamiento, sobrepaso, condicionamiento y esfuerzo de
+  modulación.}
+  \label{fig:e8-observer-pole-sweep}
+\end{figure}
+
+La Figura~\ref{fig:e8-observer-pole-sweep} separa dos efectos que no deben
+mezclarse. Al aumentar \(\naranja{\alpha}\), el error de estimación cae más
+rápido: el asentamiento baja desde \(330.3\,\mathrm{ms}\) con
+\(\naranja{\alpha}=3\) hasta \(96.9\,\mathrm{ms}\) con
+\(\naranja{\alpha}=10\). Sin embargo, la norma de modulación se mantiene cerca
+del mismo borde, entre \(1.157\) y \(1.158\), porque el esfuerzo principal lo
+impone el control de estados con integrador y no la rapidez del observador. Por
+eso el barrido no certifica automáticamente el control de estados como cierre
+final; solo permite escoger \(\morado{\mat{L}}\) de manera razonada dentro de
+la prueba local.
+
+Con estos números se conserva \(\naranja{\alpha}=5\) como diseño nominal. Es
+suficientemente más rápido que la salida regulada, reduce el error de
+observación hasta el orden de \(10^{-10}\) en cola y evita duplicar la norma de
+\(\morado{\mat{L}}\) respecto de diseños más agresivos como
+\(\naranja{\alpha}=8\) o \(\naranja{\alpha}=10\). La selección no se hace por
+estética de polos. Se selecciona el observador más rápido que no castiga la
+modulación ni el condicionamiento. El observador se escoge por compromiso entre
+rapidez, ruido, discretización futura y validez física.
+
+\section{Pruebas multipunto y barrido reactivo}
+
+La prueba anterior es local alrededor de \(q_s=5\,\mathrm{kVAr}\). Para evitar
+que el observador quede validado solo en un punto, se repite la misma lógica
+en cuatro equilibrios nominales:
+
+\begin{equation}
+  \morado{q_s}\in\{-5,-2,2,5\}\,\mathrm{kVAr}.
+\end{equation}
+
+En cada equilibrio se aplica un salto pequeño hacia el interior de la región:
+\(-5\to-4.5\), \(-2\to-1.5\), \(2\to1.5\) y
+\(5\to4.5\,\mathrm{kVAr}\). Esta elección conserva la lectura local del
+control de estados y evita confundir la prueba del observador con un recorrido
+operativo grande. Además, se calcula un barrido de equilibrio y linealización
+en reactivo,
+
+\begin{equation}
+  \morado{q_s}=\morado{q_{\min}}:0.25:\morado{q_{\max}}
+  \quad [\mathrm{kVAr}],
+\end{equation}
+
+donde el paso \(0.25\) corresponde a \(0.25\,\mathrm{kVAr}\). Si se construye
+un mapa \(p_s\)-\(q_s\), el paso en \(p_s\) debe declararse aparte en
+\(\mathrm{kW}\).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{state_observer_operating_points.png}
+  \caption{Observador nominal en cuatro puntos de operación. Se simulan saltos
+  locales desde \(q_s=\{-5,-2,2,5\}\,\mathrm{kVAr}\), se compara seguimiento
+  reactivo, error de observación, esfuerzo de modulación y error de cola.}
+  \label{fig:e8-state-observer-operating-points}
+\end{figure}
+
+La Figura~\ref{fig:e8-state-observer-operating-points} muestra que el
+observador converge en los cuatro puntos, mientras la auditoría de respaldo de
+la Figura~\ref{fig:e8-state-observer-q-sweep} del apéndice separa una
+advertencia importante. En los puntos
+inductivos \(-5\) y \(-2\,\mathrm{kVAr}\), el salto local queda dentro del
+límite de modulación. En los puntos capacitivos \(2\) y
+\(5\,\mathrm{kVAr}\), el mismo cierre de estados empuja la trayectoria al borde
+o por sobre \(2/\sqrt{3}\). Por lo tanto, el observador nominal sí queda
+auditado en varios puntos, pero la realimentación de estados sin saturación no
+queda certificada como controlador final en todo el corte reactivo.
+
+El barrido fino refuerza esa lectura. Para \(p_s=0\) y
+\(v_{dc}=650\,\mathrm{V}\), la grilla evaluada cada \(0.25\,\mathrm{kVAr}\)
+entrega puntos factibles desde aproximadamente \(-12\) hasta
+\(6.25\,\mathrm{kVAr}\). Ese rango es un rango de equilibrio y linealización,
+no una garantía de trayectoria. Sirve para decidir dónde tiene sentido ubicar
+polos, diseñar observadores y comparar herramientas de control. La simulación
+temporal, la saturación y la validación conmutada siguen siendo criterios de
+aceptación separados.
+
+\section{Conclusión}
+
+El control de estados y el observador quedan habilitados como herramientas
+locales de auditoría y diseño, no como reemplazo automático del desacoplador.
+En el modelo reducido se puede estudiar ubicación de polos, integradores y
+reconstrucción de estados. La aceptación sigue siendo local: la siguiente etapa
+nominal debe comparar estados medidos, estados estimados, error de observación,
+modulación y respuesta conmutada antes de promover esta estrategia como cierre
+principal. El barrido de polos deja además una regla concreta para futuras
+implementaciones discretas: comenzar con \(\naranja{\alpha}=5\), subir solo si
+la estimación queda lenta, y bajar si el ruido, el retardo o el
+condicionamiento vuelven frágil la reconstrucción. El barrido multipunto
+agrega una segunda regla: si la trayectoria exige
+\(\|\vect{m}\|_{fis}>2/\sqrt{3}\), el observador puede estar bien diseñado,
+pero el controlador asociado no queda aceptado físicamente.

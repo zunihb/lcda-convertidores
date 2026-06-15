@@ -1,0 +1,62 @@
+\chapter{Cierre del convertidor con LCL}
+El cierre con LCL exige que el promedio, el conmutado, el desacoplador, el
+observador, la lectura MIMO, el análisis no lineal y el PLL con PCC respeten la
+misma región admisible. La comparación contra el convertidor nominal se debe
+hacer sobre señales estacionarias y sobre figuras que separen claramente
+corriente del convertidor, corriente de red y tensión PCC.
+
+La ruta LCL queda aceptada como banco nominal porque cumple cuatro condiciones.
+Primero, el promedio separa \(\rojo{\vect{i}_r}\),
+\(\rojo{\vect{i}_g}\) y \(\verde{\vect{v}_{pcc}}\) sin cambiar el equilibrio
+FV. Segundo, el conmutado reproduce esa separación en la ventana final con
+estado NPP, pulsos DC y modulación realizable. Tercero, el desacoplador LCL
+actúa sobre \(\rojo{\vect{i}_g}\) e \(\rojo{i_{PV}}\), no solo sobre la
+corriente interna del convertidor. Cuarto, el PLL en PCC se analiza como una
+medición física distinta de la red ideal.
+
+El cierre no declara robustez global. No quedan cerrados el antiwindup activo,
+el retardo digital completo, red débil, CIGRE, desbalance, armónicos impuestos
+por la red ni eventos grandes. Tampoco se declara que la linealización exacta
+sea automáticamente conmutada: las leyes que usan derivadas, cancelación exacta
+o señales estimadas deben pasar por filtrado, saturación, discretización,
+retardo y validación conmutada antes de ser promovidas.
+
+\section{Lectura comparativa respecto del nominal}
+
+Con LCL, la corriente regulada deja de ser una señal única. La corriente
+\(\rojo{i_r}\) representa la corriente del convertidor, mientras
+\(\rojo{i_g}\) representa la corriente real inyectada a red. Esta diferencia
+cambia el significado del control: regular \(\rojo{i_r}\) es más directo y
+menos resonante; regular \(\rojo{i_g}\) es más relevante para servicios de
+red, pero obliga a enfrentar la dinámica del filtro.
+
+El filtro LCL introduce una frecuencia natural cercana a
+\(\morado{1.75\,\mathrm{kHz}}\) para los parámetros nominales. Por eso el
+análisis MIMO LCL no puede limitarse a \(\cyan{\mat{H}}(0)\). El desacoplador
+estático sigue siendo útil para baja frecuencia, pero la resonancia debe
+aparecer explícitamente en Bode, valores singulares y condicionamiento.
+
+El PLL con LCL debe leerse desde \(\verde{v_{pcc}}\), no desde una red ideal
+abstracta. Por eso la validación LCL debe mostrar \(\verde{v_{pcc}}\),
+\(\rojo{i_g}\), \(\rojo{i_r}\), marco estimado y error angular. Si
+\(\verde{v_{pcc}}\) no está en régimen, el PLL no puede declararse aceptado
+aunque el promedio eléctrico cierre.
+
+El cierre LCL aceptado sigue siendo nominal: red balanceada, una fase
+representativa, puntos \(q_s=\pm5\,\mathrm{kVAr}\) y
+\(q_s=\pm2\,\mathrm{kVAr}\), control local, observador local y validación
+conmutada. No quedan cerrados aún red débil, desbalance, CIGRE, saturación dura
+ni antiwindup.
+
+\section{Conclusión}
+
+El convertidor con LCL queda listo como plataforma nominal de laboratorio para
+PLLs y control normal con desacoplador. Lo que se valida es la planta física
+balanceada, la separación de señales, el cierre local con integradores y la
+lectura de PCC para sincronización. Lo que no se valida todavía es operación
+frente a perturbaciones de red o implementación digital completa. El siguiente
+uso correcto del manual es tomar esta ruta como contrato: cualquier extensión
+debe preservar \(\|\azul{\vect{m}}\|_{fis}\le2/\sqrt{3}\),
+\(0\le\azul{m_b}\le1\), \(0<\rojo{i_{PV}}<\cyan{I_{PV,\max}}\) y
+estacionariedad de \(\rojo{\vect{i}_r}\), \(\rojo{\vect{i}_g}\),
+\(\verde{\vect{v}_{pcc}}\) y \(\verde{v_{dc}}\).

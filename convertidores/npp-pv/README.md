@@ -36,37 +36,13 @@ docs/
   figuras_estandar.md           Contrato visual de figuras tipo benchmark.
   guia_uso_codigo.md            Guia corta para correr y defender el codigo.
   trazabilidad_modelo.md  Convenciones tecnicas del modelo NPP FV.
-matlab/
-  common/                       Wrappers NPP FV para fuente angular PLL/control.
-  converter/                    Nucleo NPP FV promedio/conmutado.
-  control/
-    decoupler/                  Control normal MIMO con desacoplador estatico.
-  filter/
-    lcl/                        Filtro LCL nominal promedio/conmutado.
-  extensions/
-    dc_link_balance/            Extension E2: enlace DC partido y punto neutro.
-    decoupler_integral/         Extension E7: desacoplador e integral diagonal.
-    exact_linearization/        Extension E11: linealizacion exacta local.
-    fcs_mpc/                    Extension E13: evaluador FCS-MPC de un paso.
-    feasibility/                Extension E1: region factible del NPP FV.
-    frequency_mimo/             Extension E6: AGR, valores singulares y lugar.
-    gain_scheduling/            Extension E9: Kd programado en q_s y vdc.
-    incremental_energy/         Extension E10: energia incremental local.
-    lcl_decoupler/              LCL promedio con control normal desacoplado.
-    linearization_stability/    Extension E5: polos y estabilidad local.
-    modulation_strategy/        Extension E3: tercer armonico vs minmax.
-    pll_catalog/                Validacion NPP FV del catalogo comun PLL.
-    pll_srf/                    SRF-PLL nominal red/PCC.
-    state_observer/             Extension E8: estados, integrador y observador.
-    mpc/                        Extension futura: control predictivo anclable.
-    pll_supervisor/             Contrato para PLLs futuros y supervisor abc.
-  studies/
-    unbalanced_currents/        Extension futura: caso de desbalance.
+chapters/
+  chXX_*/                       Texto, MATLAB, CSV y figuras por capitulo.
+  appendices/                   Apendices del manual.
+common/
+  matlab/                       Wrappers NPP FV para fuente angular PLL/control.
 references/
   external/                     PDF externo opcional para respaldo tecnico.
-results_selected/
-  csv/                          Tablas livianas seleccionadas.
-  figures/                      Figuras finales seleccionadas.
 artifacts/
   MANIFEST.md                   Registro de archivos pesados externos.
 ```
@@ -76,7 +52,7 @@ artifacts/
 Desde MATLAB:
 
 ```matlab
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/converter')
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch03_modelo_promedio_nominal/matlab')
 report = run_lcda_npp_pv_base_benchmark();
 ```
 
@@ -91,7 +67,7 @@ La corrida genera una carpeta local `outputs/base_converter_benchmark/` con:
 Para generar figuras de senales por punto de operacion:
 
 ```matlab
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/converter')
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch03_modelo_promedio_nominal/matlab')
 plot_npp_pv_operating_points
 ```
 
@@ -105,13 +81,13 @@ aplicado, potencias y valores estacionarios FV/DC.
 Para generar el mapa de region factible del convertidor promedio:
 
 ```matlab
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/feasibility')
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch04_factibilidad/matlab')
 plot_npp_pv_feasibility_region
 ```
 
 El script barre \(q_s\) y \(v_{dc}\), verifica dominio del panel FV, rango del
 boost y limite de modulacion con tercer armonico. La figura seleccionada queda
-en `results_selected/figures/feasibility_qs_vdc_map.png`.
+en `chapters/ch04_factibilidad/figures/feasibility_qs_vdc_map.png`.
 
 ## Extension E2: enlace DC partido
 
@@ -119,7 +95,7 @@ Para comparar el enlace DC partido primero en modelo promedio y luego en
 modelo conmutado:
 
 ```matlab
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/dc_link_balance')
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch05_enlace_dc/matlab')
 analyze_npp_pv_dc_link_balance
 ```
 
@@ -135,7 +111,7 @@ como extension de balance activo del punto neutro.
 Para comparar inyeccion de tercer armonico y min--max en promedio y conmutado:
 
 ```matlab
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/modulation_strategy')
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch06_conmutado_pwm/matlab')
 analyze_npp_pv_modulation_strategy
 ```
 
@@ -150,7 +126,7 @@ la corriente de fase `a`.
 Para calcular polos del modelo promedio y barridos parametricos:
 
 ```matlab
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/linearization_stability')
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch07_linealizacion_estabilidad/matlab')
 analyze_npp_pv_linearization_stability
 ```
 
@@ -165,7 +141,7 @@ Para evaluar AGR dinamico, valores singulares, condicionamiento y lugar
 caracteristico:
 
 ```matlab
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/frequency_mimo')
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch08_mimo/matlab')
 analyze_npp_pv_mimo_frequency
 ```
 
@@ -179,7 +155,7 @@ la base para decidir hasta donde sirve el desacoplador estatico de E7.
 Para cerrar el desacoplador estatico con simulacion promedio:
 
 ```matlab
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/decoupler_integral')
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch09_desacoplador/matlab')
 analyze_npp_pv_decoupler_integral
 ```
 
@@ -194,7 +170,7 @@ armonico.
 Para probar el desacoplador sobre el modelo promedio con LCL:
 
 ```matlab
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/lcl_decoupler')
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch21_desacoplador_lcl/matlab')
 analyze_npp_pv_lcl_decoupler
 analyze_npp_pv_lcl_decoupler_switched
 ```
@@ -202,16 +178,16 @@ analyze_npp_pv_lcl_decoupler_switched
 El modulo usa como salidas la corriente de red y la corriente FV
 `[i_g^d, i_g^q, i_PV]`. Compara dos saltos nominales:
 `5 -> 2 kVAr` capacitivo y `-5 -> -2 kVAr` inductivo. La evidencia
-seleccionada queda en `results_selected/csv/lcl_decoupler_summary.csv` y
-`results_selected/figures/lcl_decoupler_cap_ind_evidence.png`. La lectura
+seleccionada queda en `chapters/ch21_desacoplador_lcl/csv/lcl_decoupler_summary.csv` y
+`chapters/ch21_desacoplador_lcl/figures/lcl_decoupler_cap_ind_evidence.png`. La lectura
 actual es conservadora: con \(K_d\) ambos casos quedan estacionarios y dentro
 del limite de modulacion; sin \(K_d\) el caso capacitivo excede el margen.
 
 La validacion conmutada cerrada compara el mismo lazo PWM con LCL usando
 \(K_d\) y usando \(K_d=I\). Exporta
-`results_selected/csv/lcl_decoupler_switched_summary.csv` y
-`results_selected/figures/lcl_decoupler_switched_cap_ind.png`. Tambien exporta
-el detalle tipo benchmark `results_selected/figures/lcl_decoupler_switched_task_detail.png`
+`chapters/ch21_desacoplador_lcl/csv/lcl_decoupler_switched_summary.csv` y
+`chapters/ch21_desacoplador_lcl/figures/lcl_decoupler_switched_cap_ind.png`. Tambien exporta
+el detalle tipo benchmark `chapters/ch21_desacoplador_lcl/figures/lcl_decoupler_switched_task_detail.png`
 para la ultima ventana en regimen. En la corrida nominal actual, ambos modos
 pasan `stationary_core`; con \(K_d\) el seguimiento es mas suave, mientras que
 sin \(K_d\) aparece mayor oscilacion transitoria y la norma de modulacion llega
@@ -223,7 +199,7 @@ Para verificar controlabilidad, observabilidad y un control local con
 observador:
 
 ```matlab
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/state_observer')
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch10_observador/matlab')
 analyze_npp_pv_state_observer
 ```
 
@@ -237,7 +213,7 @@ promedio/conmutada del convertidor completo.
 Para construir una tabla local de \(K_d(q_s,v_{dc})\):
 
 ```matlab
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/gain_scheduling')
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch09_desacoplador/matlab')
 analyze_npp_pv_gain_scheduling
 ```
 
@@ -251,7 +227,7 @@ la garantia global o conmutada queda fuera de esta prueba local.
 Para evaluar \(\dot V\) alrededor del equilibrio promedio nominal:
 
 ```matlab
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/incremental_energy')
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch11_energia_incremental/matlab')
 analyze_npp_pv_incremental_energy
 ```
 
@@ -265,7 +241,7 @@ prueba global ni una validacion del conmutado controlado.
 Para probar la linealizacion exacta local del modelo promedio:
 
 ```matlab
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/exact_linearization')
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch12_linealizacion_exacta/matlab')
 analyze_npp_pv_exact_linearization
 ```
 
@@ -281,7 +257,7 @@ Para comparar medicion de tension de red, tension PCC, PCC con rizado y filtro
 de medicion:
 
 ```matlab
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/pll_srf')
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch13_pll_nominal/matlab')
 analyze_npp_pv_srf_pll
 ```
 
@@ -301,12 +277,12 @@ contrato comun de fase y frecuencia:
 Para verificar solo el contrato:
 
 ```matlab
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/pll_supervisor')
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch13_pll_nominal/matlab')
 analyze_npp_pv_pll_interface
 ```
 
 La implementacion reusable vive en `../../modulos/pll/matlab/angle_source/`.
-Este convertidor deja wrappers de compatibilidad en `matlab/common/` y entrega
+Este convertidor deja wrappers de compatibilidad en `common/matlab/` y entrega
 siempre:
 
 - `theta_grid`, `omega_grid`: fase y frecuencia fisica de la red o escenario;
@@ -323,7 +299,7 @@ El catalogo reusable de PLLs esta fuera de este convertidor:
 La validacion de ese catalogo contra el NPP FV se corre con:
 
 ```matlab
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/pll_catalog')
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch13_pll_nominal/matlab')
 analyze_npp_pv_pll_catalog_coupling
 ```
 
@@ -345,7 +321,7 @@ DSOGI+RC y Perez-RWF quedan como siguientes familias posibles.
 Para enumerar candidatos del conmutado NPP FV en un paso de prediccion:
 
 ```matlab
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/extensions/fcs_mpc')
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch14_cierre_nominal/matlab')
 analyze_npp_pv_fcs_mpc_candidates
 ```
 
@@ -357,7 +333,7 @@ el control normal.
 
 ## Estado de integracion
 
-La matriz liviana `results_selected/csv/extension_validation_matrix.csv`
+La matriz liviana `chapters/ch29_validacion_global/csv/extension_validation_matrix.csv`
 resume el estado de E1--E13. La lectura corta es:
 
 - base NPP FV, LCL y figuras tipo benchmark: validadas para caso nominal balanceado;
@@ -395,7 +371,7 @@ de simulacion, se observan:
 
 El benchmark base seleccionado usa `q_s = 5 kVAr` capacitivo, no el caso de
 maxima modulacion. La evidencia queda en
-`results_selected/csv/base_converter_stationarity_summary.csv`, donde el caso
+`chapters/ch03_modelo_promedio_nominal/csv/base_converter_stationarity_summary.csv`, donde el caso
 nominal debe marcar `stationary_core = true`. Para casos balanceados se acepta
 mostrar solo fase `a` si el CSV confirma estacionariedad y el texto declara que
 la simulacion es nominal.
@@ -418,37 +394,37 @@ otros puntos de operacion deben conservar esos paneles y nombres de senales.
 
 ### Modelo promedio
 
-![Mapa de factibilidad E1](results_selected/figures/feasibility_qs_vdc_map.png)
+![Mapa de factibilidad E1](chapters/ch04_factibilidad/figures/feasibility_qs_vdc_map.png)
 
-![Enlace DC promedio E2](results_selected/figures/dc_link_average_cap_ind_one_phase.png)
+![Enlace DC promedio E2](chapters/ch05_enlace_dc/figures/dc_link_average_cap_ind_one_phase.png)
 
-![Modulacion promedio E3](results_selected/figures/modulation_average_cap_ind_modes.png)
+![Modulacion promedio E3](chapters/ch06_conmutado_pwm/figures/modulation_average_cap_ind_modes.png)
 
-![Linealizacion y estabilidad E5](results_selected/figures/linearization_stability_e5.png)
+![Linealizacion y estabilidad E5](chapters/ch07_linealizacion_estabilidad/figures/linearization_stability_e5.png)
 
-![Analisis MIMO en frecuencia E6](results_selected/figures/mimo_frequency_e6.png)
+![Analisis MIMO en frecuencia E6](chapters/ch08_mimo/figures/mimo_frequency_e6.png)
 
-![Desacoplador integral E7](results_selected/figures/decoupler_integral_e7.png)
+![Desacoplador integral E7](chapters/ch09_desacoplador/figures/decoupler_integral_e7.png)
 
-![Control de estados y observador E8](results_selected/figures/state_observer_e8.png)
+![Control de estados y observador E8](chapters/ch10_observador/figures/state_observer_e8.png)
 
-![Ganancia programada E9](results_selected/figures/gain_scheduling_e9.png)
+![Ganancia programada E9](chapters/ch09_desacoplador/figures/gain_scheduling_e9.png)
 
-![Energia incremental E10](results_selected/figures/incremental_energy_e10.png)
+![Energia incremental E10](chapters/ch11_energia_incremental/figures/incremental_energy_e10.png)
 
-![Linealizacion exacta E11](results_selected/figures/exact_linearization_e11.png)
+![Linealizacion exacta E11](chapters/ch12_linealizacion_exacta/figures/exact_linearization_e11.png)
 
-![SRF PLL E12](results_selected/figures/srf_pll_e12.png)
+![SRF PLL E12](chapters/ch13_pll_nominal/figures/srf_pll_e12.png)
 
-![FCS MPC E13](results_selected/figures/fcs_mpc_e13.png)
+![FCS MPC E13](chapters/ch14_cierre_nominal/figures/fcs_mpc_e13.png)
 
-![Punto nominal 5 kVAr capacitivo](results_selected/figures/operating_point_cap_5kvar.png)
+![Punto nominal 5 kVAr capacitivo](chapters/ch03_modelo_promedio_nominal/figures/operating_point_cap_5kvar.png)
 
-![Punto nominal 2 kVAr capacitivo](results_selected/figures/operating_point_cap_2kvar.png)
+![Punto nominal 2 kVAr capacitivo](chapters/ch03_modelo_promedio_nominal/figures/operating_point_cap_2kvar.png)
 
-![Punto nominal 2 kVAr inductivo](results_selected/figures/operating_point_ind_2kvar.png)
+![Punto nominal 2 kVAr inductivo](chapters/ch03_modelo_promedio_nominal/figures/operating_point_ind_2kvar.png)
 
-![Punto nominal 5 kVAr inductivo](results_selected/figures/operating_point_ind_5kvar.png)
+![Punto nominal 5 kVAr inductivo](chapters/ch03_modelo_promedio_nominal/figures/operating_point_ind_5kvar.png)
 
 Estas figuras muestran los puntos nominales del modelo promedio. Las
 moduladoras usan por defecto `third_harmonic`. Tambien queda habilitado el modo
@@ -458,11 +434,11 @@ conmutado.
 
 ### Modelo conmutado
 
-![Enlace DC conmutado E2](results_selected/figures/dc_link_switched_cap_ind_one_phase.png)
+![Enlace DC conmutado E2](chapters/ch05_enlace_dc/figures/dc_link_switched_cap_ind_one_phase.png)
 
-![Modulacion conmutada E3](results_selected/figures/modulation_switched_cap_ind_modes.png)
+![Modulacion conmutada E3](chapters/ch06_conmutado_pwm/figures/modulation_switched_cap_ind_modes.png)
 
-![Resumen nominal del convertidor NPP FV conmutado](results_selected/figures/base_compact_last20ms.png)
+![Resumen nominal del convertidor NPP FV conmutado](chapters/ch03_modelo_promedio_nominal/figures/base_compact_last20ms.png)
 
 `base_compact_last20ms.png` es la figura principal del conmutado: en una sola
 ventana muestra moduladoras, estados NPP, corrientes AC, corrientes de rama DC,
@@ -470,7 +446,7 @@ rama FV-boost y potencias instantaneas. Es la validacion visual para confirmar
 que el caso nominal esta en regimen y que las senales pulsantes tienen sentido
 fisico.
 
-![Detalle tipo benchmark de rama DC y potencias](results_selected/figures/base_dc_pulse_detail_last20ms.png)
+![Detalle tipo benchmark de rama DC y potencias](chapters/ch03_modelo_promedio_nominal/figures/base_dc_pulse_detail_last20ms.png)
 
 `base_dc_pulse_detail_last20ms.png` conserva la lectura tipo benchmark:
 `i_{dcp}`, `i_{dcn}`, corriente de diodo, potencia activa pulsante y potencia
@@ -478,15 +454,15 @@ reactiva en el ultimo ciclo.
 
 ### Filtro LCL
 
-![LCL promedio E4](results_selected/figures/lcl_average_cap_ind_one_phase.png)
+![LCL promedio E4](chapters/ch16_modelo_promedio_lcl/figures/lcl_average_cap_ind_one_phase.png)
 
-![LCL conmutado E4](results_selected/figures/lcl_switched_cap_ind_one_phase.png)
+![LCL conmutado E4](chapters/ch18_conmutado_lcl/figures/lcl_switched_cap_ind_one_phase.png)
 
-![LCL promedio 5 kVAr capacitivo](results_selected/figures/lcl_operating_point_cap_5kvar.png)
+![LCL promedio 5 kVAr capacitivo](chapters/ch16_modelo_promedio_lcl/figures/lcl_operating_point_cap_5kvar.png)
 
-![LCL conmutado 5 kVAr capacitivo](results_selected/figures/lcl_switched_cap_5kvar.png)
+![LCL conmutado 5 kVAr capacitivo](chapters/ch18_conmutado_lcl/figures/lcl_switched_cap_5kvar.png)
 
-![Detalle tipo benchmark del LCL conmutado 5 kVAr capacitivo](results_selected/figures/lcl_switched_cap_5kvar_task_detail.png)
+![Detalle tipo benchmark del LCL conmutado 5 kVAr capacitivo](chapters/ch18_conmutado_lcl/figures/lcl_switched_cap_5kvar_task_detail.png)
 
 El modulo LCL separa corriente de red, corriente del convertidor, corriente del
 capacitor y tension PCC. El conmutado usa la portadora sincronizada
@@ -496,7 +472,7 @@ caso balanceado.
 
 ### Control normal
 
-![Respuesta del control normal con desacoplador](results_selected/figures/decoupler_response_075_kcrit.png)
+![Respuesta del control normal con desacoplador](chapters/ch09_desacoplador/figures/decoupler_response_075_kcrit.png)
 
 `decoupler_response_075_kcrit.png` es la figura principal del control normal:
 muestra el cambio de referencia a 20 ms con \(k_c=3/4 k_{cr}\), incluyendo

@@ -1,0 +1,44 @@
+\chapter{Análisis no lineal con LCL}
+La energía incremental LCL debe reconocer la energía almacenada en las dos ramas inductivas, el capacitor del PCC y el enlace DC. La prueba sigue siendo local: no certifica saturación global ni transitorios conmutados fuera del dominio admisible.
+
+\section{Energía incremental con LCL}
+
+La misma lectura se extiende al filtro LCL, pero ahora la energía debe incluir
+la rama del convertidor, el capacitor de PCC y la rama de red. Para el estado
+\(\azul{\vect{x}_{LCL}}\), se define
+
+\begin{equation}
+  \morado{V}_{LCL}
+  =
+  \frac{1}{2}\cyan{L_f}\|\rojo{\vect{i}_r}-\rojo{\vect{i}_{r,o}}\|^2
+  +\frac{1}{2}\cyan{C_f}\|\verde{\vect{v}_{pcc}}-\verde{\vect{v}_{pcc,o}}\|^2
+  +\frac{1}{2}\cyan{L_g}\|\rojo{\vect{i}_g}-\rojo{\vect{i}_{g,o}}\|^2
+  +\frac{1}{2}\cyan{C_{dc}}(\verde{v_{dc}}-\verde{v_{dc,o}})^2
+  +\frac{1}{2}\cyan{L_{dc}}(\rojo{i_{PV}}-\rojo{i_{PV,o}})^2.
+\end{equation}
+
+Al evaluar la derivada sobre el modelo promedio LCL alrededor de un equilibrio
+nominal, la parte disipativa esperada queda
+
+\begin{equation}
+  \dot{\morado{V}}_{LCL}
+  =
+  -\cyan{R_f}\|\rojo{\tilde{\vect{i}}_r}\|^2
+  -\cyan{R_g}\|\rojo{\tilde{\vect{i}}_g}\|^2
+  -\frac{1}{\cyan{R_{dc}}}\verde{\tilde v_{dc}}^2
+  +\rojo{\tilde i_{PV}}
+  \left[
+    \verde{v_{PV}}(\rojo{i_{PV}})
+    -\verde{v_{PV}}(\rojo{i_{PV,o}})
+  \right]
+  +\morado{\Phi}_{LCL}.
+\end{equation}
+
+El término \(\morado{\Phi}_{LCL}\) agrupa acoplamientos entre control, red y
+enlace DC. La parte FV conserva el signo no positivo mientras
+\(\rojo{i_{PV}}\) permanezca dentro del dominio físico del panel. Por eso esta
+expresión no se usa como prueba global, sino como diagnóstico: si el controlador
+o el PLL excitan \(\morado{\Phi}_{LCL}\) hasta romper la validación de modulación
+o la estacionariedad de \(\rojo{\vect{i}_g}\), \(\rojo{\vect{i}_r}\),
+\(\verde{\vect{v}_{pcc}}\) y \(\verde{v_{dc}}\), la ruta debe volver a diseño
+antes de avanzar a casos no nominales.

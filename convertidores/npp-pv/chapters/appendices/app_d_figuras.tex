@@ -1,0 +1,123 @@
+\chapter{Figuras estándar}
+
+Las figuras estándar son la evidencia mínima que debe conservarse cuando una
+extensión cambia el control, la modulación o la señal medida por el PLL.
+
+\section{Figuras del modelo promedio}
+
+Se conservan las figuras de puntos de operación nominales y LCL:
+\begin{itemize}
+  \item \path{operating_point_*}
+  \item \path{lcl_operating_point_*}
+  \item \path{lcl_average_cap_ind_one_phase.png}
+\end{itemize}
+
+\section{Figuras del modelo conmutado}
+
+Se conservan las figuras que muestran el último ciclo de régimen:
+\begin{itemize}
+  \item \path{base_dc_pulse_detail_last20ms.png}
+  \item \path{base_ac_converter_voltages_last20ms.png}
+  \item \path{base_standard_one_phase_last20ms.png}
+  \item \path{lcl_standard_one_phase_last20ms.png}
+\end{itemize}
+
+\section{Figuras MIMO y control}
+
+Se conservan las figuras que justifican el desacoplador, el observador y el
+paso a LCL:
+\begin{itemize}
+  \item \path{mimo_frequency_e6.png}
+  \item \path{decoupler_integral_e7.png}
+  \item \path{state_observer_e8.png}
+  \item \path{lcl_decoupler_cap_ind_evidence.png}
+  \item \path{lcl_decoupler_switched_cap_ind.png}
+\end{itemize}
+
+\section{Figuras PLL y figuras finales}
+
+Se conservan la figura nominal del PLL, las figuras integradas LCL y el
+recorrido operativo multipunto:
+\begin{itemize}
+  \item \path{srf_pll_e12.png}
+  \item \path{unified_lcl_*}
+  \item \path{operating_profiles_comparison.png}
+  \item \path{operating_profile_base_exact_io.png}
+  \item \path{operating_profile_base_decoupler.png}
+  \item \path{operating_profile_lcl_decoupler.png}
+  \item \path{exact_io_qs_sweep_e11.png}
+  \item \path{exact_lcl_qs_sweep_e11.png}
+\end{itemize}
+
+\section{Auditorías gráficas complementarias}
+\label{app:auditorias-exactas}
+
+Las auditorías de barras se conservan solo como respaldo visual de los scripts.
+La decisión de diseño se lee en las tablas del cuerpo principal, porque una
+barra de rango o condicionamiento no muestra por sí sola si una candidata exige
+modulación imposible, duty fuera de rango o una dinámica interna riesgosa.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{exact_state_constructive_audit_e11.png}
+  \caption{Evidencia gráfica complementaria de la linealización exacta de
+  estados. Se muestran indicadores escalares de difeomorfismo, condicionamiento
+  y margen de modulación; la lectura principal queda en el texto del capítulo.}
+  \label{fig:e11-state-constructive}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{state_observer_q_sweep.png}
+  \caption{Evidencia gráfica complementaria del barrido reactivo del observador
+  nominal. La figura respalda la frontera de modulación, rama FV,
+  condicionamiento y abscisas espectrales, pero la aceptación se decide por las
+  simulaciones temporales y el texto del capítulo.}
+  \label{fig:e8-state-observer-q-sweep}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{exact_io_qs_sweep_e11.png}
+  \caption{Evidencia gráfica complementaria de la auditoría multipunto de
+  linealización exacta entrada--salida nominal. La tabla de candidatas y la
+  lectura de factibilidad física tienen prioridad sobre esta figura de
+  indicadores escalares.}
+  \label{fig:e11-exact-io-sweep}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{state_observer_lcl_q_sweep.png}
+  \caption{Evidencia gráfica complementaria del barrido reactivo del observador
+  LCL. Se conserva para trazabilidad del script, mientras el cuerpo principal
+  mantiene solo la conclusión operativa.}
+  \label{fig:e8-state-observer-lcl-q-sweep}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{exact_lcl_qs_sweep_e11.png}
+  \caption{Evidencia gráfica complementaria del barrido de linealización exacta
+  LCL. La decisión técnica queda en la tabla de candidatas y en la validación
+  discreta/conmutada.}
+  \label{fig:e11-exact-lcl-sweep}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{exact_linearization_output_choices_e11.png}
+  \caption{Evidencia gráfica complementaria para la auditoría de salidas de la
+  linealización exacta nominal. La tabla del cuerpo principal resume la decisión
+  de aceptación o rechazo.}
+  \label{fig:app-e11-output-choices}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{exact_state_lcl_constructive_e11.png}
+  \caption{Evidencia gráfica complementaria para la auditoría de linealización
+  exacta con LCL. La figura muestra indicadores numéricos, pero la selección de
+  candidatas se realiza en la tabla principal.}
+  \label{fig:app-e11-state-lcl}
+\end{figure}

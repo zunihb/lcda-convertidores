@@ -1,0 +1,156 @@
+\chapter{Extensión física con filtro LCL}
+
+\section{Motivación}
+
+El LCL permite separar la corriente de red de la corriente del convertidor. Esta
+separación es útil antes de estudiar PLLs, porque el PLL puede recibir señales
+filtradas o medidas en el PCC mientras el convertidor conserva textura PWM.
+
+En esta versión el LCL se usa como caso nominal: no introduce desbalance ni
+eventos de red. Su función es agregar una capa de separación física sin romper
+el convertidor base.
+
+\section{\texorpdfstring{Modelo en \(abc\)}{Modelo en abc}}
+
+El modelo con LCL usa los estados
+
+\begin{equation}
+  \azul{\vect{x}_{LCL}} =
+  \begin{bmatrix}
+    \rojo{\vect{i}_{r}^{abc}} &
+    \verde{\vect{v}_{pcc}^{abc}} &
+    \rojo{\vect{i}_{g}^{abc}} &
+    \verde{v_{dc1}} & \verde{v_{dc2}} & \rojo{i_{PV}}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+Las ecuaciones eléctricas principales son
+
+\begin{align}
+  \cyan{L_f}\dot{\rojo{\vect{i}}}_{r} &=
+  \verde{\vect{v}_{r}}-\cyan{R_f}\rojo{\vect{i}_{r}}-\verde{\vect{v}_{pcc}}, \\
+  \cyan{C_f}\dot{\verde{\vect{v}}}_{pcc} &=
+  \rojo{\vect{i}_{r}}-\rojo{\vect{i}_{g}}, \\
+  \cyan{L_g}\dot{\rojo{\vect{i}}}_{g} &=
+  \verde{\vect{v}_{pcc}}-\cyan{R_g}\rojo{\vect{i}_{g}}-\verde{\vect{v}_{s}}.
+\end{align}
+
+En las figuras se debe distinguir:
+
+\begin{itemize}
+  \item \(\vect{i}_{g}^{abc}\): corriente de red.
+  \item \(\vect{i}_{r}^{abc}\): corriente del convertidor.
+  \item \(\vect{v}_{pcc}^{abc}\): tensión en el PCC.
+  \item corrientes DC y potencias tipo benchmark.
+\end{itemize}
+
+Antes de simular el LCL se fijan dos niveles de diseño. El primero corresponde
+al convertidor nominal que ya pasó la validación sin filtro; el segundo
+corresponde a los componentes que agregan la separación
+\(\rojo{\vect{i}_r}/\rojo{\vect{i}_g}/\verde{\vect{v}_{pcc}}\). El filtro no se
+dimensiona para aumentar artificialmente el rango reactivo, sino para mantener el
+mismo convertidor dentro de \(\Omega_{op}\), con una resonancia por sobre la red
+y suficientemente por debajo de la portadora.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.24\textwidth}p{0.18\textwidth}p{0.44\textwidth}}
+\toprule
+Componente base & Valor & Rol de diseño \\
+\midrule
+\(\verde{V_{s,\mathrm{fase}}}\) & \(220\,\mathrm{V_{rms}}\) & Define \(v_s^d=220\sqrt{3}\,\mathrm{V}\) en la transformación invariante en potencia. \\
+\(\morado{f_s}\) & \(50\,\mathrm{Hz}\) & Fija \(\omega_s=2\pi f_s\), las portadoras sincronizadas y la escala de régimen. \\
+\(\verde{v_{dc}}\) & \(650\,\mathrm{V}\) & Tensión DC nominal usada para calcular moduladoras y margen físico. \\
+\(\cyan{L_s}\) & \(15\,\mathrm{mH}\) & Impedancia equivalente de la ruta sin LCL; se reemplaza por \(L_f+L_g\) al separar el filtro. \\
+\(\cyan{R_s}\) & \(0.5\,\Omega\) & Pérdida serie equivalente de la ruta sin LCL; en el LCL se reparte como \(R_f+R_g\). \\
+\(\cyan{C_{dc}}\) & \(47\,\mathrm{mF}\) & Capacitancia equivalente usada en el modelo promedio del enlace DC. \\
+\(\cyan{L_{dc}}\) & \(50\,\mathrm{mH}\) & Inductancia de la rama boost FV. \\
+\(\cyan{R_{dc}}\) & \(2000\,\Omega\) & Carga/pérdida equivalente del enlace DC. \\
+\(\morado{f_{sw,r}}\), \(\morado{f_{sw,b}}\) & \(3.6\,\mathrm{kHz}\), \(4.0\,\mathrm{kHz}\) & Frecuencias de conmutación del inversor NPP y boost. \\
+\bottomrule
+\end{tabular}
+\caption{Parámetros de diseño del convertidor nominal antes de agregar LCL.}
+\label{tab:base-design-parameters}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.18\textwidth}rrrrrr}
+\toprule
+Caso nominal & \(q_s\) [kVAr] & \(i_s^q\) [A] & \(i_{PV}\) [A] & \(m_r^d\) & \(m_r^q\) & \(\|m\|_{\mathrm{fis}}\) \\
+\midrule
+Capacitivo & \(+5\) & \(-13.122\) & \(0.839\) & \(1.3627\) & \(-0.0202\) & \(1.1128\) \\
+Inductivo & \(-5\) & \(+13.122\) & \(0.839\) & \(0.9822\) & \(+0.0202\) & \(0.8021\) \\
+\bottomrule
+\end{tabular}
+\caption{Dos casos extremos usados como puntos nominales del convertidor sin LCL. El caso capacitivo queda cerca del borde de modulación y por eso se usa como prueba exigente; el caso inductivo conserva margen mayor.}
+\label{tab:nominal-design-cases}
+\end{table}
+
+El filtro LCL conserva el tamaño eléctrico total de la rama AC base:
+\(\cyan{L_f}+\cyan{L_g}=15\,\mathrm{mH}\) y
+\(\cyan{R_f}+\cyan{R_g}=0.5\,\Omega\). La diferencia es que ahora la caída de
+tensión y la corriente del capacitor se calculan explícitamente en el PCC. Con
+\(\cyan{L_f}=\cyan{L_g}=7.5\,\mathrm{mH}\) y
+\(\cyan{C_f}=2.2\,\mu\mathrm{F}\), la frecuencia resonante queda
+\(\morado{f_{res}}=1.75\,\mathrm{kHz}\), es decir
+\(\morado{f_{res}}\approx35\,\morado{f_s}\) y
+\(\morado{f_{res}}\approx0.49\,\morado{f_{sw,r}}\). Así se evita ubicar la
+resonancia cerca de \(50\,\mathrm{Hz}\), pero se mantiene dentro de una banda que
+el capítulo de control debe tratar explícitamente.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.17\textwidth}p{0.18\textwidth}p{0.53\textwidth}}
+\toprule
+Parámetro LCL & Valor & Criterio de diseño \\
+\midrule
+\(\cyan{R_f}\) & \(0.25~\Omega\) & Mitad de la resistencia serie equivalente; amortigua la rama del convertidor. \\
+\(\cyan{L_f}\) & \(7.5\,\mathrm{mH}\) & Mitad de la inductancia AC base; separa corriente interna \(i_r\). \\
+\(\cyan{C_f}\) & \(2.2\,\mu\mathrm{F}\) & Capacitor del PCC; define la corriente \(i_c\) y la resonancia LCL. \\
+\(\cyan{R_g}\) & \(0.25~\Omega\) & Mitad de la resistencia serie equivalente; representa la rama hacia red. \\
+\(\cyan{L_g}\) & \(7.5\,\mathrm{mH}\) & Mitad de la inductancia AC base; separa corriente de red \(i_g\). \\
+\(\morado{f_{res}}\) & \(1.75\,\mathrm{kHz}\) & \(35.0 f_s\) y \(0.49 f_{sw,r}\); no se confunde con la fundamental y debe auditarse en control. \\
+\bottomrule
+\end{tabular}
+\caption{Parámetros de diseño del filtro LCL usado en los scripts promedio y conmutado.}
+\label{tab:lcl-design-parameters}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{p{0.16\textwidth}rrrrrr}
+\toprule
+Caso LCL & \(q_s\) [kVAr] & \(i_g^q\) [A] & \(i_r^q\) [A] & \(v_{pcc}^d\) [V] & \(v_r^d\) [V] & \(\|m\|_{\mathrm{fis}}\) \\
+\midrule
+Capacitivo & \(+5\) & \(-13.122\) & \(-13.406\) & \(411.97\) & \(443.56\) & \(1.1145\) \\
+Inductivo & \(-5\) & \(+13.122\) & \(+12.880\) & \(350.13\) & \(319.79\) & \(0.8036\) \\
+\bottomrule
+\end{tabular}
+\caption{Puntos LCL de diseño para los dos casos nominales extremos. La diferencia entre \(i_g^q\) e \(i_r^q\) aparece por la corriente del capacitor; el caso capacitivo sigue siendo el punto más exigente de modulación.}
+\label{tab:lcl-design-cases}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{lcl_operating_point_cap_5kvar.png}
+  \caption{Punto de operación promedio con LCL, caso capacitivo 5 kVAr.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{lcl_standard_one_phase_last20ms.png}
+  \caption{Panel estándar LCL en la misma escala temporal del benchmark nominal. Se muestra solo la fase (a) porque el caso es balanceado; el CSV asociado verifica estacionariedad de \(i_g\), \(i_r\), \(v_{pcc}\), \(v_{dc}\) y modulación.}
+  \label{fig:lcl-switched}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.86\textwidth]{lcl_switched_cap_5kvar_task_detail.png}
+  \caption{Detalle tipo benchmark para el LCL conmutado en \(q_s=5\) kVAr capacitivo.}
+  \label{fig:lcl-task}
+\end{figure}

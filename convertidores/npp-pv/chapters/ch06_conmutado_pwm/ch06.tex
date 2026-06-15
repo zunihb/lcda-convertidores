@@ -1,0 +1,565 @@
+\chapter{Modelo conmutado NPP FV nominal}
+
+\section{Estados de conmutación}
+
+El inversor se calcula desde dos vectores de conmutación:
+\(\vect{s}_{rp}\) para los interruptores superiores y \(\vect{s}_{rn}\) para
+los inferiores. El voltaje de polo antes de eliminar modo común es
+
+\begin{equation}
+  \verde{\vect{v}_{p}}=\azul{\vect{s}_{rp}}\verde{v_{dc1}}
+  -\azul{\vect{s}_{rn}}\verde{v_{dc2}}.
+\end{equation}
+
+Para un sistema de tres hilos se usa
+
+\begin{equation}
+  \verde{\vect{v}_{r}} =
+  \cyan{\mat{T}_{ln}}\verde{\vect{v}_{p}}, \qquad
+  \cyan{\mat{T}_{ln}} =
+  \frac{1}{3}
+  \begin{bmatrix}
+    2 & -1 & -1\\
+    -1 & 2 & -1\\
+    -1 & -1 & 2
+  \end{bmatrix}.
+\end{equation}
+
+Las corrientes de rama DC, que son obligatorias en la figura tipo benchmark, son
+
+\begin{equation}
+  \rojo{i_{dcp}}=\left(\azul{\vect{s}_{rp}}\right)^{T}\rojo{\vect{i}_{s}^{abc}},
+  \qquad
+  \rojo{i_{dcn}}=\left(\azul{\vect{s}_{rn}}\right)^{T}\rojo{\vect{i}_{s}^{abc}}.
+\end{equation}
+
+La rama boost usa
+
+\begin{equation}
+  \rojo{i_D}=(1-\azul{s_b})\rojo{i_{PV}}, \qquad
+  \verde{v_{Sb}}=(1-\azul{s_b})\verde{v_{dc}}.
+\end{equation}
+
+\section{Portadoras}
+
+La configuración nominal usa \(f_{n,r}=72\) para el inversor y \(f_{n,b}=80\) para la
+rama boost. Para una red de \(50\) Hz:
+
+\begin{equation}
+  \morado{f_{sw,r}}=\morado{f_{n,r}}\morado{f_s}=72\cdot50=3.6\text{ kHz},
+  \qquad
+  \morado{f_{sw,b}}=\morado{f_{n,b}}\morado{f_s}=80\cdot50=4.0\text{ kHz}.
+\end{equation}
+
+El factor \(72\) es par y múltiplo de \(3\), por lo que conserva simetría de
+fase en la portadora sincronizada trifásica.
+
+\section{Moduladoras: dos modos habilitados}
+
+El repositorio deja dos alternativas. La opción por defecto es
+\code{third\_harmonic}, que corresponde al modo usado tradicionalmente en el
+laboratorio:
+
+\begin{equation}
+  \azul{\vect{m}_{abc}} = \azul{\vect{m}_{r,abc}}
+  + \frac{\azul{M}}{6}\sin\left(3(\theta+\phi)\right)\azul{\vect{1}}.
+\end{equation}
+
+En el código, \(M\) es la norma física
+\(\azul{M_{\mathrm{fis}}}=\sqrt{2/3}\sqrt{(\azul{m_r^d})^2+(\azul{m_r^q})^2}\)
+y \(\phi=\operatorname{atan2}(\azul{m_r^q},\azul{m_r^d})\). Usar
+\(M_{\mathrm{fis}}\), y no la norma \(dq\) directa, evita sobredimensionar la
+componente de tercer armónico.
+
+La segunda opción es \code{minmax}, que corresponde al desplazamiento por
+secuencia cero min--max:
+
+\begin{equation}
+  \azul{m_0}=\frac{\max(\azul{\vect{m}_{r,abc}})+\min(\azul{\vect{m}_{r,abc}})}{2},
+  \qquad
+  \azul{\vect{m}_{abc}}=\azul{\vect{m}_{r,abc}}-\azul{m_0}\azul{\vect{1}}.
+\end{equation}
+
+\begin{lstlisting}[style=matlabstyle,caption={Selector de modo de moduladora.}]
+cfg.zero_sequence_mode = "third_harmonic";  % modo por defecto LCDA
+% cfg.zero_sequence_mode = "minmax";        % modo min--max alternativo
+\end{lstlisting}
+
+\begin{lstlisting}[style=matlabstyle,caption={Función común para habilitar ambas opciones.}]
+if mode == "third_harmonic"
+    m = mr + (1/6)*M_phys*sin(3*(theta + phi));
+elseif mode == "minmax"
+    seq0 = 0.5*(max(mr) + min(mr));
+    m = mr - seq0;
+else
+    error('zero_sequence_mode debe ser "third_harmonic" o "minmax".');
+end
+\end{lstlisting}
+
+\section{Panel estándar del benchmark nominal}
+
+La Figura~\ref{fig:base-task} es la lectura que no se debe perder al modificar
+el convertidor. Muestra el último ciclo en régimen y concentra las señales que
+validan el conmutado. En el benchmark base actual, el script
+\code{run\_lcda\_npp\_pv\_base\_benchmark.m} resuelve el punto nominal
+capacitivo de \(q_s=5\) kVAr con \code{third\_harmonic}, de modo que la figura
+se puede comparar directamente con el caso LCL y con el control normal.
+El contrato visual estándar usa una sola fase porque el caso es balanceado:
+\(\verde{v_s^a}\) con \(\rojo{i_s^a}\), \(q_s\), enlace DC partido,
+moduladora y portadoras, estado NPP de fase \(a\), corrientes pulsantes DC,
+rama FV y norma física de modulación.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.86\textwidth]{base_dc_pulse_detail_last20ms.png}
+  \caption{Detalle benchmark del conmutado base en \(q_s=5\) kVAr capacitivo, con inyección de tercer armónico, \(f_{sw,r}=3.6\) kHz, \(f_{sw,b}=4.0\) kHz y último ciclo en régimen. Se muestran \(i_{dcp}\), \(i_{dcn}\), \(i_D\), \(p_s\) y \(|q_s|\).}
+  \label{fig:base-task}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth]{base_ac_converter_voltages_last20ms.png}
+  \caption{Tensiones AC aplicadas por el convertidor NPP FV en el último ciclo de régimen del benchmark base en \(q_s=5\) kVAr capacitivo.}
+  \label{fig:base-ac-voltages}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{base_standard_one_phase_last20ms.png}
+  \caption{Panel estándar nominal del NPP FV conmutado en el último ciclo de régimen. Se muestra solo la fase \(a\) porque el caso es balanceado; el CSV asociado verifica estacionariedad de \(i_s\), \(v_{dc}\), \(i_{PV}\), \(q_s\) y modulación.}
+  \label{fig:base-standard-one-phase}
+\end{figure}
+
+\section{Conclusión}
+
+El modelo conmutado no se usa para recalcular el equilibrio, sino para verificar
+si el equilibrio promedio puede realizarse con portadoras, estados NPP, boost y
+modulación física. La comparación válida se hace en la ventana final de régimen
+y debe revisar al menos corriente de red, \(\verde{v_{dc}}\),
+\(\rojo{i_{PV}}\), pulsos DC, estado NPP y norma de modulación. Si el promedio
+cumple pero el conmutado pierde estacionariedad, la ruta no debe avanzar a
+control ni a PLL.
+
+\section{PWM, portadoras y secuencia cero}
+
+Esta sección completa la lectura de modulación del modelo conmutado nominal. Aquí se explica cómo una referencia promedio
+\(\azul{m_r^d}\), \(\azul{m_r^q}\), \(\azul{m_b}\) se transforma en pulsos
+del inversor NPP y de la rama boost. La cadena completa es
+
+\begin{equation}
+  \azul{m_r^{dq}},\ \azul{m_b}
+  \longrightarrow
+  \azul{\vect{m}_r^{abc}}
+  \longrightarrow
+  \azul{\vect{m}^{abc}}
+  \longrightarrow
+  s_{rp}^{abc},s_{rn}^{abc},s_b
+  \longrightarrow
+  \verde{\vect{v}_r^{abc}},\rojo{i_{dcp}},\rojo{i_{dcn}},\rojo{i_D},\verde{v_{Sb}}.
+\end{equation}
+
+La idea operativa es simple: el control pide una tensión promedio, pero la PWM
+decide si esa tensión se puede construir con los estados
+\(+v_{dc1}\), \(0\), \(-v_{dc2}\) y con el duty del boost. Si la cadena PWM
+satura, el resultado promedio deja de ser físicamente válido aunque las
+ecuaciones continuas parezcan cerrar.
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución completa del capítulo PWM.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch06_conmutado_pwm/matlab')
+chapter_pwm_npp_principle
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{pwm_chain_npp_boost.png}
+  \caption{Cadena de modulación del inversor NPP y la rama boost. La referencia promedio pasa por transformación \(dq\rightarrow abc\), inyección de secuencia cero, comparadores de portadora y estados discretos.}
+  \label{fig:pwm-chain}
+\end{figure}
+
+La Figura~\ref{fig:pwm-chain} fija el contrato del capítulo. El controlador no
+manda directamente \(s_{rp}\), \(s_{rn}\) ni \(s_b\); manda referencias
+promedio. Por eso la validación se hace después de transformar a \(abc\),
+inyectar secuencia cero y comprobar
+\(\|\azul{\vect{m}^{abc}}\|_\infty\le1\), \(0\le\azul{m_b}\le1\).
+
+\subsection{Entradas promedio y transformación a fase}
+
+Desde el modelo promedio llegan
+
+\begin{equation}
+  \azul{\vect{u}}=
+  \begin{bmatrix}
+    \azul{m_r^d} & \azul{m_r^q} & \azul{m_b}
+  \end{bmatrix}^{T}.
+\end{equation}
+
+Las dos primeras entradas sintetizan la tensión AC del inversor. La tercera
+entrada controla la rama boost. Como el inversor conmuta por fase, primero se
+calcula
+
+\begin{align}
+  \azul{m_{r,a}}
+  &=
+  \sqrt{\frac{2}{3}}
+  \left[
+    \azul{m_r^d}\sin\theta+\azul{m_r^q}\cos\theta
+  \right],\\
+  \azul{m_{r,b}}
+  &=
+  \sqrt{\frac{2}{3}}
+  \left[
+    \azul{m_r^d}\sin\left(\theta-\frac{2\pi}{3}\right)
+    +\azul{m_r^q}\cos\left(\theta-\frac{2\pi}{3}\right)
+  \right],\\
+  \azul{m_{r,c}}
+  &=
+  \sqrt{\frac{2}{3}}
+  \left[
+    \azul{m_r^d}\sin\left(\theta+\frac{2\pi}{3}\right)
+    +\azul{m_r^q}\cos\left(\theta+\frac{2\pi}{3}\right)
+  \right].
+\end{align}
+
+La norma física usada en todo el manual es
+
+\begin{equation}
+  \azul{M_{\mathrm{fis}}}
+  =
+  \sqrt{\frac{2}{3}}
+  \sqrt{(\azul{m_r^d})^2+(\azul{m_r^q})^2}.
+\end{equation}
+
+Sin secuencia cero, el límite práctico es \(M_{\mathrm{fis}}\le1\). Con
+secuencia cero, el límite lineal llega a \(2/\sqrt3\), pero la comparación
+instantánea con portadoras exige siempre
+
+\begin{equation}
+  \|\azul{\vect{m}^{abc}}\|_\infty
+  =
+  \max\{|m_a|,|m_b|,|m_c|\}
+  \le1.
+\end{equation}
+
+\subsection{Secuencia cero}
+
+La moduladora aplicada a las portadoras se escribe como
+
+\begin{equation}
+  \azul{\vect{m}^{abc}}
+  =
+  \azul{\vect{m}_r^{abc}}+\azul{m_z}\vect{1}.
+\end{equation}
+
+La secuencia cero no cambia la tensión línea--línea ideal, pero sí cambia la
+utilización del enlace DC, los instantes de conmutación, las corrientes de los
+semienlaces y la forma en que se usan los estados redundantes. En modo nominal
+se mantiene inyección de tercer armónico:
+
+\begin{equation}
+  \azul{m_z^{3h}}
+  =
+  \frac{\azul{M_{\mathrm{fis}}}}{6}
+  \sin\left(3(\theta+\phi)\right),
+  \qquad
+  \phi=\operatorname{atan2}(\azul{m_r^q},\azul{m_r^d}).
+\end{equation}
+
+La alternativa min--max centra las tres moduladoras dentro de la banda de
+comparación:
+
+\begin{equation}
+  \azul{m_z^{mm}}
+  =
+  -\frac{\max(\azul{\vect{m}_r^{abc}})+\min(\azul{\vect{m}_r^{abc}})}{2},
+  \qquad
+  \azul{\vect{m}^{abc}}
+  =
+  \azul{\vect{m}_r^{abc}}+\azul{m_z^{mm}}\vect{1}.
+\end{equation}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{pwm_zero_sequence_third_vs_minmax.png}
+  \caption{Comparación promedio de tercer armónico y min--max en \(q_s=5\,\mathrm{kVAr}\) capacitivo e inductivo. Se muestran moduladora de fase, secuencia cero y margen instantáneo de comparación.}
+  \label{fig:pwm-zero-sequence}
+\end{figure}
+
+La Figura~\ref{fig:pwm-zero-sequence} muestra que, para estos puntos nominales
+balanceados, tercer armónico y min--max entregan prácticamente el mismo margen
+máximo. La diferencia relevante no es el rango total, sino la forma temporal de
+\(\azul{m_z}\). En el punto capacitivo el margen queda reducido a
+aproximadamente \(0.036\), mientras que en el punto inductivo sube a
+aproximadamente \(0.305\). Por eso el punto capacitivo es el más exigente para
+estudios posteriores de saturación, retardo o control.
+
+\subsection{Portadoras del inversor NPP}
+
+La portadora triangular normalizada \(\cyan{c(t)}\in[-1,1]\) genera dos bandas:
+
+\begin{equation}
+  \cyan{c_p(t)}=\frac{1+\cyan{c(t)}}{2},
+  \qquad
+  \cyan{c_n(t)}=\frac{\cyan{c(t)}-1}{2}.
+\end{equation}
+
+Así \(\cyan{c_p(t)}\in[0,1]\) y \(\cyan{c_n(t)}\in[-1,0]\). Para cada fase
+\(x\in\{a,b,c\}\),
+
+\begin{equation}
+  \morado{s_{rp,x}(t)}=
+  \begin{cases}
+    1, & \azul{m_x(t)}\ge \cyan{c_p(t)},\\
+    0, & \azul{m_x(t)}<\cyan{c_p(t)},
+  \end{cases}
+  \qquad
+  \morado{s_{rn,x}(t)}=
+  \begin{cases}
+    1, & \azul{m_x(t)}\le \cyan{c_n(t)},\\
+    0, & \azul{m_x(t)}>\cyan{c_n(t)}.
+  \end{cases}
+\end{equation}
+
+El estado de fase se resume como
+
+\begin{equation}
+  \morado{s_x}=\morado{s_{rp,x}}-\morado{s_{rn,x}},
+  \qquad
+  \morado{s_x}\in\{-1,0,1\}.
+\end{equation}
+
+\begin{table}[H]
+  \centering
+  \caption{Estados admisibles por fase del inversor NPP.}
+  \begin{tabular}{ccccc}
+    \toprule
+    Estado & \(\morado{s_{rp,x}}\) & \(\morado{s_{rn,x}}\) & \(\morado{s_x}\) & Polo ideal \\
+    \midrule
+    Positivo & 1 & 0 & 1 & \(\verde{+v_{dc}/2}\)\\
+    Cero & 0 & 0 & 0 & \(\verde{0}\)\\
+    Negativo & 0 & 1 & -1 & \(\verde{-v_{dc}/2}\)\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+El estado \(\morado{s_{rp,x}}=1\), \(\morado{s_{rn,x}}=1\) no debe habilitarse en una misma fase.
+La implementación debe conservar protección o prioridad de comparación para
+evitar estados no admisibles en transiciones numéricas.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{pwm_carriers_phase_a.png}
+  \caption{Portadoras superior e inferior, comparadores, estado de fase y tensiones asociadas para una ventana corta.}
+  \label{fig:pwm-carriers}
+\end{figure}
+
+La Figura~\ref{fig:pwm-carriers} muestra la síntesis de tres niveles desde una
+sola fase. Cuando \(\azul{m_a}\) supera \(\cyan{c_p}\), se activa el interruptor superior; si
+queda entre ambas portadoras, el polo queda en el estado cero; y cuando cae bajo
+\(\cyan{c_n}\), se habilita el estado negativo. En la ventana mostrada la fase está
+principalmente en semiciclo positivo, por lo que la tabla anterior completa la
+lectura de los tres estados.
+
+El voltaje de polo se calcula como
+
+\begin{equation}
+  \verde{\vect{v}_p}
+  =
+  \morado{s_{rp}}\verde{v_{dc1}}-\morado{s_{rn}}\verde{v_{dc2}},
+  \qquad
+  \verde{\vect{v}_r}=\cyan{\mat{T}_{ln}}\verde{\vect{v}_p},
+\end{equation}
+
+con
+
+\begin{equation}
+  \cyan{\mat{T}_{ln}}
+  =
+  \frac{1}{3}
+  \begin{bmatrix}
+    2 & -1 & -1\\
+    -1 & 2 & -1\\
+    -1 & -1 & 2
+  \end{bmatrix}.
+\end{equation}
+
+Si \(\verde{v_{dc1}}=\verde{v_{dc2}}=\verde{v_{dc}}/2\), entonces
+\(\verde{v_{p,x}}=\verde{v_{dc}}\morado{s_x}/2\). Si el enlace se desbalancea,
+
+\begin{equation}
+  \verde{v_{p,x}}
+  =
+  \frac{\verde{v_{dc}}}{2}(\morado{s_{rp,x}}-\morado{s_{rn,x}})
+  +
+  \frac{\verde{\delta v_{dc}}}{2}(\morado{s_{rp,x}}+\morado{s_{rn,x}}).
+\end{equation}
+
+Esta ecuación explica por qué la secuencia cero y los estados redundantes son
+relevantes para el punto neutro.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{pwm_npp_states_voltages.png}
+  \caption{Estados NPP por fase, tensiones de polo y tensiones aplicadas luego de eliminar modo común.}
+  \label{fig:pwm-states-voltages}
+\end{figure}
+
+\subsection{PWM de la rama boost}
+
+La rama boost usa una portadora \(\cyan{c_b(t)}\in[0,1]\):
+
+\begin{equation}
+  \morado{s_b(t)}=
+  \begin{cases}
+    1, & \azul{m_b(t)}\ge \cyan{c_b(t)},\\
+    0, & \azul{m_b(t)}<\cyan{c_b(t)}.
+  \end{cases}
+\end{equation}
+
+El modelo conmutado usa
+
+\begin{equation}
+  \rojo{i_D}=(1-\morado{s_b})\rojo{i_{PV}},
+  \qquad
+  \verde{v_{Sb}}=(1-\morado{s_b})\verde{v_{dc}},
+\end{equation}
+
+por lo que \(\morado{s_b}=1\) representa el interruptor boost encendido y \(\morado{s_b}=0\) el
+intervalo en que el diodo conduce hacia el enlace DC. En promedio,
+
+\begin{equation}
+  \overline{\morado{s_b}}=\azul{m_b},
+  \qquad
+  \overline{\rojo{i_D}}=(1-\azul{m_b})\rojo{i_{PV}},
+  \qquad
+  \overline{\verde{v_{Sb}}}=(1-\azul{m_b})\verde{v_{dc}}.
+\end{equation}
+
+El límite \(0\le\azul{m_b}\le1\) es tan importante como el límite del inversor:
+si el boost satura, el punto no queda certificado.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{pwm_boost_branch.png}
+  \caption{PWM de la rama boost en puntos capacitivo e inductivo. Se muestran \(\azul{m_b}\), portadora, estado \(\morado{s_b}\), corriente de diodo, corriente FV y tensión aplicada.}
+  \label{fig:pwm-boost}
+\end{figure}
+
+La Figura~\ref{fig:pwm-boost} confirma que ambos puntos usan el mismo duty
+nominal de la rama FV en esta condición tipo STATCOM. La diferencia capacitiva
+e inductiva aparece principalmente en la rama AC; el boost conserva el enlace
+DC y entrega la textura pulsante de \(\rojo{i_D}\) y \(\verde{v_{Sb}}\).
+
+\subsection{Frecuencia de conmutación y métricas}
+
+La configuración nominal usa \(f_{n,r}=72\) para el inversor y \(f_{n,b}=80\)
+para la rama boost. Con \(f_s=50\,\mathrm{Hz}\),
+
+\begin{equation}
+  f_{sw,r}=72\cdot50=3.6\,\mathrm{kHz},
+  \qquad
+  f_{sw,b}=80\cdot50=4.0\,\mathrm{kHz}.
+\end{equation}
+
+El factor \(72\) es par y múltiplo de tres, de modo que mantiene simetría de
+fase en una ventana periódica de análisis. Las métricas seleccionadas son
+
+\begin{equation}
+  \azul{M_{\mathrm{fis}}},
+  \quad
+  \|\azul{\vect{m}^{abc}}\|_\infty,
+  \quad
+  m_{\mathrm{margen}}=1-\|\azul{\vect{m}^{abc}}\|_\infty,
+  \quad
+  N_{sw,r},
+  \quad
+  N_{sw,b},
+  \quad
+  THD(\rojo{i_s^a}),
+  \quad
+  \Delta\verde{v_{dc}},
+  \quad
+  \overline{|q_s|}.
+\end{equation}
+
+La extensión guarda estas métricas en
+\texttt{pwm\_average\_metrics.csv} y \texttt{pwm\_switched\_metrics.csv}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{pwm_switched_impact_cap_ind.png}
+  \caption{Impacto conmutado de tercer armónico y min--max en puntos \(q_s=\pm5\,\mathrm{kVAr}\). Se comparan corriente de fase, potencia reactiva, enlace DC y estado NPP.}
+  \label{fig:pwm-switched-impact}
+\end{figure}
+
+La Figura~\ref{fig:pwm-switched-impact} muestra que las cuatro corridas pasan
+la validación de estacionariedad del caso nominal. En la tabla CSV, el punto
+capacitivo queda con \(\|\vect{m}^{abc}\|_{\infty,\max}\approx0.964\), margen
+\(\approx0.036\) y \(THD(i_s^a)\) entre \(1.69\%\) y \(1.87\%\). El punto
+inductivo queda menos exigido, con \(\|\vect{m}^{abc}\|_{\infty,\max}\approx
+0.695\), margen \(\approx0.305\) y \(THD(i_s^a)\approx1.2\%\). En ambos casos
+el número de eventos del inversor en la ventana final queda alrededor de
+\(426\)--\(430\), y el boost conserva \(160\) eventos.
+
+\subsection{Espectro armónico}
+
+Para cerrar la lectura PWM se agrega el espectro armónico de la corriente AC y
+de las corrientes DC pulsantes. En la corriente AC y en el rizado de las ramas
+DC se elimina la componente continua y se extraen únicamente los órdenes
+enteros \(h=1,2,\ldots,100\), graficados como barras agrupadas. Además, para
+\(i_{dcp}\) se agrega una vista con \(h=0\) incluido, normalizada respecto de
+su componente continua, para no ocultar que esa corriente sí tiene valor medio.
+En esa vista, los armónicos pueden superar 100 por ciento cuando el rizado es
+mayor que la componente media.
+Esta forma evita que los bins intermedios de la FFT ensucien la lectura y
+permite comparar directamente la magnitud de cada armónico entre inyección de
+tercer armónico y min--max; los componentes bajo 1 por ciento quedan fuera de
+la escala de lectura.
+En la corriente AC la normalización se hace respecto de la
+fundamental \(h=1\). En las corrientes DC pulsantes se normaliza respecto del
+máximo de los armónicos mostrados, porque su componente de orden uno no
+es una fundamental senoidal de red y puede hacer que el perfil quede
+artificialmente sobredimensionado. El eje vertical se muestra en escala
+logarítmica desde 1 por ciento, con las décadas \(1\), \(10\) y 100 por ciento, para
+que la lectura se concentre en los armónicos relevantes y no en el piso
+numérico de la FFT. Así se ven simultáneamente los primeros armónicos y las
+bandas altas asociadas a \(f_{sw,r}/f_s=72\) y \(f_{sw,b}/f_s=80\).
+En la corriente AC esas bandas existen, pero en esta corrida quedan por debajo
+de 1 por ciento individual; por eso se indica explícitamente cuando no
+sobresalen sobre el umbral de la escala.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{pwm_harmonic_spectrum_cap_ind.png}
+  \caption{Espectro armónico normalizado para \(q_s=5\,\mathrm{kVAr}\) capacitivo. Se muestran \(i_s^a\), \(i_{dcp}\) e \(i_D\), comparando inyección de tercer armónico y min--max. La corriente AC se normaliza respecto de \(h=1\). Para \(i_{dcp}\), el panel izquierdo conserva \(h=0\) y normaliza respecto de la componente DC, mientras que el panel derecho remueve DC y normaliza el rizado respecto del máximo de los armónicos \(h=1,\ldots,100\). La corriente \(i_D\) se muestra como rizado normalizado con DC removida. Las líneas verticales marcan \(h=3\), \(h=5\), \(h=72\) y \(h=80\).}
+  \label{fig:pwm-harmonic-spectrum}
+\end{figure}
+
+La Figura~\ref{fig:pwm-harmonic-spectrum} separa dos fenómenos. En la corriente
+AC, la energía dominante queda en la fundamental y aparecen agrupaciones cerca
+de los múltiplos asociados a la portadora del inversor. En \(i_{dcp}\) se
+muestran dos lecturas complementarias: primero la componente continua junto con
+los armónicos referidos a ella y luego el rizado que introduce la conmutación.
+Por eso la lectura de rizado
+retira DC, normaliza cada señal con una referencia local y muestra los órdenes
+armónicos como barras hasta \(h=100\). En esta corrida, min--max y tercer
+armónico entregan THD parecida en operación balanceada, pero dejan huellas
+distintas en las corrientes DC pulsantes. Esa diferencia es precisamente la
+razón para conservar ambas estrategias habilitadas cuando se estudien punto
+neutro, pérdidas o eventos de conmutación.
+
+\subsection{Conclusión de PWM}
+
+La PWM queda aceptada como el contrato entre el modelo promedio y el modelo
+conmutado. En operación nominal balanceada, tercer armónico y min--max entregan
+el mismo margen máximo de modulación; por eso el modo nominal se escoge por
+trazabilidad y no por mayor rango. Se mantiene tercer armónico como ruta por
+defecto, mientras min--max queda disponible para estudiar secuencia cero,
+eventos de conmutación y punto neutro.
+
+El punto capacitivo de \(5\,\mathrm{kVAr}\) queda como el caso más exigente de
+este capítulo, porque usa casi todo el margen de comparación. El punto
+inductivo conserva bastante margen y, por lo tanto, es más cómodo para probar
+variaciones de control. Si una estrategia futura intenta regular
+\(\verde{\delta v_{dc}}\), reducir \(N_{sw}\) o modificar el espectro, deberá
+reportar simultáneamente modulación, boost, THD, espectro armónico y
+estacionariedad conmutada.

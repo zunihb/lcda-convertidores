@@ -1,0 +1,290 @@
+\chapter{Validación global del manual}
+
+Antes de usar el convertidor para PLLs o casos de perturbación, se debe
+verificar:
+
+\begin{itemize}
+  \item el punto promedio existe y coincide con la referencia usada en el
+  conmutado;
+  \item el bus \(v_{dc}\) queda acotado y sin deriva lenta dominante;
+  \item las corrientes \(i_{dcp}\), \(i_{dcn}\) e \(i_D\) son pulsantes;
+  \item la potencia activa instantánea \(p_s\) mantiene textura PWM;
+  \item la reactiva media corresponde al punto de operación;
+  \item la corriente de red es balanceada en el caso nominal;
+  \item las figuras se toman en régimen, no durante el arranque numérico.
+\end{itemize}
+
+\section{Regla práctica}
+
+Si una extensión cambia las figuras estándar sin una razón física clara, la
+extensión no debe usarse todavía para concluir sobre PLLs o control. Primero se
+corrige el convertidor base, luego se sube de complejidad.
+
+En el benchmark base actual la validación se registra en el CSV seleccionado de
+estacionariedad. El caso conmutado nominal usa \(q_s=5\,\mathrm{kVAr}\)
+capacitivo, inyección de tercer armónico y marca \code{stationary\_core=true}.
+Ese archivo es la evidencia mínima que debe revisarse antes de reutilizar las
+figuras del capítulo conmutado.
+
+\section{Lectura comparativa de rutas}
+
+La evidencia seleccionada se debe leer por rutas, no como una competencia entre
+topologías. En la ruta sin LCL, los puntos \(\pm5\) y
+\(\pm2\,\mathrm{kVAr}\) son factibles con \(v_{dc}=650\,\mathrm{V}\), el
+conmutado se revisa en la ventana final de régimen, las corrientes DC deben ser
+pulsantes y la potencia debe conservar textura PWM. En esa ruta, el salto con
+\(\naranja{\mat{K}_d}\) queda en
+\(\max\|m\|_{fis}=1.114<2/\sqrt{3}\), el aumentado base es Hurwitz y existe
+\(\morado{\mat{P}}\succ0\) para el punto linealizado. La limitación es igual de
+importante que el resultado: sin LCL no existen señales separadas
+\(\rojo{i_r}/\rojo{i_g}/\verde{v_{pcc}}\), por lo que esta ruta no basta para
+concluir sobre mediciones PCC ni sobre señales filtradas para PLL.
+
+En la ruta con LCL se usan los mismos puntos nominales, pero ahora aparecen
+\(\rojo{\vect{i}_r}\), \(\rojo{\vect{i}_g}\), \(\verde{\vect{v}_{pcc}}\) e
+\(\rojo{i_{PV}}\) como señales diferenciadas. El LCL conmutado debe quedar
+estacionario y mostrar visualmente la separación red/convertidor/PCC. Con
+\(\naranja{\mat{K}_{d,LCL}}\), el máximo uso de modulación queda en \(1.116\)
+para el salto capacitivo y \(0.892\) para el inductivo, ambos dentro del dominio
+admisible. El aumentado LCL de once estados queda Hurwitz y se valida con
+certificado local en la ruta LCL. Por eso esta es la ruta natural antes de
+entrar a red débil, CIGRE o desbalance.
+
+La ruta SRF--PLL nominal no reemplaza ninguna validación eléctrica anterior. Su
+rol es entregar \(\morado{\hat{\theta}}\) y \(\morado{\hat{\omega}}\) usando la
+convención de error \emph{referencia menos estimado}. El SRF--PLL solo se
+acepta dentro de \(\Omega_{op}\), con señales balanceadas y sin declarar todavía
+desempeño ante eventos, desbalance o CIGRE.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{@{}p{0.115\textwidth}p{0.095\textwidth}p{0.105\textwidth}p{0.105\textwidth}p{0.12\textwidth}p{0.105\textwidth}p{0.17\textwidth}p{0.10\textwidth}@{}}
+\toprule
+Bloque & Modelo & Puntos & Barrido & Figura & CSV & Criterio de aceptación & Estado \\
+\midrule
+Nominal promedio &
+Promedio &
+\(\pm5,\pm2\,\mathrm{kVAr}\) &
+\(\naranja{q_s}\) cada \(0.25\,\mathrm{kVAr}\) &
+Fig.~3.1 y Fig.~\ref{fig:qs-cut-ps0} &
+CSV operación &
+\(\morado{\Omega_{op}}\) &
+Aceptado \\
+Nominal conmutado &
+Conmutado &
+\(\pm5\,\mathrm{kVAr}\) &
+Sin barrido &
+Fig.~6.9 &
+CSV PWM &
+Estacionariedad &
+Aceptado \\
+Nominal desacoplado conmutado &
+Conmutado + \(\naranja{\mat{K}_d}\) &
+\(5\to2\), \(-5\to-2\,\mathrm{kVAr}\) &
+No &
+Fig.~\ref{fig:e7-decoupler-switched-nominal} &
+CSV control &
+\(\max\|\azul{\vect{m}}\|_{fis}\), error cola &
+Pendiente \\
+Nominal observador &
+Promedio + observador &
+\(\pm5,\pm2\,\mathrm{kVAr}\) &
+\(\morado{\alpha_o}\) &
+Fig.~\ref{fig:e8-observer-pole-sweep} &
+CSV observer &
+Error de estimación &
+Pendiente \\
+LCL promedio &
+Promedio LCL &
+\(\pm5,\pm2\,\mathrm{kVAr}\) &
+\(\naranja{q_s}\) cada \(0.25\,\mathrm{kVAr}\) &
+Fig.~\ref{fig:e4-lcl-average} &
+CSV LCL &
+\(\morado{\Omega_{op,LCL}}\) &
+Aceptado \\
+LCL MIMO &
+Promedio LCL &
+\(\pm5,\pm2\,\mathrm{kVAr}\) &
+Frecuencia &
+Figs.~\ref{fig:lcl-mimo-bode-ir}--\ref{fig:lcl-mimo-conditioning} &
+CSV bode &
+Resonancia/condición &
+Pendiente \\
+LCL desacoplado conmutado &
+Conmutado LCL + \(\naranja{\mat{K}_{d,LCL}}\) &
+\(5\to2\), \(-5\to-2\,\mathrm{kVAr}\) &
+No &
+Fig.~\ref{fig:e7-lcl-decoupler-switched} &
+CSV switched &
+Estacionariedad &
+\shortstack[l]{Aceptado/\\pendiente} \\
+LCL observador &
+Promedio LCL + observador &
+\(\pm5,\pm2\,\mathrm{kVAr}\) &
+\(\morado{\alpha_o}\) &
+Fig.~\ref{fig:e8-state-observer-lcl} &
+CSV observer LCL &
+Error de estimación &
+Pendiente \\
+PLL PCC &
+SRF--PLL en PCC &
+\(\pm5,\pm2\,\mathrm{kVAr}\) &
+Error inicial &
+Fig.~25.x &
+CSV PLL &
+\(\morado{\delta}\to0\) &
+Pendiente \\
+\bottomrule
+\end{tabular}
+\caption{Matriz de evidencia final del manual.}
+\label{tab:final-evidence-matrix}
+\end{table}
+
+\section{Recorrido operativo común}
+
+Las pruebas locales de teoría se mantienen como perturbaciones chicas alrededor
+de un nodo, por ejemplo \(5\to4.5\,\mathrm{kVAr}\). Esa prueba sirve para leer
+linealización, polos, desacoplador y Lyapunov local sin mezclar cambios grandes
+de referencia. En paralelo, las rutas temporales se someten a un recorrido
+operativo separado:
+\[
+  \naranja{q_s}: 5\to2\to1\to-1\to-2\,\mathrm{kVAr}.
+\]
+El recorrido combina tramos de asentamiento, escalón y rampa. La intención no
+es reemplazar los análisis MIMO, de valores singulares o de lugar
+característico, porque esos son mapas locales o de frecuencia. La intención es
+exigir a las rutas cerradas una misma secuencia de uso, dentro de
+\(\Omega_{op}\), y registrar si durante el movimiento se respeta
+\(\|m\|_{fis}\le2/\sqrt{3}\), \(0\le m_b\le1\), el dominio del panel y el
+régimen eléctrico.
+
+\begin{lstlisting}[style=matlabstyle,caption={Ejecución del recorrido operativo común.}]
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch29_validacion_global/matlab')
+analyze_npp_pv_operating_profiles
+\end{lstlisting}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{operating_profiles_comparison.png}
+  \caption{Recorrido operativo común para rutas temporales. Se comparan la
+  linealización exacta entrada--salida base, el desacoplador base y el
+  desacoplador LCL ante una secuencia \(5\to2\to1\to-1\to-2\,\mathrm{kVAr}\)
+  con escalones y rampas.}
+  \label{fig:operating-profiles-comparison}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{operating_profile_base_exact_io.png}
+  \caption{Recorrido operativo de la linealización exacta entrada--salida del
+  convertidor nominal. La figura muestra referencia y medición de
+  \(\naranja{q_s}\), uso de modulación, duty del boost, enlace DC, corriente
+  FV, corrientes reguladas, comandos promedio y errores principales para la
+  secuencia \(5\to2\to1\to-1\to-2\,\mathrm{kVAr}\).}
+  \label{fig:operating-profile-base-exact-io}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{operating_profile_base_decoupler.png}
+  \caption{Recorrido operativo del desacoplador nominal. Se mantiene la misma
+  secuencia multipunto y se revisa si el aumentado con integradores conserva
+  modulación, boost, enlace DC y error de potencia reactiva dentro de
+  \(\morado{\Omega_{ctrl}}\).}
+  \label{fig:operating-profile-base-decoupler}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{operating_profile_lcl_decoupler.png}
+  \caption{Recorrido operativo del desacoplador con LCL. Además de la potencia
+  reactiva y los actuadores, la figura separa \(\rojo{i_g^a}\),
+  \(\rojo{i_r^a}\) y \(\verde{v_{pcc}^a}\), que son las señales necesarias
+  para decidir si la ruta puede alimentar estudios de PLL en PCC.}
+  \label{fig:operating-profile-lcl-decoupler}
+\end{figure}
+
+La Figura~\ref{fig:operating-profiles-comparison} separa la lectura local de la
+lectura operativa. La linealización exacta entrada--salida base sigue la
+referencia con el menor rizado de cola en el último tramo
+\((0.056\,\mathrm{kVAr})\), lo que confirma que, para la salida
+\([\rojo{i_s^d},\rojo{i_s^q},\rojo{i_{PV}}]\), la matriz de desacoplo es
+directa y bien condicionada mientras \(\verde{v_{dc}}>0\). Sin embargo, esta
+ruta sigue siendo una ruta sin LCL: no entrega separación física entre
+\(\rojo{i_r}\), \(\rojo{i_g}\) y \(\verde{v_{pcc}}\), por lo que no debe usarse
+como cierre final para estudiar señales PCC o PLLs conectados al filtro.
+
+El desacoplador base tiene una respuesta más oscilatoria ante los saltos
+grandes, pero queda certificado en la validación operativa. Su máximo uso de
+modulación es \(1.114<2/\sqrt{3}\), la rama boost permanece en el intervalo
+admisible \([0.435,0.477]\) y el error de cola queda cerca de
+\(0.067\,\mathrm{kVAr}\). Esto refuerza la lectura de los capítulos del
+desacoplador: \(\naranja{\mat{K}_d}\) corrige el acoplamiento estático del
+punto de operación, pero no debe venderse como un compensador dinámico
+universal. Cuando la referencia se mueve por varios nodos, el control sigue
+siendo admisible, aunque aparece la dinámica propia del aumentado.
+
+El desacoplador LCL también queda certificado, pero su cola de reactiva es la
+mayor \((0.159\,\mathrm{kVAr})\). Esa diferencia es esperable: la referencia
+actúa sobre \(\rojo{i_g}\), mientras la entrada promedio modifica primero
+\(\rojo{i_r}\), luego \(\verde{v_{pcc}}\) y recién después la corriente de red.
+La ventaja de esta ruta no es ser la más rápida en esta prueba, sino ser la que
+conserva las señales físicas necesarias para el siguiente nivel del manual. Por
+eso, si el objetivo posterior es SRF--PLL, red no ideal o eventos en PCC, el LCL
+certificado es la base más honesta, siempre verificando de nuevo modulación,
+boost, panel y estacionariedad.
+
+Esta validación deja una regla de uso: las pruebas chicas como
+\(5\to4.5\,\mathrm{kVAr}\) se conservan para validar teoría local, mientras el
+recorrido \(5,2,1,-1,-2\,\mathrm{kVAr}\) se usa para comparar operación entre
+rutas temporales. Si una ruta pasa los polos pero falla este recorrido por
+saturación o por pérdida de régimen, la ruta no queda habilitada para PLLs ni
+para red no ideal.
+
+\section{Conclusión}
+
+Una ruta se acepta solo si pasa cuatro niveles: factibilidad de equilibrio,
+estabilidad local, respeto de actuadores y validación temporal. La estabilidad
+por polos o Lyapunov no basta si el transitorio exige
+\(\|\azul{\vect{m}}\|_{fis}>2/\sqrt{3}\), si \(\azul{m_b}\) sale de
+\([0,1]\), si \(\rojo{i_{PV}}\) abandona el dominio del panel o si el
+conmutado pierde régimen. Este criterio se aplica igual al desacoplador, al
+control de estados, al observador, a la linealización exacta y al PLL.
+
+\section{Ruta de lectura operativa}
+
+La segunda parte del manual no se lee como un catálogo independiente de
+módulos. Se lee como una ruta de validación operativa: primero se demuestra que
+el punto pertenece a \(\Omega_{op}\), luego se valida la ruta sin LCL, después
+la ruta con LCL y finalmente el SRF--PLL nominal sobre las señales disponibles.
+Cada capítulo debe declarar qué estado agrega, qué señal mide y qué supuesto
+nuevo introduce, pero ninguna conclusión puede salir del dominio físico de
+modulación, panel y boost.
+Cada capítulo también debe declarar qué afirmación queda prohibida con la
+evidencia disponible. Esta regla evita leer una simulación local como
+estabilidad global, un PLL enganchado como operación eléctrica segura o una
+matriz invertible como controlador realizable.
+
+La lectura operativa de la segunda parte parte con el dominio: región factible,
+enlace partido y modulación. Ese bloque no es un resultado decorativo, sino la
+validación que decide qué puntos se pueden usar para control.
+
+Luego viene la ruta sin LCL, formada por promedio base, conmutado base,
+linealización, análisis MIMO, desacoplador aumentado y Lyapunov local. Esa es
+la ruta base cerrada del manual, pero no tiene señales separadas de
+\(\rojo{i_r}\), \(\rojo{i_g}\) ni \(\verde{v_{pcc}}\).
+
+La ruta con LCL agrega el modelo \(dq\), la separación de
+\(\rojo{i_r}/\rojo{i_g}/\verde{v_{pcc}}\), el desacoplador LCL promedio y
+conmutado, y el aumentado de once estados. Esa es la ruta nominal para estudiar
+PLLs porque por primera vez existe una tensión PCC físicamente distinguible de
+la red ideal.
+
+El SRF--PLL queda como validación nominal de sincronización. El contrato
+\code{pll\_out}, el error referencia menos estimado y el catálogo discreto
+inicial con \(T_{s,PLL}=20\,\mu\mathrm{s}\) dejan preparado el acople, pero la
+discretización completa del control, los retardos, la saturación activa, CIGRE
+y el desbalance quedan fuera del cierre actual.
