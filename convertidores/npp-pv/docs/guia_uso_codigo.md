@@ -33,6 +33,7 @@ Despues de validar el NPP base, correr:
 ```matlab
 cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch16_modelo_promedio_lcl/matlab')
 run_npp_pv_lcl_operating_points
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch18_conmutado_lcl/matlab')
 run_npp_pv_lcl_switched_benchmark
 ```
 
@@ -87,7 +88,7 @@ La defensa corta es:
 El control normal con desacoplador esta separado del benchmark:
 
 ```matlab
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/control/decoupler')
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch09_desacoplador/matlab')
 run_npp_pv_decoupler_control
 ```
 

@@ -6,18 +6,21 @@ NPP FV en modelo promedio `dq`.
 ## Ejecucion
 
 ```matlab
-cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/matlab/control/decoupler')
+cd('/ruta/al/repositorio/LCDA_Convertidores/convertidores/npp-pv/chapters/ch09_desacoplador/matlab')
 run_npp_pv_decoupler_control
 ```
 
 El script calcula puntos de operacion, linealiza el modelo promedio, disena el
 desacoplador estatico y compara la respuesta con y sin desacoplo.
 
-Las figuras locales se guardan en:
+Las figuras de corrida completa se guardan en una carpeta local ignorada:
 
 ```text
-outputs/decoupler_control/figures/
+matlab/outputs/decoupler_control/figures/
 ```
+
+Las figuras y CSV promovidos para documentacion viven en `figures/` y `csv/`
+dentro de este capitulo.
 
 ## Rol dentro del paquete
 

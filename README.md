@@ -36,7 +36,7 @@ modulos/
 Para correr el benchmark base del NPP FV:
 
 ```matlab
-cd('/ruta/a/LCDA_Convertidores/convertidores/npp-pv/matlab/converter')
+cd('/ruta/a/LCDA_Convertidores/convertidores/npp-pv/chapters/ch03_modelo_promedio_nominal/matlab')
 report = run_lcda_npp_pv_base_benchmark();
 ```
 
