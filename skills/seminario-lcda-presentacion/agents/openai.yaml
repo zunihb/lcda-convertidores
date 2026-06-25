@@ -1,0 +1,4 @@
+interface:
+  display_name: "Seminario LCDA Presentacion"
+  short_description: "Seminarios LCDA con estilo Beamer UdeC"
+  default_prompt: "Use $seminario-lcda-presentacion to prepare a section-by-section LCDA seminar deck from my evidence and preferred presentation style."

@@ -17,6 +17,11 @@ skills/
                             título y reportes técnicos de Ing. Eléctrica.
   escritura-por-secciones/  Flujo para escribir/reescribir documentos largos
                             sección por sección con el autor.
+  seminario-lcda-presentacion/
+                            Presentaciones Beamer de seminario LCDA,
+                            construidas sección por sección con el autor:
+                            ecuaciones, figuras, evidencia MATLAB y logos
+                            DIE/LCDA.
   ieee-fetch/               Lee y descarga papers de IEEE Xplore con la sesión
                             autenticada del usuario (login institucional/VPN).
 ```

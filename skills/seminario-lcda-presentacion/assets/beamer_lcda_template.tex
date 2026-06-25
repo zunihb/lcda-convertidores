@@ -1,0 +1,176 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage{amsmath,amsfonts,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usepackage{tcolorbox}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric}
+\tcbuselibrary{skins,breakable}
+
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\graphicspath{{./}{assets/}{skills/seminario-lcda-presentacion/assets/}}
+
+\definecolor{myblue}{RGB}{0,82,155}
+\definecolor{myred}{RGB}{170,55,55}
+\definecolor{mygreen}{RGB}{36,126,74}
+\definecolor{mygray}{RGB}{90,90,90}
+\definecolor{mygold}{RGB}{191,145,35}
+
+\setbeamercolor{structure}{fg=myblue}
+\setbeamercolor{alerted text}{fg=myred}
+\setbeamercolor{title}{fg=myblue}
+
+\newtcolorbox{bluebox}[1][]{
+  enhanced,width=\linewidth,colback=myblue!8!white,colframe=myblue,
+  fonttitle=\bfseries\color{white},coltitle=white,
+  attach boxed title to top left={yshift=-2mm,xshift=5mm},
+  boxed title style={colback=myblue,sharp corners},
+  title=#1,boxrule=1pt,arc=3mm,left=5pt,right=5pt,top=10pt
+}
+\newtcolorbox{redbox}[1][]{
+  enhanced,width=\linewidth,colback=myred!8!white,colframe=myred,
+  fonttitle=\bfseries\color{white},coltitle=white,
+  attach boxed title to top left={yshift=-2mm,xshift=5mm},
+  boxed title style={colback=myred,sharp corners},
+  title=#1,boxrule=1pt,arc=3mm,left=5pt,right=5pt,top=10pt
+}
+\newtcolorbox{greenbox}[1][]{
+  enhanced,width=\linewidth,colback=mygreen!8!white,colframe=mygreen,
+  fonttitle=\bfseries\color{white},coltitle=white,
+  attach boxed title to top left={yshift=-2mm,xshift=5mm},
+  boxed title style={colback=mygreen,sharp corners},
+  title=#1,boxrule=1pt,arc=3mm,left=5pt,right=5pt,top=10pt
+}
+\newtcolorbox{graybox}[1][]{
+  enhanced,width=\linewidth,colback=mygray!8!white,colframe=mygray,
+  fonttitle=\bfseries\color{white},coltitle=white,
+  attach boxed title to top left={yshift=-2mm,xshift=5mm},
+  boxed title style={colback=mygray,sharp corners},
+  title=#1,boxrule=1pt,arc=3mm,left=5pt,right=5pt,top=10pt
+}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\title[Seminario LCDA]{Titulo del seminario}
+\subtitle{Subtitulo tecnico}
+\author[Autor]{Autor}
+\institute[UdeC]{Universidad de Concepcion \\ Departamento de Ingenieria Electrica \\ LCDA}
+\date{\today}
+\titlegraphic{%
+  \includegraphics[height=0.9cm,keepaspectratio]{logo_die.png}\hspace{0.8cm}%
+  \includegraphics[height=0.9cm,keepaspectratio]{logo_lcda.png}%
+}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\section{Apertura}
+
+\begin{frame}{Objetivo de esta presentacion}
+  \begin{bluebox}[Mensaje central]
+    Escriba aqui la tesis tecnica que debe defender esta seccion.
+  \end{bluebox}
+
+  \vspace{0.18cm}
+
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \begin{greenbox}[Que si se muestra]
+      \small
+      \begin{itemize}
+        \item evidencia incluida
+        \item metrica principal
+        \item alcance del banco
+      \end{itemize}
+    \end{greenbox}
+
+    \column{0.48\textwidth}
+    \begin{redbox}[Que no se declara]
+      \small
+      \begin{itemize}
+        \item recomendacion universal
+        \item validacion no disponible
+        \item conclusion fuera de alcance
+      \end{itemize}
+    \end{redbox}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Ecuacion o mecanismo clave}
+  \begin{bluebox}[Idea clave]
+    \[
+      T_s(k)=\frac{\hat P(k)}{N}=\frac{1}{N\hat f(k)}
+    \]
+  \end{bluebox}
+
+  \vspace{0.15cm}
+
+  \begin{graybox}[Lectura]
+    \small
+    Explique en una frase que debe leer la audiencia en la ecuacion.
+  \end{graybox}
+\end{frame}
+
+\begin{frame}{Evidencia principal}
+  \centering
+  \begin{tikzpicture}
+    \node[
+      draw=mygray,
+      rounded corners=2mm,
+      minimum width=0.90\linewidth,
+      minimum height=0.50\textheight,
+      align=center,
+      fill=mygray!6
+    ] {Reemplazar por figura MATLAB, tabla compacta o diagrama TikZ};
+  \end{tikzpicture}
+
+  \vspace{0.04cm}
+  \begin{greenbox}[Resultado]
+    \scriptsize
+    Escriba una conclusion local respaldada por la figura.
+  \end{greenbox}
+\end{frame}
+
+\begin{frame}{Decision que se pide}
+  \begin{bluebox}[Ruta propuesta]
+    Escriba la ruta tecnica que debe aprobarse o discutirse.
+  \end{bluebox}
+
+  \vspace{0.15cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \begin{greenbox}[Queda logrado]
+      \small
+      \begin{itemize}
+        \item evidencia cerrada
+        \item metrica implementada
+      \end{itemize}
+    \end{greenbox}
+
+    \column{0.48\textwidth}
+    \begin{redbox}[Falta para recomendar]
+      \small
+      \begin{itemize}
+        \item validacion pendiente
+        \item comparacion pendiente
+      \end{itemize}
+    \end{redbox}
+  \end{columns}
+\end{frame}
+
+\end{document}
