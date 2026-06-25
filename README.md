@@ -16,6 +16,9 @@ convertidores/
   npp-pv/       Convertidor NPP trifasico con panel FV.
 modulos/
   pll/          PLLs y contrato angle_source reutilizables por convertidores.
+skills/
+  */            Skills de agente reutilizables para figuras, memoria,
+                escritura por secciones, bibliografia y seminarios LCDA.
 ```
 
 ## Filosofia del repositorio
@@ -30,6 +33,37 @@ modulos/
 - GitHub guarda codigo, documentacion, tablas livianas y figuras seleccionadas.
 - Archivos `.mat`, `.fig` y campanas completas se respaldan fuera de Git y se
   registran en manifiestos.
+
+## Skills de agente
+
+La carpeta `skills/` contiene contratos reutilizables para agentes de codigo
+que trabajan con este repositorio. Cada skill es autocontenida y tiene un
+`SKILL.md` con las reglas de activacion, el alcance tecnico y los recursos que
+puede reutilizar. El catalogo completo esta en `skills/README.md`.
+
+Skills disponibles:
+
+```text
+skills/
+  figuras-convertidor/      Convencion de figuras de convertidor: paneles,
+                            senales obligatorias, colores por magnitud fisica
+                            y esqueleto MATLAB.
+  memoria-tecnica-udec/     Estilo UdeC para memorias, reportes tecnicos,
+                            ecuaciones, figuras, tablas y conclusiones.
+  escritura-por-secciones/  Flujo para escribir o reescribir documentos largos
+                            seccion por seccion con el autor.
+  seminario-lcda-presentacion/
+                            Presentaciones Beamer de seminario LCDA,
+                            construidas seccion por seccion con ecuaciones,
+                            figuras, evidencia MATLAB y logos DIE/LCDA.
+  ieee-fetch/               Lectura y descarga de papers IEEE Xplore con la
+                            sesion institucional del usuario.
+```
+
+Estas skills no reemplazan la documentacion tecnica del repo: la vuelven
+operativa para tareas repetibles. Usarlas cuando se generen figuras,
+presentaciones, secciones de memoria, revisiones bibliograficas o material de
+defensa que deba mantener el estilo LCDA.
 
 ## Primer uso
 
