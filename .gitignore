@@ -5,6 +5,14 @@
 *.slx.autosave
 *.mex*
 **/outputs/
+**/results/
+**/Debug/
+**/Release/
+.buildtool/
+*.obj
+*.map
+*.hex
+*.bin
 
 # LaTeX
 *.aux
@@ -29,6 +37,7 @@
 *.tar.gz
 *.mp4
 *.mov
+*.pdf
 
 # Sistema/editor
 .DS_Store
@@ -37,3 +46,6 @@ Thumbs.db
 *.swp
 *.swo
 *~
+.env
+.env.*
+!.env.example

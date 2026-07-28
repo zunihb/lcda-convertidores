@@ -15,7 +15,10 @@ campanas pesadas ni asumir MPC como punto de partida.
 convertidores/
   npp-pv/       Convertidor NPP trifasico con panel FV.
 modulos/
-  pll/          PLLs y contrato angle_source reutilizables por convertidores.
+  pll/          PLLs, PLL8 y contrato angle_source.
+controladores/
+  desacoplador-estatico/
+  cascada-dc/
 skills/
   */            Skills de agente reutilizables para figuras, memoria,
                 escritura por secciones, bibliografia y seminarios LCDA.
@@ -29,6 +32,8 @@ skills/
 - Los PLLs viven fuera de `convertidores/`, en `modulos/pll`, porque son bloques
   reutilizables por distintas topologias mediante el contrato comun
   `pll_out`/`angle_source`.
+- Los controladores reutilizables viven en `controladores/`. Los scripts de
+  capítulo conservan la evidencia completa, pero no son la API pública.
 - El MPC queda como extension futura; no forma parte del cierre actual.
 - GitHub guarda codigo, documentacion, tablas livianas y figuras seleccionadas.
 - Archivos `.mat`, `.fig` y campanas completas se respaldan fuera de Git y se
@@ -78,6 +83,17 @@ El benchmark calcula un punto de operacion, simula el modelo conmutado y genera
 figuras de sanidad para revisar enlace DC, panel FV, pulsos de rama DC, potencia
 instantanea y voltajes AC del convertidor.
 
+Para ejecutar cualquiera de las ocho estrategias PLL promovidas:
+
+```matlab
+addpath(genpath("modulos/pll/pll8/matlab/src"));
+Ts = 20e-6;
+t = (0:Ts:0.1).';
+theta = 2*pi*50*t;
+vabc = [cos(theta),cos(theta-2*pi/3),cos(theta+2*pi/3)];
+pllOut = lcda_simulate_pll8(t,vabc,0);
+```
+
 ## Tests locales
 
 Los tests ligeros de arquitectura no requieren MATLAB:
@@ -87,7 +103,7 @@ Los tests ligeros de arquitectura no requieren MATLAB:
 ```
 
 Los tests MATLAB verifican el contrato del modulo comun `modulos/pll` y su
-acople con el NPP FV:
+acople con el NPP FV, las ocho estrategias PLL8 y los controladores:
 
 ```bash
 ./tests/run_matlab_tests.sh
@@ -100,13 +116,31 @@ El runner busca `matlab` en el `PATH` y tambien en aplicaciones macOS tipo
 MATLAB_BIN=/ruta/a/matlab ./tests/run_matlab_tests.sh
 ```
 
+También se puede usar el flujo reproducible de MATLAB:
+
+```matlab
+buildtool ci
+```
+
 ## Ruta de crecimiento
 
 1. Convertidor NPP FV base.
 2. Modelo promedio y modelo conmutado auditados.
 3. Modulo de control normal con desacoplador.
-4. Filtro LCL y acople al modulo comun de PLLs discretos.
+4. Filtro LCL y acople al modulo comun de PLLs discretos y PLL8.
 5. Supervisor `abc`, filtros y estudios aplicados.
 6. Extension MPC/control predictivo como etapa futura, fuera de esta entrega.
 
 Cada etapa debe poder defenderse por separado.
+
+## Repositorio especializado
+
+La trazabilidad de investigación, los estudios livianos y la fuente
+especializada del paquete MATLAB–Texas se mantienen en
+[zunihb/memoria-pll-gridfollowing](https://github.com/zunihb/memoria-pll-gridfollowing).
+
+## Licencia
+
+El repositorio es público. Antes de etiquetar una versión estable debe
+confirmarse una licencia explícita para el código original; las dependencias
+de Texas Instruments C2000Ware no se redistribuyen.
