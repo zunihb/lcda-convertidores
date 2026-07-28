@@ -1,9 +1,8 @@
-repo_dir = fileparts(fileparts(mfilename('fullpath')));
-addpath(fullfile(repo_dir, 'tests', 'matlab'));
-
-fprintf('LCDA MATLAB tests: repo = %s\n', repo_dir);
-
-test_pll_module_contract(repo_dir);
-test_npp_pv_pll_integration(repo_dir);
-
-fprintf('LCDA MATLAB tests passed.\n');
+repoRoot = fileparts(fileparts(mfilename("fullpath")));
+unitSuite = testsuite(fullfile(repoRoot,"tests","matlab"), ...
+    IncludeSubfolders=true);
+pll8Suite = testsuite(fullfile(repoRoot,"modulos","pll","pll8", ...
+    "matlab","tests"),IncludeSubfolders=true);
+results = run([unitSuite;pll8Suite]);
+disp(results);
+assertSuccess(results);

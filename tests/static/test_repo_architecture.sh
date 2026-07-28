@@ -9,6 +9,11 @@ required_files=(
   "modulos/pll/matlab/catalog/lcda_pll_dsogi_fll_discrete.m"
   "modulos/pll/matlab/angle_source/lcda_make_angle_source.m"
   "modulos/pll/matlab/angle_source/lcda_eval_angle_source.m"
+  "modulos/pll/pll8/matlab/src/lcda_simulate_pll8.m"
+  "modulos/pll/pll8/matlab/src/pll8_promoted_parameters_v1.m"
+  "modulos/pll/pll8/texas-f28335/main.c"
+  "controladores/desacoplador-estatico/matlab/lcda_static_decoupler.m"
+  "controladores/cascada-dc/matlab/lcda_design_dc_cascade.m"
   "convertidores/npp-pv/common/matlab/lcda_npp_pv_make_angle_source.m"
   "convertidores/npp-pv/common/matlab/lcda_npp_pv_eval_angle_source.m"
   "convertidores/npp-pv/chapters/ch13_pll_nominal/matlab/analyze_npp_pv_pll_catalog_coupling.m"
@@ -24,6 +29,22 @@ done
 if find convertidores -path '*/matlab/extensions/pll_catalog/lcda_pll_*.m' -print -quit | grep -q .; then
   echo "Reusable PLL implementations must live under modulos/pll, not convertidores." >&2
   find convertidores -path '*/matlab/extensions/pll_catalog/lcda_pll_*.m' >&2
+  exit 1
+fi
+
+if find . -type f -not -path './.git/*' -size +10M -print -quit | grep -q .; then
+  echo "Repository contains files larger than 10 MB:" >&2
+  find . -type f -not -path './.git/*' -size +10M >&2
+  exit 1
+fi
+
+if grep -RInE --exclude-dir=.git --exclude='*.md' \
+    --exclude='test_repo_architecture.sh' \
+    -e '/Users/[^/]+/' \
+    -e 'C:/Users/' \
+    -e 'C:\\Users\\' \
+    modulos controladores tests; then
+  echo "Reusable code contains personal absolute paths." >&2
   exit 1
 fi
 
