@@ -141,6 +141,6 @@ especializada del paquete MATLAB–Texas se mantienen en
 
 ## Licencia
 
-El repositorio es público. Antes de etiquetar una versión estable debe
-confirmarse una licencia explícita para el código original; las dependencias
-de Texas Instruments C2000Ware no se redistribuyen.
+El código original se distribuye bajo la licencia MIT incluida en
+`LICENSE`. Las dependencias de Texas Instruments C2000Ware no se
+redistribuyen.
